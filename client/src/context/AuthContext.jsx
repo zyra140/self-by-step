@@ -1,13 +1,23 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { TOKEN_KEY, apiFetch } from '../api/client.js'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [isLoading] = useState(false) // TODO: set to true while restoring the session from the token
+  // True while we check a saved token, so protected pages do not redirect too early.
+  const [isLoading, setIsLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)))
 
-  // TODO: on mount, if a token exists, call GET /api/auth/me and set the user.
+  // Restore the session after a page refresh: the token survives in localStorage,
+  // so ask the server who it belongs to.
+  useEffect(() => {
+    if (!localStorage.getItem(TOKEN_KEY)) return
+
+    apiFetch('/auth/me')
+      .then((data) => setUser(data.user))
+      .catch(() => localStorage.removeItem(TOKEN_KEY)) // expired or invalid token
+      .finally(() => setIsLoading(false))
+  }, [])
 
   async function login(email, password) {
     const data = await apiFetch('/auth/login', { method: 'POST', body: { email, password } })
