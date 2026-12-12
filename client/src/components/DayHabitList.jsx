@@ -83,6 +83,19 @@ function LogOptions({ habit, isBusy, onStatus, onClear }) {
   )
 }
 
+// Next state of a yes/no habit after a tap on its round button. Repeated taps go round:
+// none -> done -> skipped -> missed -> none. "Skipped" is left out for daily habits and when the
+// week has no skips left. Returns the status for the API, or null = delete the log.
+function nextStatus(habit) {
+  const state = dayState(habit)
+  // When the day is not skipped yet, `used` does not include it, so used < allowed means one is left.
+  const canSkipToday = habit.skips != null && habit.skips.used < habit.skips.allowed
+  if (state === 'none') return 'done'
+  if (state === 'done') return canSkipToday ? 'skipped' : 'missed'
+  if (state === 'skipped') return 'missed'
+  return null // missed -> back to no log
+}
+
 // List of habits for one day, used by the "Today" and "History" screens.
 // habits:        habits from the API, each with `log` (the day's log or null) and `success`
 // date:          the day ('YYYY-MM-DD') that the logs are saved for
@@ -123,10 +136,10 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
       togglePanel(habit, 'value')
       return
     }
-    // Yes/no habit: one tap marks it as done; a tap on a done habit removes the log.
-    // A "not done" or skipped day becomes done with one tap as well.
-    if (habit.success) saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))
-    else saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status: 'done' } }))
+    // Yes/no habit: every tap moves to the next state (see nextStatus above).
+    const status = nextStatus(habit)
+    if (status) saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status } }))
+    else saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))
   }
 
   // The "⋯" button: yes/no habits can be "not done", weekly habits can be skipped.
