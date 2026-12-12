@@ -851,15 +851,14 @@ a:hover { text-decoration: underline; }
   .history {
     display: grid;
     grid-template-columns: 24rem minmax(0, 1fr);
-    /* the activity tracker gets the whole width on top, so the full year is visible at once */
-    grid-template-areas: 'heatmap heatmap' 'aside main';
     gap: var(--space-5);
     align-items: start;
   }
-  .history__aside { grid-area: aside; position: sticky; top: var(--sticky-top); }
-  .history__heatmap { grid-area: heatmap; margin-bottom: 0; }
-  .history__main { grid-area: main; }
-  .heatmap__grid { gap: 3px; }
+  .history__aside { position: sticky; top: var(--sticky-top); }
+  /* the activity tracker: small fixed squares instead of stretching them over the whole width;
+     the tracker (squares + legend) is centered in its card */
+  .heatmap { width: max-content; max-width: 100%; margin: 0 auto; }
+  .heatmap__grid { grid-template-columns: auto repeat(53, 12px); gap: 3px; }
 
   /* Statistics: the period switcher does not stretch over the whole width, charts side by side */
   .stats-period { max-width: 24rem; }

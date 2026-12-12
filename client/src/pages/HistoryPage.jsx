@@ -117,8 +117,8 @@ export default function HistoryPage() {
     view === 'week' ? weekLabel(weekStart(date)) : formatDate(date, { month: 'long', year: 'numeric' })
 
   return (
-    // page--wide + history: on wide screens the activity tracker spans the top, the calendar is a side
-    // column on the left and the selected day's habits are next to it (index.css, section 15).
+    // page--wide + history: on wide screens the calendar is a side column on the left and the selected
+    // day's habits are next to it (index.css, section 15); the activity tracker is below both.
     <section className="page--wide">
       <PageHeader title="Historia" />
 
@@ -199,12 +199,6 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        {/* On phones under the calendar; on wide screens across the whole width above it (index.css, section 15) */}
-        <div className="card section history__heatmap">
-          <h2 className="heatmap__title">Aktywność w ostatnim roku</h2>
-          <ActivityHeatmap days={yearDays} selected={date} onSelect={(newDate) => show(newDate)} />
-        </div>
-
         <div className="history__main">
           {loadError && <p className="form__error section" role="alert">{loadError}</p>}
 
@@ -233,6 +227,13 @@ export default function HistoryPage() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* At the very bottom, across the whole width, outside the two columns (on wide screens the sticky
+          calendar column would otherwise slide over it) */}
+      <div className="card section history__heatmap">
+        <h2 className="heatmap__title">Aktywność w ostatnim roku</h2>
+        <ActivityHeatmap days={yearDays} selected={date} onSelect={(newDate) => show(newDate)} />
       </div>
     </section>
   )
