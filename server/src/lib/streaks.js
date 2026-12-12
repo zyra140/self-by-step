@@ -25,6 +25,28 @@ export function weekStart(date) {
   return addDays(date, -daysSinceMonday)
 }
 
+// The calendar day ('YYYY-MM-DD') of the moment `now` in the given time zone (e.g. 'Europe/Warsaw').
+// Returns null for an unknown time zone. The moment is passed in (the route passes new Date()),
+// so tests can use any moment.
+export function dateInTimeZone(timeZone, now) {
+  if (typeof timeZone !== 'string' || !timeZone) return null
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(now)
+    const part = (type) => parts.find((p) => p.type === type).value
+    return `${part('year')}-${part('month')}-${part('day')}`
+  } catch {
+    return null // Intl throws a RangeError for an unknown time zone
+  }
+}
+
+// Logs can be added, changed and deleted only for the last 7 days (today and the 6 days before).
+export const EDIT_WINDOW_DAYS = 7
+
+export function isInEditWindow(date, today) {
+  return date <= today && date >= addDays(today, -(EDIT_WINDOW_DAYS - 1))
+}
+
 // ----- Success of one day -----
 
 // Rules (docs: jak_to_dziala.md, section 7):
@@ -47,6 +69,7 @@ function successChecker(habit, logs) {
 }
 
 // First day of the habit: the day it was created, or an earlier logged day if there is one.
+// Since step 5 the API rejects logs before the creation day, but logs saved earlier may still exist.
 function firstDate(habit, logs) {
   return logs.reduce((first, log) => (log.logDate < first ? log.logDate : first), habit.createdDate)
 }
@@ -96,6 +119,25 @@ export function currentStreak(habit, logs, today) {
     monday = addDays(monday, -7)
   }
   return { count, unit: 'week' }
+}
+
+// ----- Summary of one day (History week strip, "Uzupełnij poprzednie dni" card) -----
+
+// habits = [{ ...habit, logs: [log, ...] }]
+// Returns how many habits applied on `date` (created on or before it), how many of them
+// have a log for that day and how many were a success, e.g. { active: 3, logged: 2, successful: 1 }.
+export function daySummary(habits, date) {
+  let active = 0
+  let logged = 0
+  let successful = 0
+  for (const habit of habits) {
+    if (habit.createdDate > date) continue // the habit did not exist yet
+    active++
+    const log = habit.logs.find((l) => l.logDate === date)
+    if (log) logged++
+    if (isDaySuccess(habit, log)) successful++
+  }
+  return { active, logged, successful }
 }
 
 // Progress of the current week for weekly habits, e.g. { done: 2, required: 4, isFirstWeek: false }.

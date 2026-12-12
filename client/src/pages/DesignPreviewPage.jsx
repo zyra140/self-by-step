@@ -26,13 +26,13 @@ const COLORS = [
 const days = (count) => ({ count, unit: 'day' })
 const SAMPLE_HABITS = [
   {
-    id: 1, name: 'Siłownia', kind: 'do', success: true, todayLog: {}, streak: { count: 3, unit: 'week' },
+    id: 1, name: 'Siłownia', kind: 'do', success: true, log: {}, streak: { count: 3, unit: 'week' },
     weekProgress: { done: 3, required: 4, isFirstWeek: false },
   },
-  { id: 2, name: 'Woda', kind: 'do', unit: 'ml', targetValue: 2000, success: false, todayLog: { value: 1500 }, streak: days(9) },
-  { id: 3, name: 'Bez słodyczy', kind: 'avoid', success: true, todayLog: {}, streak: days(12) },
-  { id: 4, name: 'Sen', kind: 'do', unit: 'h', targetValue: 8, success: false, todayLog: null, streak: days(0) },
-  { id: 5, name: 'Czytanie 20 minut', kind: 'do', success: false, todayLog: null, streak: days(1) },
+  { id: 2, name: 'Woda', kind: 'do', unit: 'ml', targetValue: 2000, success: false, log: { value: 1500 }, streak: days(9) },
+  { id: 3, name: 'Bez słodyczy', kind: 'avoid', success: true, log: {}, streak: days(12) },
+  { id: 4, name: 'Sen', kind: 'do', unit: 'h', targetValue: 8, success: false, log: null, streak: days(0) },
+  { id: 5, name: 'Czytanie 20 minut', kind: 'do', success: false, log: null, streak: days(1) },
 ]
 
 const SAMPLE_MEALS = [
@@ -218,8 +218,8 @@ function HistoryScreen() {
         <h2 className="section__title">Czwartek, 10 grudnia</h2>
         <HabitList
           habits={[
-            { ...SAMPLE_HABITS[0], success: false, todayLog: null, streak: days(0) },
-            { ...SAMPLE_HABITS[1], success: true, todayLog: { value: 2250 }, streak: days(0) },
+            { ...SAMPLE_HABITS[0], success: false, log: null, streak: days(0) },
+            { ...SAMPLE_HABITS[1], success: true, log: { value: 2250 }, streak: days(0) },
             { ...SAMPLE_HABITS[2], streak: days(0) },
           ]}
         />

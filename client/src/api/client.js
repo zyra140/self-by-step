@@ -10,6 +10,9 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
+      // The device's time zone (e.g. 'Europe/Warsaw'). The server uses it to know the user's "today"
+      // when it checks which days can be changed (no future days, 7-day edit window).
+      'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,

@@ -14,7 +14,7 @@ export function targetLabel(habit) {
 }
 
 // Polish plural forms: 1 tydzień, 2-4 tygodnie (also 22-24...), 5+ tygodni (also 12-14).
-function pluralize(count, one, few, many) {
+export function pluralize(count, one, few, many) {
   if (count === 1) return one
   const lastDigit = count % 10
   const lastTwoDigits = count % 100

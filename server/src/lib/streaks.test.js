@@ -3,7 +3,16 @@
 // Calendar used below: 2026-12-12 is a Saturday; Mondays: 11-23, 11-30, 12-07, 12-14, 12-21, 12-28.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { addDays, currentStreak, isDaySuccess, weekProgress, weekStart } from './streaks.js'
+import {
+  addDays,
+  currentStreak,
+  dateInTimeZone,
+  daySummary,
+  isDaySuccess,
+  isInEditWindow,
+  weekProgress,
+  weekStart,
+} from './streaks.js'
 
 const TODAY = '2026-12-12' // Saturday
 
@@ -218,5 +227,56 @@ describe('weekProgress', () => {
   test('a log on Monday before the creation date makes the week full', () => {
     const habit = weekly(4, { createdDate: '2026-12-10' })
     assert.equal(weekProgress(habit, done('2026-12-07'), TODAY).isFirstWeek, false)
+  })
+})
+
+describe('dateInTimeZone', () => {
+  test('the same moment can be a different day in different time zones', () => {
+    const moment = new Date('2026-12-12T23:30:00Z') // 00:30 on 13 December in Warsaw (UTC+1 in winter)
+    assert.equal(dateInTimeZone('Europe/Warsaw', moment), '2026-12-13')
+    assert.equal(dateInTimeZone('UTC', moment), '2026-12-12')
+    assert.equal(dateInTimeZone('America/New_York', moment), '2026-12-12')
+  })
+
+  test('summer time in Warsaw is UTC+2', () => {
+    assert.equal(dateInTimeZone('Europe/Warsaw', new Date('2026-07-01T22:30:00Z')), '2026-07-02')
+  })
+
+  test('unknown or missing time zone gives null', () => {
+    const moment = new Date('2026-12-12T12:00:00Z')
+    assert.equal(dateInTimeZone('Mars/Olympus', moment), null)
+    assert.equal(dateInTimeZone('', moment), null)
+    assert.equal(dateInTimeZone(undefined, moment), null)
+  })
+})
+
+describe('isInEditWindow', () => {
+  test('today and the 6 days before can be edited', () => {
+    assert.equal(isInEditWindow(TODAY, TODAY), true)
+    assert.equal(isInEditWindow('2026-12-06', TODAY), true) // 6 days ago
+    assert.equal(isInEditWindow('2026-12-05', TODAY), false) // 7 days ago
+    assert.equal(isInEditWindow('2026-12-13', TODAY), false) // tomorrow
+  })
+})
+
+describe('daySummary', () => {
+  const habits = [
+    { ...daily(), logs: done('2026-12-10') },
+    { ...water, logs: [valueLog('2026-12-10', 500), valueLog('2026-12-11', 2500)] },
+    { ...daily({ createdDate: '2026-12-11' }), logs: [] },
+  ]
+
+  test('counts active, logged and successful habits of one day', () => {
+    // 10 Dec: the third habit did not exist yet; water is logged, but below the target.
+    assert.deepEqual(daySummary(habits, '2026-12-10'), { active: 2, logged: 2, successful: 1 })
+    assert.deepEqual(daySummary(habits, '2026-12-11'), { active: 3, logged: 1, successful: 1 })
+  })
+
+  test('a day before all habits has nothing active', () => {
+    assert.deepEqual(daySummary([{ ...daily({ createdDate: '2026-12-11' }), logs: [] }], '2026-12-01'), {
+      active: 0,
+      logged: 0,
+      successful: 0,
+    })
   })
 })

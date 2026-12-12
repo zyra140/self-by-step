@@ -1,6 +1,16 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
-import { addDays, currentStreak, isDaySuccess, weekProgress } from '../lib/streaks.js'
+import {
+  EDIT_WINDOW_DAYS,
+  addDays,
+  currentStreak,
+  dateInTimeZone,
+  daySummary,
+  isDaySuccess,
+  isInEditWindow,
+  weekProgress,
+  weekStart,
+} from '../lib/streaks.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()
@@ -12,16 +22,30 @@ const MAX_UNIT_LENGTH = 20
 // which PostgreSQL NUMERIC would store, but JSON cannot send back.
 const MAX_NUMBER = 1_000_000
 
-// The app is made for users in Poland. This time zone turns created_at (a moment in time)
-// into the calendar day the habit was added on.
-const APP_TIME_ZONE = 'Europe/Warsaw'
+// The app is made for users in Poland: this time zone is used when the browser does not send its own.
+const DEFAULT_TIME_ZONE = 'Europe/Warsaw'
 
 // Columns returned to the client, the same for every query.
 const HABIT_COLUMNS = 'id, name, kind, unit, target_value, days_per_week, archived, created_at'
 
+// The user's time zone, sent by the browser in the X-Time-Zone header (see client/src/api/client.js).
+// Without the header, or with an unknown zone, Polish time is used.
+function userTimeZone(req) {
+  const zone = req.get('X-Time-Zone')
+  return dateInTimeZone(zone, new Date()) ? zone : DEFAULT_TIME_ZONE
+}
+
+// "Today" on the user's device. Used to check log changes (no future days, 7-day edit window),
+// so the server allows exactly the days the user sees as allowed.
+function userToday(req) {
+  return dateInTimeZone(userTimeZone(req), new Date())
+}
+
 // Converts a database row (snake_case) to the JSON sent to the client (camelCase).
 // pg returns NUMERIC as a string, so target_value is turned into a number.
-function toHabit(row) {
+// createdDate = the calendar day the habit was added on, in the user's time zone
+// (created_at is a moment in time; the day depends on where the user is).
+function toHabit(row, timeZone) {
   return {
     id: row.id,
     name: row.name,
@@ -31,7 +55,13 @@ function toHabit(row) {
     daysPerWeek: row.days_per_week,
     archived: row.archived,
     createdAt: row.created_at,
+    createdDate: dateInTimeZone(timeZone, row.created_at),
   }
+}
+
+// Converts a habit_logs row to JSON. log_date must be selected as text ('YYYY-MM-DD').
+function toLog(row) {
+  return { logDate: row.log_date, completed: row.completed, value: row.value === null ? null : Number(row.value) }
 }
 
 // Checks the habit sent by the client.
@@ -77,17 +107,52 @@ function parseDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null
 }
 
-// The browser sends the user's local date. In Poland it can be one day ahead of UTC
-// (e.g. 00:30 in Warsaw is still yesterday in UTC), so "tomorrow in UTC" is the latest allowed date.
-function isFutureDate(date) {
-  const utcToday = new Date().toISOString().slice(0, 10)
-  return date > addDays(utcToday, 1)
+// Checks the date of a log change (save or delete). Returns a Polish error message or null.
+// Only today and the 6 days before can be changed (decision from 2026-12-12, see docs/jak_to_dziala.md).
+function logDateError(date, req) {
+  if (!date) return 'Nieprawidłowa data'
+  const today = userToday(req)
+  if (date > today) return 'Nie można zapisać dnia z przyszłości'
+  if (!isInEditWindow(date, today)) return `Można zmieniać tylko ostatnie ${EDIT_WINDOW_DAYS} dni`
+  return null
 }
 
 // Finds a habit of the logged-in user, or returns null (also for someone else's habit).
-async function findHabit(id, userId) {
-  const result = await pool.query(`SELECT ${HABIT_COLUMNS} FROM habits WHERE id = $1 AND user_id = $2`, [id, userId])
-  return result.rowCount === 0 ? null : toHabit(result.rows[0])
+async function findHabit(id, req) {
+  const result = await pool.query(`SELECT ${HABIT_COLUMNS} FROM habits WHERE id = $1 AND user_id = $2`, [
+    id,
+    req.userId,
+  ])
+  return result.rowCount === 0 ? null : toHabit(result.rows[0], userTimeZone(req))
+}
+
+// Loads the user's active (not archived) habits, each with its logs up to `lastDate`:
+// [{ ...habit, logs: [log, ...] }]. Used by the "Today" and "History" screens.
+// All logs are loaded and the results are calculated in JavaScript (lib/streaks.js).
+// For a personal habit tracker this is a small amount of data.
+async function loadActiveHabits(req, lastDate) {
+  const habitsResult = await pool.query(
+    `SELECT ${HABIT_COLUMNS} FROM habits WHERE user_id = $1 AND NOT archived ORDER BY created_at, id`,
+    [req.userId],
+  )
+  // log_date::text gives 'YYYY-MM-DD'; without it pg returns a JS Date shifted by the time zone.
+  const logsResult = await pool.query(
+    `SELECT l.habit_id, l.log_date::text AS log_date, l.completed, l.value
+     FROM habit_logs l JOIN habits h ON h.id = l.habit_id
+     WHERE h.user_id = $1 AND NOT h.archived AND l.log_date <= $2`,
+    [req.userId, lastDate],
+  )
+
+  const timeZone = userTimeZone(req)
+  return habitsResult.rows.map((row) => ({
+    ...toHabit(row, timeZone),
+    logs: logsResult.rows.filter((log) => log.habit_id === row.id).map(toLog),
+  }))
+}
+
+// The log of one day, or null.
+function logOf(logs, date) {
+  return logs.find((log) => log.logDate === date) ?? null
 }
 
 // GET /api/habits - all habits of the logged-in user (active and archived), oldest first.
@@ -96,53 +161,73 @@ router.get('/', async (req, res) => {
     `SELECT ${HABIT_COLUMNS} FROM habits WHERE user_id = $1 ORDER BY created_at, id`,
     [req.userId],
   )
-  res.json({ habits: result.rows.map(toHabit) })
+  const timeZone = userTimeZone(req)
+  res.json({ habits: result.rows.map((row) => toHabit(row, timeZone)) })
 })
 
 router.get('/stats', (req, res) => res.status(501).json({ error: 'Not implemented' })) // TODO step 7
 
 // GET /api/habits/today?date=YYYY-MM-DD - active habits for the "Today" screen.
 // For each habit: today's log, whether today is a success, the current streak and the week progress.
-// All logs of the user's active habits are loaded and the streaks are calculated in JavaScript
-// (lib/streaks.js). For a personal habit tracker this is a small amount of data.
+// missingDays: earlier days of the 7-day edit window with active habits, but no log at all
+// (the "Uzupełnij poprzednie dni" card), oldest first, e.g. [{ date: '2026-12-10', count: 2 }].
+// Only completely empty days count: for a yes/no habit "no log" also means "not done"
+// (e.g. a rest day of a 4x-a-week gym habit), so a day with some logs was not forgotten.
 router.get('/today', async (req, res) => {
   const today = parseDate(req.query.date)
   if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
 
-  const habitsResult = await pool.query(
-    `SELECT ${HABIT_COLUMNS}, to_char(created_at AT TIME ZONE $2, 'YYYY-MM-DD') AS created_date
-     FROM habits WHERE user_id = $1 AND NOT archived ORDER BY created_at, id`,
-    [req.userId, APP_TIME_ZONE],
-  )
-  // log_date::text gives 'YYYY-MM-DD'; without it pg returns a JS Date shifted by the time zone.
-  const logsResult = await pool.query(
-    `SELECT l.habit_id, l.log_date::text AS log_date, l.completed, l.value
-     FROM habit_logs l JOIN habits h ON h.id = l.habit_id
-     WHERE h.user_id = $1 AND NOT h.archived AND l.log_date <= $2`,
-    [req.userId, today],
-  )
+  const habits = await loadActiveHabits(req, today)
 
-  const habits = habitsResult.rows.map((row) => {
-    const habit = { ...toHabit(row), createdDate: row.created_date }
-    const logs = logsResult.rows
-      .filter((log) => log.habit_id === habit.id)
-      .map((log) => ({
-        logDate: log.log_date,
-        completed: log.completed,
-        value: log.value === null ? null : Number(log.value),
-      }))
-    const todayLog = logs.find((log) => log.logDate === today) ?? null
-
+  const todayHabits = habits.map(({ logs, ...habit }) => {
+    const log = logOf(logs, today)
     return {
       ...habit,
-      todayLog,
-      success: isDaySuccess(habit, todayLog),
+      log,
+      success: isDaySuccess(habit, log),
       streak: currentStreak(habit, logs, today),
       weekProgress: weekProgress(habit, logs, today),
     }
   })
 
-  res.json({ date: today, habits })
+  const missingDays = []
+  for (let i = EDIT_WINDOW_DAYS - 1; i >= 1; i--) {
+    const date = addDays(today, -i)
+    const { active, logged } = daySummary(habits, date)
+    if (active > 0 && logged === 0) missingDays.push({ date, count: active })
+  }
+
+  res.json({ date: today, habits: todayHabits, missingDays })
+})
+
+// GET /api/habits/history?date=YYYY-MM-DD - one day on the "History" screen.
+//   week     - the 7 days (Mon-Sun) of the week with that date, each with daySummary() counts
+//              (the client turns them into the colored dots); days after today have no logs
+//   habits   - active habits that existed on that day, with the day's log and success
+//   editable - whether the day is in the 7-day edit window
+router.get('/history', async (req, res) => {
+  const date = parseDate(req.query.date)
+  if (!date) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
+  const today = userToday(req)
+  if (date > today) return res.status(400).json({ error: 'Nie można przeglądać dni z przyszłości' })
+
+  const habits = await loadActiveHabits(req, today)
+
+  const monday = weekStart(date)
+  const week = []
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(monday, i)
+    week.push({ date: day, ...daySummary(habits, day) })
+  }
+
+  const dayHabits = habits
+    .filter((habit) => habit.createdDate <= date)
+    .map(({ logs, ...habit }) => {
+      const log = logOf(logs, date)
+      return { ...habit, log, success: isDaySuccess(habit, log) }
+    })
+
+  res.json({ date, today, editable: isInEditWindow(date, today), week, habits: dayHabits })
 })
 
 // GET /api/habits/:id - one habit (used by the edit form).
@@ -150,7 +235,7 @@ router.get('/:id', async (req, res) => {
   const id = parseId(req.params.id)
   if (!id) return res.status(404).json(NOT_FOUND)
 
-  const habit = await findHabit(id, req.userId)
+  const habit = await findHabit(id, req)
   if (!habit) return res.status(404).json(NOT_FOUND)
   res.json({ habit })
 })
@@ -166,7 +251,7 @@ router.post('/', async (req, res) => {
      RETURNING ${HABIT_COLUMNS}`,
     [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek],
   )
-  res.status(201).json({ habit: toHabit(result.rows[0]) })
+  res.status(201).json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
 })
 
 // PUT /api/habits/:id - update a habit. Also used to archive / restore it (archived: true/false).
@@ -192,7 +277,7 @@ router.put('/:id', async (req, res) => {
     [habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, archived ?? null, id, req.userId],
   )
   if (result.rowCount === 0) return res.status(404).json(NOT_FOUND)
-  res.json({ habit: toHabit(result.rows[0]) })
+  res.json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
 })
 
 // DELETE /api/habits/:id - delete a habit; its logs are removed by ON DELETE CASCADE.
@@ -209,14 +294,16 @@ router.delete('/:id', async (req, res) => {
 // Yes/no habit: no body needed, the day is marked as done.
 // Numeric habit: body { value: 1500 }. Whether the day is a success is calculated from the value
 // and the current target (lib/streaks.js), so it is not stored.
+// Allowed days: the 7-day edit window, but not before the day the habit was added.
 router.put('/:id/logs/:date', async (req, res) => {
   const id = parseId(req.params.id)
   const date = parseDate(req.params.date)
-  if (!date) return res.status(400).json({ error: 'Nieprawidłowa data' })
-  if (isFutureDate(date)) return res.status(400).json({ error: 'Nie można zapisać dnia z przyszłości' })
+  const dateError = logDateError(date, req)
+  if (dateError) return res.status(400).json({ error: dateError })
 
-  const habit = id && (await findHabit(id, req.userId))
+  const habit = id && (await findHabit(id, req))
   if (!habit) return res.status(404).json(NOT_FOUND)
+  if (date < habit.createdDate) return res.status(400).json({ error: 'Nawyk został dodany później niż ten dzień' })
 
   let value = null
   if (habit.targetValue != null) {
@@ -234,20 +321,19 @@ router.put('/:id/logs/:date', async (req, res) => {
      RETURNING log_date::text AS log_date, completed, value`,
     [habit.id, date, value],
   )
-  const log = result.rows[0]
-  res.json({
-    log: { logDate: log.log_date, completed: log.completed, value: log.value === null ? null : Number(log.value) },
-  })
+  res.json({ log: toLog(result.rows[0]) })
 })
 
 // DELETE /api/habits/:id/logs/:date - remove the log of one day (unmark it).
 // Deleting a day that has no log is not an error: the result is the same.
+// The same 7-day edit window as for saving.
 router.delete('/:id/logs/:date', async (req, res) => {
   const id = parseId(req.params.id)
   const date = parseDate(req.params.date)
-  if (!date) return res.status(400).json({ error: 'Nieprawidłowa data' })
+  const dateError = logDateError(date, req)
+  if (dateError) return res.status(400).json({ error: dateError })
 
-  const habit = id && (await findHabit(id, req.userId))
+  const habit = id && (await findHabit(id, req))
   if (!habit) return res.status(404).json(NOT_FOUND)
 
   await pool.query('DELETE FROM habit_logs WHERE habit_id = $1 AND log_date = $2', [habit.id, date])

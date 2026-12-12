@@ -353,6 +353,9 @@ a:hover { text-decoration: underline; }
 }
 .badge--do { background: var(--color-primary-soft); color: var(--color-primary); }
 .badge--avoid { background: var(--color-avoid-soft); color: var(--color-avoid); }
+/* History: a numeric habit without a value ("Brak wpisu") vs one that missed its target ("Nieudany") */
+.badge--empty { background: var(--color-fill); color: var(--color-text-secondary); }
+.badge--failed { background: var(--color-danger-soft); color: var(--color-danger); }
 .progress {
   display: block;
   height: 6px;
@@ -427,6 +430,27 @@ a:hover { text-decoration: underline; }
 .progress-card__text { color: var(--color-text-secondary); }
 .progress-card__text strong { color: var(--color-text); }
 
+/* "Uzupełnij poprzednie dni" card: earlier days of the 7-day edit window with no logs */
+.catch-up { display: flex; flex-direction: column; gap: var(--space-2); }
+.catch-up__title { font-size: var(--font-size-md); }
+.catch-up__text { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.catch-up__days { margin: 0; padding: 0; list-style: none; }
+.catch-up__days li + li { border-top: 1px solid var(--color-separator); }
+.catch-up__day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+}
+.catch-up__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
 /* ===== 10. Empty state (shown e.g. when a new user has no habits yet) ===== */
 .empty-state {
   display: flex;
@@ -493,6 +517,32 @@ a:hover { text-decoration: underline; }
 .week-strip__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-fill); }
 .week-strip__dot--full { background: var(--color-primary); }
 .week-strip__dot--partial { background: #8fcf9f; }
+.week-strip__dot--failed { background: var(--color-danger); }
+/* no logs: a hollow gray ring, so it is clearly different from "logged, but failed" */
+.week-strip__dot--empty { background: none; box-shadow: inset 0 0 0 1.5px #aeaeb2; }
+.week-strip__dot--none { visibility: hidden; } /* future day or before the first habit */
+.week-strip__day:disabled { color: var(--color-text-secondary); cursor: default; }
 .week-strip__day--selected { background: var(--color-primary); color: #fff; }
 .week-strip__day--selected .week-strip__weekday { color: rgba(255, 255, 255, 0.85); }
-.week-strip__day--selected .week-strip__dot { background: #fff; }
+.week-strip__day--selected .week-strip__dot { background: #fff; box-shadow: none; }
+
+/* History: week switcher above the strip and the legend of dots below it */
+.week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.week-nav .button:disabled { visibility: hidden; } /* no "next week" in the current week */
+.week-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.week-legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.history-note {
+  margin: 0 var(--space-4) var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
