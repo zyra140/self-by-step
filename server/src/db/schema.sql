@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS habits (
 ALTER TABLE habits ADD COLUMN IF NOT EXISTS days_per_week SMALLINT NOT NULL DEFAULT 7
   CHECK (days_per_week BETWEEN 1 AND 7);
 
+-- When the habit was archived (step 7): an archived habit's statistics end on that day.
+-- NULL for active habits and for habits archived before this column existed.
+ALTER TABLE habits ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+
 -- One row per habit per day. For 'do' habits completed = did it;
 -- for 'avoid' habits completed = stayed away from it.
 CREATE TABLE IF NOT EXISTS habit_logs (

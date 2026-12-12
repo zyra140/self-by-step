@@ -22,8 +22,13 @@ export function pluralize(count, one, few, many) {
   return many
 }
 
-// Streak from the API ({ count, unit: 'day' | 'week' }) -> "5 dni", "1 dzień", "3 tygodnie".
+// The unit word of a streak from the API ({ count, unit: 'day' | 'week' }): "dni", "dzień", "tygodnie".
+export function streakUnitLabel(streak) {
+  if (streak.unit === 'week') return pluralize(streak.count, 'tydzień', 'tygodnie', 'tygodni')
+  return streak.count === 1 ? 'dzień' : 'dni'
+}
+
+// Streak -> "5 dni", "1 dzień", "3 tygodnie".
 export function streakLabel(streak) {
-  if (streak.unit === 'week') return `${streak.count} ${pluralize(streak.count, 'tydzień', 'tygodnie', 'tygodni')}`
-  return `${streak.count} ${streak.count === 1 ? 'dzień' : 'dni'}`
+  return `${streak.count} ${streakUnitLabel(streak)}`
 }

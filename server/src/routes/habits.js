@@ -3,11 +3,14 @@ import { pool } from '../db/pool.js'
 import {
   EDIT_WINDOW_DAYS,
   addDays,
+  averageValue,
+  completionRate,
   currentStreak,
   dateInTimeZone,
   daySummary,
   isDaySuccess,
   isInEditWindow,
+  longestStreak,
   weekProgress,
   weekStart,
 } from '../lib/streaks.js'
@@ -26,7 +29,7 @@ const MAX_NUMBER = 1_000_000
 const DEFAULT_TIME_ZONE = 'Europe/Warsaw'
 
 // Columns returned to the client, the same for every query.
-const HABIT_COLUMNS = 'id, name, kind, unit, target_value, days_per_week, archived, created_at'
+const HABIT_COLUMNS = 'id, name, kind, unit, target_value, days_per_week, archived, archived_at, created_at'
 
 // The user's time zone, sent by the browser in the X-Time-Zone header (see client/src/api/client.js).
 // Without the header, or with an unknown zone, Polish time is used.
@@ -56,6 +59,7 @@ function toHabit(row, timeZone) {
     archived: row.archived,
     createdAt: row.created_at,
     createdDate: dateInTimeZone(timeZone, row.created_at),
+    archivedDate: row.archived_at ? dateInTimeZone(timeZone, row.archived_at) : null,
   }
 }
 
@@ -143,20 +147,22 @@ async function findHabit(id, req) {
 }
 
 // Loads the user's active (not archived) habits, each with its logs up to `lastDate`:
-// [{ ...habit, logs: [log, ...] }]. Used by the "Today" and "History" screens.
+// [{ ...habit, logs: [log, ...] }]. Used by the "Today" and "History" screens;
+// the statistics also need archived habits (includeArchived = true).
 // All logs are loaded and the results are calculated in JavaScript (lib/streaks.js).
 // For a personal habit tracker this is a small amount of data.
-async function loadActiveHabits(req, lastDate) {
+async function loadActiveHabits(req, lastDate, includeArchived = false) {
+  // $2 = true turns the archived filter off.
   const habitsResult = await pool.query(
-    `SELECT ${HABIT_COLUMNS} FROM habits WHERE user_id = $1 AND NOT archived ORDER BY created_at, id`,
-    [req.userId],
+    `SELECT ${HABIT_COLUMNS} FROM habits WHERE user_id = $1 AND ($2 OR NOT archived) ORDER BY created_at, id`,
+    [req.userId, includeArchived],
   )
   // log_date::text gives 'YYYY-MM-DD'; without it pg returns a JS Date shifted by the time zone.
   const logsResult = await pool.query(
     `SELECT l.habit_id, l.log_date::text AS log_date, l.completed, l.value
      FROM habit_logs l JOIN habits h ON h.id = l.habit_id
-     WHERE h.user_id = $1 AND NOT h.archived AND l.log_date <= $2`,
-    [req.userId, lastDate],
+     WHERE h.user_id = $1 AND ($3 OR NOT h.archived) AND l.log_date <= $2`,
+    [req.userId, lastDate, includeArchived],
   )
 
   const timeZone = userTimeZone(req)
@@ -181,7 +187,63 @@ router.get('/', async (req, res) => {
   res.json({ habits: result.rows.map((row) => toHabit(row, timeZone)) })
 })
 
-router.get('/stats', (req, res) => res.status(501).json({ error: 'Not implemented' })) // TODO step 7
+// Periods of the statistics screen: last 7 days, last 30 days, or the whole history ('all').
+const STATS_PERIODS = { 7: 7, 30: 30, all: null }
+
+// The last day of a habit's statistics: today, or the archive day for an archived habit.
+// Habits archived before step 7 have no archive date, so their last log is used instead.
+function lastStatsDay(habit, logs, today) {
+  if (!habit.archived) return today
+  const lastLog = logs.reduce((last, log) => (log.logDate > last ? log.logDate : last), habit.createdDate)
+  const end = habit.archivedDate ?? lastLog
+  return end < today ? end : today
+}
+
+// GET /api/habits/stats?date=YYYY-MM-DD&days=7|30|all - the "Statystyki" screen.
+//   summary - average completion rate of the active habits and the active habit with the longest
+//             current streak (weeks compared as 7 days each)
+//   habits  - per habit: completion rate, average (numeric habits), current streak (active only)
+//             and the record. Archived habits are included only if they have days in the period.
+// Rules: lib/streaks.js (completionRate, averageValue, longestStreak), docs: jak_to_dziala.md, section 10.
+router.get('/stats', async (req, res) => {
+  const today = parseDate(req.query.date)
+  if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
+  const periodKey = req.query.days ?? '30'
+  if (!Object.hasOwn(STATS_PERIODS, periodKey)) {
+    return res.status(400).json({ error: 'Okres musi wynosić 7, 30 albo all' })
+  }
+  const days = STATS_PERIODS[periodKey]
+  const from = days ? addDays(today, -(days - 1)) : null
+
+  const habits = await loadActiveHabits(req, today, true)
+
+  const habitStats = habits
+    .map(({ logs, ...habit }) => {
+      const end = lastStatsDay(habit, logs, today)
+      return {
+        ...habit,
+        rate: completionRate(habit, logs, from, end),
+        average: averageValue(habit, logs, from, end),
+        currentStreak: habit.archived ? null : currentStreak(habit, logs, today),
+        longestStreak: longestStreak(habit, logs, end),
+      }
+    })
+    .filter((habit) => !habit.archived || habit.rate.countedDays > 0)
+
+  const active = habitStats.filter((habit) => !habit.archived)
+  const rates = active.map((habit) => habit.rate.percent).filter((percent) => percent !== null)
+  const averageRate = rates.length > 0 ? Math.round(rates.reduce((sum, p) => sum + p, 0) / rates.length) : null
+
+  const inDays = (streak) => (streak.unit === 'week' ? streak.count * 7 : streak.count)
+  const best = active.reduce(
+    (top, habit) => (!top || inDays(habit.currentStreak) > inDays(top.currentStreak) ? habit : top),
+    null,
+  )
+  const bestStreak =
+    best && best.currentStreak.count > 0 ? { habitId: best.id, name: best.name, ...best.currentStreak } : null
+
+  res.json({ date: today, period: periodKey, from, summary: { rate: averageRate, bestStreak }, habits: habitStats })
+})
 
 // GET /api/habits/today?date=YYYY-MM-DD - active habits for the "Today" screen.
 // For each habit: today's log, whether today is a success, the current streak and the week progress.
@@ -291,10 +353,14 @@ router.put('/:id', async (req, res) => {
   if (rulesChanged(saved, habit) && (await habitHasLogs(id))) return res.status(409).json(RULES_LOCKED)
 
   // COALESCE keeps the current "archived" value when the client does not send it.
+// archived_at: set when the habit is archived (kept if it already was), cleared when it is restored.
   const result = await pool.query(
     `UPDATE habits
      SET name = $1, kind = $2, unit = $3, target_value = $4, days_per_week = $5,
-         archived = COALESCE($6, archived)
+         archived = COALESCE($6, archived),
+         archived_at = CASE WHEN $6 IS NULL THEN archived_at
+                            WHEN $6 THEN COALESCE(archived_at, now())
+                            ELSE NULL END
      WHERE id = $7 AND user_id = $8
      RETURNING ${HABIT_COLUMNS}`,
     [habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, archived ?? null, id, req.userId],
@@ -317,10 +383,11 @@ router.post('/:id/replace', async (req, res) => {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const archived = await client.query('UPDATE habits SET archived = true WHERE id = $1 AND user_id = $2', [
-      id,
-      req.userId,
-    ])
+    const archived = await client.query(
+      `UPDATE habits SET archived = true, archived_at = COALESCE(archived_at, now())
+       WHERE id = $1 AND user_id = $2`,
+      [id, req.userId],
+    )
     if (archived.rowCount === 0) {
       await client.query('ROLLBACK')
       return res.status(404).json(NOT_FOUND)

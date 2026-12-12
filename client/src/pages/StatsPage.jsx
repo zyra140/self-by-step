@@ -1,10 +1,182 @@
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../api/client.js'
+import EmptyState from '../components/EmptyState.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { localDateString } from '../utils/dates.js'
+import { streakLabel, streakUnitLabel } from '../utils/habits.js'
+
+// Periods of the switcher; `value` is sent to the API as ?days=
+const PERIODS = [
+  { value: '7', label: '7 dni' },
+  { value: '30', label: '30 dni' },
+  { value: 'all', label: 'Wszystko' },
+]
+
+// 1850.5 -> "1850,5" (Polish decimal comma)
+function formatNumber(value) {
+  return value.toLocaleString('pl-PL')
+}
+
+// "Średnio 1850 ml (cel 2000 ml)" for numeric habits, null for yes/no habits.
+function averageLabel(habit) {
+  if (!habit.average) return null
+  const target = `${habit.kind === 'avoid' ? 'limit' : 'cel'} ${formatNumber(habit.targetValue)} ${habit.unit}`
+  if (habit.average.value === null) return `Brak wpisów (${target})`
+  return `Średnio ${formatNumber(habit.average.value)} ${habit.unit} (${target})`
+}
+
+// One row of the habit list: name, completion rate with a bar, streaks and average.
+function HabitStatsRow({ habit }) {
+  const { percent } = habit.rate
+  const streaks = [
+    habit.currentStreak && `Seria: ${streakLabel(habit.currentStreak)}`,
+    `Rekord: ${streakLabel(habit.longestStreak)}`,
+  ]
+  const average = averageLabel(habit)
+
+  return (
+    <li className="list-row stats-row">
+      <span className="list-row__label">{habit.name}</span>
+      <span className="list-row__value">{percent === null ? '–' : `${percent}%`}</span>
+      <span className="progress stats-row__bar">
+        <span className="progress__bar" style={{ width: `${percent ?? 0}%` }} />
+      </span>
+      <span className="stats-row__meta">
+        {streaks.filter(Boolean).join(' · ')}
+        {average && <br />}
+        {average}
+      </span>
+    </li>
+  )
+}
 
 export default function StatsPage() {
+  // The date is taken once, when the page opens (like on the "Today" screen).
+  const [today] = useState(localDateString)
+  const [period, setPeriod] = useState('30')
+  const [data, setData] = useState(null) // the API response for `period`; null = loading
+  const [loadError, setLoadError] = useState('')
+
+  // Reloads the statistics every time the period changes. Until the new data arrives,
+  // the previous period stays on screen (no flicker). `ignore` drops a late answer:
+  // when the user switches 7 -> 30 -> 7 quickly, an older response must not overwrite a newer one.
+  useEffect(() => {
+    let ignore = false
+    apiFetch(`/habits/stats?date=${today}&days=${period}`)
+      .then((result) => {
+        if (!ignore) setData(result)
+      })
+      .catch((err) => {
+        if (!ignore) setLoadError(err.message)
+      })
+    return () => {
+      ignore = true // cleanup: runs before the next request starts
+    }
+  }, [today, period])
+
+  const header = <PageHeader title="Statystyki" />
+
+  if (loadError) {
+    return (
+      <section>
+        {header}
+        <p className="form__error" role="alert">{loadError}</p>
+      </section>
+    )
+  }
+
+  const active = data?.habits.filter((habit) => !habit.archived) ?? []
+  const archived = data?.habits.filter((habit) => habit.archived) ?? []
+
+  // No habits at all, or none with a counted day yet (e.g. all added today and not done yet).
+  if (data && !data.habits.some((habit) => habit.rate.countedDays > 0)) {
+    return (
+      <section>
+        {header}
+        <EmptyState
+          title="Jeszcze za wcześnie"
+          text="Statystyki pojawią się, gdy oznaczysz swoje nawyki przez kilka dni."
+        />
+      </section>
+    )
+  }
+
+  const { rate, bestStreak } = data?.summary ?? {}
+
   return (
     <section>
-      <PageHeader title="Statystyki" />
-      <p className="card">Statystyki powstaną w kroku 7.</p>
+      {header}
+
+      <div className="segmented section">
+        {PERIODS.map((option) => (
+          <label key={option.value} className="segmented__option">
+            <input
+              type="radio"
+              name="period"
+              checked={period === option.value}
+              onChange={() => setPeriod(option.value)}
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+
+      {data && (
+        <>
+          <div className="stat-grid section">
+            <div className="card stat">
+              <span className="stat__label">Skuteczność</span>
+              <span className="stat__value">
+                {rate ?? '–'}
+                {rate != null && <span className="stat__unit">%</span>}
+              </span>
+            </div>
+            <div className="card stat">
+              <span className="stat__label">Najdłuższa seria</span>
+              {bestStreak ? (
+                <>
+                  <span className="stat__value">
+                    {bestStreak.count}{' '}
+                    <span className="stat__unit">{streakUnitLabel(bestStreak)}</span>
+                  </span>
+                  <span className="stat__note">{bestStreak.name}</span>
+                </>
+              ) : (
+                <span className="stat__value">–</span>
+              )}
+            </div>
+          </div>
+
+          {active.length > 0 && (
+            <div className="section">
+              <h2 className="section__title">Skuteczność nawyków</h2>
+              <ul className="list">
+                {active.map((habit) => (
+                  <HabitStatsRow key={habit.id} habit={habit} />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Archived habits with days in the period, e.g. the old version of a habit whose
+              target was changed. Collapsed by default (<details> needs no JavaScript). */}
+          {archived.length > 0 && (
+            <details className="section stats-archived">
+              <summary className="section__title">Zarchiwizowane ({archived.length})</summary>
+              <ul className="list">
+                {archived.map((habit) => (
+                  <HabitStatsRow key={habit.id} habit={habit} />
+                ))}
+              </ul>
+            </details>
+          )}
+
+          <p className="form__hint">
+            Skuteczność to udane dni w stosunku do zaplanowanych (np. przy 4 razach w tygodniu liczą się
+            4 z każdych 7 dni). Dzisiejszy dzień liczy się, gdy jest już udany.
+          </p>
+        </>
+      )}
     </section>
   )
 }

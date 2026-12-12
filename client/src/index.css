@@ -501,6 +501,13 @@ a:hover { text-decoration: underline; }
 .stat__label { font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-secondary); }
 .stat__value { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
 .stat__unit { font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-secondary); }
+.stat__note { font-size: var(--font-size-sm); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+
+/* Statistics: one habit row = name + percent, then a full-width bar and a meta line */
+.stats-row { flex-wrap: wrap; }
+.stats-row__bar { flex-basis: 100%; }
+.stats-row__meta { flex-basis: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.stats-archived > summary { cursor: pointer; }
 
 /* ===== 13. History: week strip ===== */
 .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }

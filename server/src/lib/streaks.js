@@ -156,3 +156,75 @@ export function weekProgress(habit, logs, today) {
     isFirstWeek: weekStart(start) === monday && start !== monday,
   }
 }
+
+// ----- Statistics (step 7) -----
+// Rules (docs: jak_to_dziala.md, section 10):
+//   - the statistics cover the days from `from` (or from the habit's first day, whichever is later)
+//     to `today`; from = null means the whole history,
+//   - today is "in progress", like in streaks: it counts only when it is already a success,
+//   - for an archived habit the route passes the archive day as `today` (its last day).
+
+// The days that count for the statistics of a habit, oldest first.
+function countedDates(habit, logs, from, today) {
+  const isSuccess = successChecker(habit, logs)
+  const first = firstDate(habit, logs)
+  let date = from && from > first ? from : first
+  const dates = []
+  while (date < today) {
+    dates.push(date)
+    date = addDays(date, 1)
+  }
+  if (date === today && isSuccess(today)) dates.push(today)
+  return dates
+}
+
+// Completion rate = successful days / expected successful days, at most 100%.
+// Expected = counted days x daysPerWeek / 7, so one formula works for daily habits
+// (every day is expected) and weekly ones (gym 4x a week: 4 of every 7 days).
+// Returns e.g. { successfulDays: 15, countedDays: 30, expectedDays: 17.14, percent: 88 };
+// percent is null when no day counts yet (e.g. the habit was added today and is not done yet).
+export function completionRate(habit, logs, from, today) {
+  const isSuccess = successChecker(habit, logs)
+  const dates = countedDates(habit, logs, from, today)
+  const successfulDays = dates.filter(isSuccess).length
+  const expectedDays = (dates.length * habit.daysPerWeek) / 7
+  const percent = expectedDays > 0 ? Math.min(100, Math.round((successfulDays / expectedDays) * 100)) : null
+  return { successfulDays, countedDays: dates.length, expectedDays: Math.round(expectedDays * 100) / 100, percent }
+}
+
+// Average value of a numeric habit over the counted days that have a value.
+// Days without a log are skipped (counting them as 0 would make the average meaningless).
+// Returns { value, loggedDays } (value rounded to 1 decimal place, null without logs),
+// or null for yes/no habits.
+export function averageValue(habit, logs, from, today) {
+  if (habit.targetValue == null) return null
+  const dates = new Set(countedDates(habit, logs, from, today))
+  const values = logs.filter((log) => dates.has(log.logDate) && log.value != null).map((log) => log.value)
+  if (values.length === 0) return { value: null, loggedDays: 0 }
+  const sum = values.reduce((total, value) => total + value, 0)
+  return { value: Math.round((sum / values.length) * 10) / 10, loggedDays: values.length }
+}
+
+// Longest streak in the whole history (the record), e.g. { count: 12, unit: 'day' }.
+// Same rules as currentStreak: days for daily habits, weeks for the others; the current
+// period counts only if it is already a success; a failed partial first week only starts the count.
+export function longestStreak(habit, logs, today) {
+  const isSuccess = successChecker(habit, logs)
+  const first = firstDate(habit, logs)
+  let best = 0
+  let run = 0
+
+  if (habit.daysPerWeek === 7) {
+    for (let day = first; day <= today; day = addDays(day, 1)) {
+      run = isSuccess(day) ? run + 1 : 0
+      best = Math.max(best, run)
+    }
+    return { count: best, unit: 'day' }
+  }
+
+  for (let monday = weekStart(first); monday <= today; monday = addDays(monday, 7)) {
+    run = successfulDaysInWeek(isSuccess, monday, today) >= habit.daysPerWeek ? run + 1 : 0
+    best = Math.max(best, run)
+  }
+  return { count: best, unit: 'week' }
+}

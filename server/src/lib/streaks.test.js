@@ -5,11 +5,14 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import {
   addDays,
+  averageValue,
+  completionRate,
   currentStreak,
   dateInTimeZone,
   daySummary,
   isDaySuccess,
   isInEditWindow,
+  longestStreak,
   weekProgress,
   weekStart,
 } from './streaks.js'
@@ -278,5 +281,120 @@ describe('daySummary', () => {
       logged: 0,
       successful: 0,
     })
+  })
+})
+
+describe('completionRate', () => {
+  const LAST_7 = addDays(TODAY, -6) // 2026-12-06
+
+  test('daily habit: successful days / counted days', () => {
+    // 6-11 Dec counted (today not done yet), 3 successful -> 3/6
+    const result = completionRate(daily(), done('2026-12-06', '2026-12-08', '2026-12-11'), LAST_7, TODAY)
+    assert.deepEqual(result, { successfulDays: 3, countedDays: 6, expectedDays: 6, percent: 50 })
+  })
+
+  test('today counts only when it is already a success', () => {
+    const result = completionRate(daily(), done('2026-12-06', TODAY), LAST_7, TODAY)
+    assert.equal(result.countedDays, 7)
+    assert.equal(result.successfulDays, 2)
+    assert.equal(result.percent, 29) // 2/7
+  })
+
+  test('weekly habit: expected days are proportional to days per week', () => {
+    // 4x a week over 28 counted days (14 Nov - 11 Dec): expected 16; 12 successful -> 75%
+    const dates = ['2026-11-14', '2026-11-16', '2026-11-18', '2026-11-20', '2026-11-23', '2026-11-25',
+      '2026-11-27', '2026-11-30', '2026-12-02', '2026-12-04', '2026-12-07', '2026-12-09']
+    const result = completionRate(weekly(4), done(...dates), '2026-11-14', TODAY)
+    assert.deepEqual(result, { successfulDays: 12, countedDays: 28, expectedDays: 16, percent: 75 })
+  })
+
+  test('the rate is capped at 100%', () => {
+    // 3x a week, 7 counted days with a success every day: 7 / 3 -> capped at 100
+    const dates = ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', TODAY]
+    assert.equal(completionRate(weekly(3), done(...dates), LAST_7, TODAY).percent, 100)
+  })
+
+  test('counts only the days since the habit was added', () => {
+    const habit = daily({ createdDate: '2026-12-10' })
+    const result = completionRate(habit, done('2026-12-10', '2026-12-11'), LAST_7, TODAY)
+    assert.deepEqual(result, { successfulDays: 2, countedDays: 2, expectedDays: 2, percent: 100 })
+  })
+
+  test('from = null means the whole history', () => {
+    const habit = daily({ createdDate: '2026-12-01' })
+    assert.equal(completionRate(habit, done('2026-12-01'), null, TODAY).countedDays, 11) // 1-11 Dec
+  })
+
+  test('a habit added today and not done yet has no rate', () => {
+    const result = completionRate(daily({ createdDate: TODAY }), [], LAST_7, TODAY)
+    assert.deepEqual(result, { successfulDays: 0, countedDays: 0, expectedDays: 0, percent: null })
+  })
+
+  test('numeric habits use the target, missing logs count as failures', () => {
+    const logs = [valueLog('2026-12-10', 2500), valueLog('2026-12-11', 1500)]
+    const habit = { ...water, createdDate: '2026-12-09' }
+    assert.equal(completionRate(habit, logs, LAST_7, TODAY).percent, 33) // 1 of 3 days (9-11 Dec)
+  })
+})
+
+describe('averageValue', () => {
+  test('yes/no habits have no average', () => {
+    assert.equal(averageValue(daily(), done('2026-12-10'), null, TODAY), null)
+  })
+
+  test('averages only the days with a value, inside the period', () => {
+    const logs = [valueLog('2026-11-01', 9000), valueLog('2026-12-10', 1500), valueLog('2026-12-11', 2000)]
+    assert.deepEqual(averageValue(water, logs, addDays(TODAY, -6), TODAY), { value: 1750, loggedDays: 2 })
+  })
+
+  test("today's value counts only when today is already a success", () => {
+    const logs = [valueLog('2026-12-11', 2000), valueLog(TODAY, 500)] // today below the target
+    assert.deepEqual(averageValue(water, logs, null, TODAY), { value: 2000, loggedDays: 1 })
+    const avoidLogs = [valueLog('2026-12-11', 4), valueLog(TODAY, 1)] // 1 coffee is within the limit
+    assert.deepEqual(averageValue(coffee, avoidLogs, null, TODAY), { value: 2.5, loggedDays: 2 })
+  })
+
+  test('no values in the period gives value null', () => {
+    assert.deepEqual(averageValue(water, [], null, TODAY), { value: null, loggedDays: 0 })
+  })
+
+  test('rounds to one decimal place', () => {
+    const logs = [valueLog('2026-12-09', 1), valueLog('2026-12-10', 1), valueLog('2026-12-11', 2)]
+    assert.deepEqual(averageValue(coffee, logs, null, TODAY), { value: 1.3, loggedDays: 3 })
+  })
+})
+
+describe('longestStreak', () => {
+  test('daily habit: the longest run of successful days', () => {
+    const logs = done('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-05', '2026-12-06')
+    assert.deepEqual(longestStreak(daily(), logs, TODAY), { count: 3, unit: 'day' })
+  })
+
+  test('the record can be the current streak, including today', () => {
+    const logs = done('2026-12-01', '2026-12-10', '2026-12-11', TODAY)
+    assert.deepEqual(longestStreak(daily(), logs, TODAY), { count: 3, unit: 'day' })
+  })
+
+  test('no successful days gives 0', () => {
+    assert.deepEqual(longestStreak(daily({ createdDate: '2026-12-01' }), [], TODAY), { count: 0, unit: 'day' })
+  })
+
+  test('weekly habit: the longest run of successful weeks', () => {
+    // 2x a week: weeks of 16 Nov and 23 Nov successful, 30 Nov failed, 7 Dec successful
+    const logs = done('2026-11-16', '2026-11-17', '2026-11-23', '2026-11-24', '2026-11-30', '2026-12-07', '2026-12-08')
+    const habit = weekly(2, { createdDate: '2026-11-16' })
+    assert.deepEqual(longestStreak(habit, logs, TODAY), { count: 2, unit: 'week' })
+  })
+
+  test('the current week counts when it is already a success', () => {
+    const logs = done('2026-11-30', '2026-12-01', '2026-12-07', '2026-12-08')
+    const habit = weekly(2, { createdDate: '2026-11-30' })
+    assert.deepEqual(longestStreak(habit, logs, TODAY), { count: 2, unit: 'week' })
+  })
+
+  test('the record is never shorter than the current streak', () => {
+    const logs = done('2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11')
+    const habit = daily({ createdDate: '2026-12-01' })
+    assert.equal(longestStreak(habit, logs, TODAY).count, currentStreak(habit, logs, TODAY).count)
   })
 })
