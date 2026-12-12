@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch --env-file=.env src/index.js",
     "start": "node --env-file=.env src/index.js",
-    "db:init": "node --env-file=.env src/db/init.js"
+    "db:init": "node --env-file=.env src/db/init.js",
+    "test": "node --test --test-reporter=spec"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

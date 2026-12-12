@@ -70,9 +70,6 @@
 
 /* Small pieces of the sample screens */
 .mock-link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-primary); font-weight: 500; }
-.mock-progress { display: flex; flex-direction: column; gap: var(--space-2); }
-.mock-progress__text { color: var(--color-text-secondary); }
-.mock-progress__text strong { color: var(--color-text); }
 .mock-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .mock-card-title { margin-bottom: var(--space-3); font-size: var(--font-size-md); }
 .mock-chart { display: flex; align-items: flex-end; gap: var(--space-2); height: 140px; }

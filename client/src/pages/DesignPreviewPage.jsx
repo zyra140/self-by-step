@@ -4,6 +4,7 @@ import Icon from '../components/Icon.jsx'
 import Logo from '../components/Logo.jsx'
 import { TabBar, TopBar } from '../components/Navigation.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import ProgressCard from '../components/ProgressCard.jsx'
 import './DesignPreviewPage.css'
 
 // Design preview (available only in development mode, see App.jsx).
@@ -21,12 +22,17 @@ const COLORS = [
   { token: '--color-danger', hex: '#d70015', use: 'Błędy, usuwanie' },
 ]
 
+// Same shape as the habits returned by GET /api/habits/today.
+const days = (count) => ({ count, unit: 'day' })
 const SAMPLE_HABITS = [
-  { id: 1, name: 'Siłownia', kind: 'do', done: true, streak: 4 },
-  { id: 2, name: 'Woda', kind: 'do', unit: 'ml', targetValue: 2000, value: 1500, streak: 9 },
-  { id: 3, name: 'Bez słodyczy', kind: 'avoid', done: true, streak: 12 },
-  { id: 4, name: 'Sen', kind: 'do', unit: 'h', targetValue: 8, value: null, streak: 0 },
-  { id: 5, name: 'Czytanie 20 minut', kind: 'do', done: false, streak: 1 },
+  {
+    id: 1, name: 'Siłownia', kind: 'do', success: true, todayLog: {}, streak: { count: 3, unit: 'week' },
+    weekProgress: { done: 3, required: 4, isFirstWeek: false },
+  },
+  { id: 2, name: 'Woda', kind: 'do', unit: 'ml', targetValue: 2000, success: false, todayLog: { value: 1500 }, streak: days(9) },
+  { id: 3, name: 'Bez słodyczy', kind: 'avoid', success: true, todayLog: {}, streak: days(12) },
+  { id: 4, name: 'Sen', kind: 'do', unit: 'h', targetValue: 8, success: false, todayLog: null, streak: days(0) },
+  { id: 5, name: 'Czytanie 20 minut', kind: 'do', success: false, todayLog: null, streak: days(1) },
 ]
 
 const SAMPLE_MEALS = [
@@ -61,7 +67,7 @@ const HABIT_RATES = [
   { name: 'Czytanie 20 minut', percent: 43 },
 ]
 
-const doneCount = SAMPLE_HABITS.filter((h) => (h.targetValue ? (h.value ?? 0) >= h.targetValue : h.done)).length
+const doneCount = SAMPLE_HABITS.filter((h) => h.success).length
 
 // ----- Building blocks of the preview -----
 
@@ -87,19 +93,6 @@ function AddButton() {
     <span className="button button--icon" aria-label="Dodaj nawyk">
       <Icon name="plus" />
     </span>
-  )
-}
-
-function ProgressCard() {
-  return (
-    <div className="card section mock-progress">
-      <div className="mock-progress__text">
-        <strong>{doneCount} z {SAMPLE_HABITS.length}</strong> nawyków wykonanych
-      </div>
-      <span className="progress">
-        <span className="progress__bar" style={{ width: `${(doneCount / SAMPLE_HABITS.length) * 100}%` }} />
-      </span>
-    </div>
   )
 }
 
@@ -137,7 +130,7 @@ function TodayScreen() {
   return (
     <>
       <PageHeader subtitle="sobota, 12 grudnia" title="Dzisiaj" action={<AddButton />} />
-      <ProgressCard />
+      <ProgressCard done={doneCount} total={SAMPLE_HABITS.length} />
       <div className="section">
         <h2 className="section__title">Nawyki</h2>
         <HabitList habits={SAMPLE_HABITS} />
@@ -225,9 +218,9 @@ function HistoryScreen() {
         <h2 className="section__title">Czwartek, 10 grudnia</h2>
         <HabitList
           habits={[
-            { ...SAMPLE_HABITS[0], done: false, streak: 0 },
-            { ...SAMPLE_HABITS[1], value: 2250, streak: 0 },
-            { ...SAMPLE_HABITS[2], streak: 0 },
+            { ...SAMPLE_HABITS[0], success: false, todayLog: null, streak: days(0) },
+            { ...SAMPLE_HABITS[1], success: true, todayLog: { value: 2250 }, streak: days(0) },
+            { ...SAMPLE_HABITS[2], streak: days(0) },
           ]}
         />
       </div>

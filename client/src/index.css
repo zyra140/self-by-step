@@ -369,12 +369,8 @@ a:hover { text-decoration: underline; }
 }
 
 /* ===== 9. Habit tile (one habit on the "Today" and "History" screens) ===== */
-.habit-tile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
+.habit-tile { padding: var(--space-3) var(--space-4); }
+.habit-tile__row { display: flex; align-items: center; gap: var(--space-3); }
 /* the round check button; 44px tap area around a 28px circle */
 .habit-tile__check {
   position: relative;
@@ -413,8 +409,23 @@ a:hover { text-decoration: underline; }
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
+.habit-tile__over { color: var(--color-danger); font-weight: 600; }
 .habit-tile__streak { display: inline-flex; align-items: center; gap: 2px; color: var(--color-avoid); }
 .habit-tile .progress { margin-top: var(--space-1); }
+
+/* form under a numeric habit for entering today's value; indented to line up with the habit name */
+.value-editor {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-left: calc(28px + var(--space-3));
+}
+.value-editor .input { flex: 1; min-width: 0; }
+
+/* card with today's progress ("3 z 5 nawyków wykonanych") */
+.progress-card { display: flex; flex-direction: column; gap: var(--space-2); }
+.progress-card__text { color: var(--color-text-secondary); }
+.progress-card__text strong { color: var(--color-text); }
 
 /* ===== 10. Empty state (shown e.g. when a new user has no habits yet) ===== */
 .empty-state {
