@@ -1,10 +1,281 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { apiFetch } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
 
+const EMPTY_FORM = {
+  name: '',
+  kind: 'do',
+  hasTarget: false,
+  unit: '',
+  targetValue: '',
+  daysPerWeek: 7,
+}
+
+// Habit from the API -> form state (inputs always hold strings).
+function habitToForm(habit) {
+  return {
+    name: habit.name,
+    kind: habit.kind,
+    hasTarget: habit.targetValue != null,
+    unit: habit.unit ?? '',
+    targetValue: habit.targetValue != null ? String(habit.targetValue) : '',
+    daysPerWeek: habit.daysPerWeek,
+  }
+}
+
+// Form state -> request body. Without a numeric target, unit and target are not sent.
+// The server validates everything again, so the form only converts the types.
+function formToBody(form) {
+  return {
+    name: form.name,
+    kind: form.kind,
+    daysPerWeek: form.daysPerWeek,
+    unit: form.hasTarget ? form.unit : null,
+    targetValue: form.hasTarget ? Number(form.targetValue) : null,
+  }
+}
+
+// One page for both adding (/habits/new) and editing (/habits/:id/edit) a habit.
 export default function HabitFormPage() {
+  const { id } = useParams() // undefined when adding a new habit
+  const isEditing = id !== undefined
+  const navigate = useNavigate()
+
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [savedHabit, setSavedHabit] = useState(null) // the habit as stored on the server (edit mode)
+  const [isLoading, setIsLoading] = useState(isEditing)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  // In edit mode, load the habit once and fill the form with its values.
+  useEffect(() => {
+    if (!isEditing) return
+    apiFetch(`/habits/${id}`)
+      .then((data) => {
+        setSavedHabit(data.habit)
+        setForm(habitToForm(data.habit))
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setIsLoading(false))
+  }, [id, isEditing])
+
+  // Updates one field of the form, e.g. updateField('name', 'Woda').
+  function updateField(field, value) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  // Runs a request, then goes to `nextPage`; on error shows the message and stays on the form.
+  async function submit(request, nextPage) {
+    setError('')
+    setIsSubmitting(true)
+    try {
+      await request()
+      navigate(nextPage)
+    } catch (err) {
+      setError(err.message)
+      setIsSubmitting(false)
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    const body = formToBody(form)
+    if (isEditing) {
+      submit(() => apiFetch(`/habits/${id}`, { method: 'PUT', body }), '/habits')
+    } else {
+      submit(() => apiFetch('/habits', { method: 'POST', body }), '/')
+    }
+  }
+
+  // Archiving uses the saved values, so unsaved changes in the form are not stored by accident.
+  function handleArchiveToggle() {
+    const body = { ...formToBody(habitToForm(savedHabit)), archived: !savedHabit.archived }
+    submit(() => apiFetch(`/habits/${id}`, { method: 'PUT', body }), '/habits')
+  }
+
+  function handleDelete() {
+    const confirmed = window.confirm(
+      `Usunąć nawyk „${savedHabit.name}” razem z całą historią? Tej operacji nie można cofnąć.`,
+    )
+    if (confirmed) {
+      submit(() => apiFetch(`/habits/${id}`, { method: 'DELETE' }), '/habits')
+    }
+  }
+
+  const title = isEditing ? 'Edytuj nawyk' : 'Nowy nawyk'
+
+  if (isLoading) {
+    return <PageHeader title={title} />
+  }
+
+  // e.g. the habit does not exist or belongs to someone else
+  if (isEditing && !savedHabit) {
+    return (
+      <section>
+        <PageHeader title={title} />
+        <p className="form__error" role="alert">{error}</p>
+      </section>
+    )
+  }
+
+  const isAvoid = form.kind === 'avoid'
+  const isDaily = form.daysPerWeek === 7
+
   return (
     <section>
-      <PageHeader title="Nawyk" />
-      <p className="card">Formularz nawyku powstanie w kroku 3.</p>
+      <PageHeader title={title} />
+      <form className="form" onSubmit={handleSubmit}>
+        <label className="form__field">
+          Nazwa
+          <input
+            type="text"
+            value={form.name}
+            onChange={(e) => updateField('name', e.target.value)}
+            maxLength={100}
+            placeholder={isAvoid ? 'np. Słodycze' : 'np. Siłownia'}
+            required
+          />
+        </label>
+
+        <div className="form__field">
+          Rodzaj
+          <div className="segmented">
+            <label className="segmented__option">
+              <input
+                type="radio"
+                name="kind"
+                checked={!isAvoid}
+                onChange={() => updateField('kind', 'do')}
+              />
+              <span>Wykonuj</span>
+            </label>
+            <label className="segmented__option">
+              <input
+                type="radio"
+                name="kind"
+                checked={isAvoid}
+                onChange={() => updateField('kind', 'avoid')}
+              />
+              <span>Unikaj</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="form__field">
+          Jak często
+          <div className="segmented">
+            <label className="segmented__option">
+              <input
+                type="radio"
+                name="frequency"
+                checked={isDaily}
+                onChange={() => updateField('daysPerWeek', 7)}
+              />
+              <span>Codziennie</span>
+            </label>
+            <label className="segmented__option">
+              <input
+                type="radio"
+                name="frequency"
+                checked={!isDaily}
+                onChange={() => updateField('daysPerWeek', 3)}
+              />
+              <span>Kilka razy w tygodniu</span>
+            </label>
+          </div>
+        </div>
+
+        {!isDaily && (
+          <label className="form__field">
+            Ile dni w tygodniu
+            <select
+              value={form.daysPerWeek}
+              onChange={(e) => updateField('daysPerWeek', Number(e.target.value))}
+            >
+              {[1, 2, 3, 4, 5, 6].map((count) => (
+                <option key={count} value={count}>
+                  {count} {count === 1 ? 'dzień' : 'dni'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        <ul className="list">
+          <li>
+            <label className="list-row">
+              <span className="list-row__label">{isAvoid ? 'Limit liczbowy' : 'Cel liczbowy'}</span>
+              <input
+                type="checkbox"
+                className="switch"
+                checked={form.hasTarget}
+                onChange={(e) => updateField('hasTarget', e.target.checked)}
+              />
+            </label>
+          </li>
+        </ul>
+
+        {form.hasTarget && (
+          <div className="form__row">
+            <label className="form__field">
+              Jednostka
+              <input
+                type="text"
+                value={form.unit}
+                onChange={(e) => updateField('unit', e.target.value)}
+                maxLength={20}
+                placeholder={isAvoid ? 'np. kawy' : 'np. ml'}
+                required
+              />
+            </label>
+            <label className="form__field">
+              {isAvoid ? 'Limit dzienny' : 'Cel dzienny'}
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                value={form.targetValue}
+                onChange={(e) => updateField('targetValue', e.target.value)}
+                placeholder={isAvoid ? 'np. 2' : 'np. 2000'}
+                required
+              />
+            </label>
+          </div>
+        )}
+
+        {error && <p className="form__error" role="alert">{error}</p>}
+
+        <button type="submit" className="button button--block" disabled={isSubmitting}>
+          {isSubmitting ? 'Zapisywanie…' : 'Zapisz nawyk'}
+        </button>
+
+        {isEditing && (
+          <>
+            <button
+              type="button"
+              className="button button--secondary button--block"
+              onClick={handleArchiveToggle}
+              disabled={isSubmitting}
+            >
+              {savedHabit.archived ? 'Przywróć nawyk' : 'Archiwizuj nawyk'}
+            </button>
+            <button
+              type="button"
+              className="button button--danger button--block"
+              onClick={handleDelete}
+              disabled={isSubmitting}
+            >
+              Usuń nawyk
+            </button>
+          </>
+        )}
+
+        <button type="button" className="button button--ghost button--block" onClick={() => navigate(-1)}>
+          Anuluj
+        </button>
+      </form>
     </section>
   )
 }

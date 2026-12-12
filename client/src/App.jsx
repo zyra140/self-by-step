@@ -4,6 +4,7 @@ import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import HabitFormPage from './pages/HabitFormPage.jsx'
+import HabitsPage from './pages/HabitsPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -38,6 +39,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/habits" element={<HabitsPage />} />
           <Route path="/habits/new" element={<HabitFormPage />} />
           <Route path="/habits/:id/edit" element={<HabitFormPage />} />
           <Route path="/history" element={<HistoryPage />} />

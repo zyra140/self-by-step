@@ -9,17 +9,26 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- kind: 'do'    = a habit to perform (e.g. gym)
 --       'avoid' = a habit to refrain from (e.g. no sweets)
--- unit/target_value are optional, for numeric habits added later (e.g. water, sleep).
+-- unit/target_value are optional, for numeric habits (e.g. water in ml, coffee in cups).
+--   'do'    + target_value = daily minimum (success when value >= target)
+--   'avoid' + target_value = daily limit   (success when value <= target)
+-- days_per_week: how many successful days per week the user aims for
+--   (7 = every day, 4 = e.g. gym 4 times a week on any days).
 CREATE TABLE IF NOT EXISTS habits (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name         TEXT NOT NULL,
-  kind         TEXT NOT NULL CHECK (kind IN ('do', 'avoid')),
-  unit         TEXT,
-  target_value NUMERIC,
-  archived     BOOLEAN NOT NULL DEFAULT false,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  id            SERIAL PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          TEXT NOT NULL,
+  kind          TEXT NOT NULL CHECK (kind IN ('do', 'avoid')),
+  unit          TEXT,
+  target_value  NUMERIC,
+  days_per_week SMALLINT NOT NULL DEFAULT 7 CHECK (days_per_week BETWEEN 1 AND 7),
+  archived      BOOLEAN NOT NULL DEFAULT false,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Adds the column to a database created before step 3 (CREATE TABLE IF NOT EXISTS skips existing tables).
+ALTER TABLE habits ADD COLUMN IF NOT EXISTS days_per_week SMALLINT NOT NULL DEFAULT 7
+  CHECK (days_per_week BETWEEN 1 AND 7);
 
 -- One row per habit per day. For 'do' habits completed = did it;
 -- for 'avoid' habits completed = stayed away from it.

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
@@ -13,6 +15,16 @@ export default function ProfilePage() {
           <li className="list-row">
             <span className="list-row__label">E-mail</span>
             <span className="list-row__value">{user.email}</span>
+          </li>
+        </ul>
+      </div>
+      <div className="section">
+        <ul className="list">
+          <li>
+            <Link to="/habits" className="list-row list-row--link">
+              <span className="list-row__label">Twoje nawyki</span>
+              <Icon name="chevronRight" size={20} />
+            </Link>
           </li>
         </ul>
       </div>

@@ -20,6 +20,7 @@ export default function HabitTile({ habit, onToggle }) {
         type="button"
         className="habit-tile__check"
         onClick={onToggle}
+        disabled={!onToggle}
         aria-pressed={isDone}
         aria-label={`${habit.name}: ${isDone ? 'wykonane' : 'niewykonane'}`}
       >
