@@ -648,6 +648,9 @@ a:hover { text-decoration: underline; }
 .week-legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
 
 /* History calendar (step 10): view switch + "Dziś", the week / month switcher, the day grid and the legend */
+/* pan-y: the browser handles only vertical scrolling here; a horizontal swipe changes the week / month
+   (HistoryPage.jsx) instead of starting the browser's own "back" gesture */
+.history__calendar { touch-action: pan-y; }
 .calendar-toolbar { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
 .calendar-toolbar .segmented { flex: 1; }
 .calendar-toolbar__today { min-height: 36px; padding: var(--space-1) var(--space-3); }
@@ -733,6 +736,61 @@ a:hover { text-decoration: underline; }
 }
 .calendar-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .calendar-legend__badge { position: static; }
+
+/* Activity tracker (like the GitHub contribution graph): a square per day, columns = weeks.
+   Five greens from "nothing successful" (gray) to "everything successful" (brand green). */
+.heatmap__title { margin: 0 0 var(--space-3); font-size: var(--font-size-md); }
+.heatmap__body { display: flex; gap: var(--space-1); }
+/* weekday names on the left stay visible while the squares scroll */
+.heatmap__weekdays {
+  display: grid;
+  grid-template-rows: 16px repeat(7, 12px);
+  row-gap: 3px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--color-text-secondary);
+}
+.heatmap__weekdays span:nth-child(1) { grid-row: 2; }
+.heatmap__weekdays span:nth-child(2) { grid-row: 4; }
+.heatmap__weekdays span:nth-child(3) { grid-row: 6; }
+.heatmap__scroll { overflow-x: auto; padding-bottom: var(--space-1); }
+.heatmap__grid {
+  display: grid;
+  grid-template-rows: 16px repeat(7, 12px); /* month names + 7 weekdays */
+  grid-auto-columns: 12px;
+  gap: 3px;
+  width: max-content;
+}
+.heatmap__month { font-size: 10px; line-height: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+.heatmap__square {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.heatmap__square:disabled { cursor: default; }
+.heatmap__square--none { background: transparent; }
+.heatmap__square--0 { background: var(--color-fill); }
+.heatmap__square--1 { background: #c2e6cb; }
+.heatmap__square--2 { background: #86c999; }
+.heatmap__square--3 { background: #46a05f; }
+.heatmap__square--4 { background: var(--color-primary); }
+.heatmap__square--selected { outline: 2px solid var(--color-text); outline-offset: 1px; }
+.heatmap__legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.heatmap__legend .heatmap__square { cursor: default; }
+.heatmap__legend .heatmap__square:first-child { margin-left: var(--space-1); }
+.heatmap__legend .heatmap__square:last-of-type { margin-right: var(--space-1); }
 .history-note {
   display: flex;
   align-items: center;

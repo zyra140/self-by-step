@@ -46,6 +46,14 @@ export function activityLevel(day) {
   return 3
 }
 
+// How many weeks the activity tracker shows: the current week and the 52 before it (about a year).
+export const HEATMAP_WEEKS = 53
+
+// The first day of the activity tracker: the Monday 52 weeks before the current week.
+export function heatmapStart(today) {
+  return addDays(weekStart(today), -(HEATMAP_WEEKS - 1) * 7)
+}
+
 // The 1st day of the month of `date`, e.g. '2026-12-12' -> '2026-12-01'.
 export function monthStart(date) {
   return `${date.slice(0, 8)}01`

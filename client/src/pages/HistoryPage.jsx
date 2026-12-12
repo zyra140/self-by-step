@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
 import CalendarGrid, { DayMarker } from '../components/CalendarGrid.jsx'
 import DayHabitList from '../components/DayHabitList.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import { STATUS_LABELS, addMonths, calendarDates, monthStart } from '../utils/calendar.js'
+import { STATUS_LABELS, addMonths, calendarDates, heatmapStart, monthStart } from '../utils/calendar.js'
 import { addDays, formatDate, isValidDate, localDateString, weekStart } from '../utils/dates.js'
 
 const VIEWS = [
@@ -38,6 +39,7 @@ export default function HistoryPage() {
 
   const [data, setData] = useState(null) // { date, editable, habits }; null = still loading
   const [days, setDays] = useState({}) // calendar day summaries by date: { '2026-12-10': {...} }
+  const [yearDays, setYearDays] = useState([]) // activity tracker: summaries of the last year, oldest first
   const [loadError, setLoadError] = useState('')
 
   // The dates shown in the calendar. The calendar is loaded again only when they change
@@ -54,6 +56,11 @@ export default function HistoryPage() {
       ),
     [from, to],
   )
+  // The activity tracker always shows the last year, so it is loaded once (and after every change).
+  const loadYear = useCallback(
+    () => apiFetch(`/habits/calendar?from=${heatmapStart(today)}&to=${today}`).then((result) => setYearDays(result.days)),
+    [today],
+  )
 
   useEffect(() => {
     loadDay().then(
@@ -65,6 +72,10 @@ export default function HistoryPage() {
   useEffect(() => {
     loadCalendar().catch((err) => setLoadError(err.message))
   }, [loadCalendar])
+
+  useEffect(() => {
+    loadYear().catch((err) => setLoadError(err.message))
+  }, [loadYear])
 
   // replace: true - changing the day or the view does not add entries to the browser's "back" history.
   const show = (newDate, newView = view) => {
@@ -113,7 +124,7 @@ export default function HistoryPage() {
 
       <div className="history">
         <div className="history__aside">
-          <div className="card section" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <div className="card section history__calendar" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <div className="calendar-toolbar">
               <div className="segmented" role="radiogroup" aria-label="Widok kalendarza">
                 {VIEWS.map((option) => (
@@ -186,6 +197,11 @@ export default function HistoryPage() {
               </li>
             </ul>
           </div>
+
+          <div className="card section">
+            <h2 className="heatmap__title">Aktywność w ostatnim roku</h2>
+            <ActivityHeatmap days={yearDays} selected={date} onSelect={(newDate) => show(newDate)} />
+          </div>
         </div>
 
         <div className="history__main">
@@ -203,14 +219,14 @@ export default function HistoryPage() {
                 <p className="card">W tym dniu nie było jeszcze żadnych nawyków.</p>
               ) : (
                 // key: a new list for every day, so an open value form does not stay open after switching days.
-                // After a change both the day and the calendar markers are loaded again.
+                // After a change the day, the calendar markers and the activity tracker are loaded again.
                 <DayHabitList
                   key={data.date}
                   habits={data.habits}
                   date={data.date}
                   editable={data.editable}
                   showLogStatus
-                  onChange={() => Promise.all([loadDay(), loadCalendar()])}
+                  onChange={() => Promise.all([loadDay(), loadCalendar(), loadYear()])}
                 />
               )}
             </div>
