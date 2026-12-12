@@ -3,8 +3,10 @@ import { pool } from '../db/pool.js'
 import { successSeries, valueSeries, weeklyAverages } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
+  MAX_CALENDAR_DAYS,
   addDays,
   averageValue,
+  calendarDays,
   canSkip,
   completionRate,
   currentStreak,
@@ -317,9 +319,25 @@ router.get('/today', async (req, res) => {
   res.json({ date: today, habits: todayHabits, missingDays })
 })
 
+// GET /api/habits/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD - day statuses for the History calendar
+// (week strip, month view and the yearly activity tracker): calendarDays() in lib/streaks.js,
+// i.e. daySummary() counts + `editable` for every day of the range up to today.
+// Only active habits count, like everywhere on the History screen. At most MAX_CALENDAR_DAYS days.
+router.get('/calendar', async (req, res) => {
+  const from = parseDate(req.query.from)
+  const to = parseDate(req.query.to)
+  if (!from || !to) return res.status(400).json({ error: 'Podaj daty from i to w formacie RRRR-MM-DD' })
+  if (from > to) return res.status(400).json({ error: 'Data from nie może być późniejsza niż to' })
+  if (to > addDays(from, MAX_CALENDAR_DAYS - 1)) {
+    return res.status(400).json({ error: `Zakres może mieć najwyżej ${MAX_CALENDAR_DAYS} dni` })
+  }
+
+  const today = userToday(req)
+  const habits = await loadActiveHabits(req, today)
+  res.json({ today, days: calendarDays(habits, from, to, today) })
+})
+
 // GET /api/habits/history?date=YYYY-MM-DD - one day on the "History" screen.
-//   week     - the 7 days (Mon-Sun) of the week with that date, each with daySummary() counts
-//              (the client turns them into the colored dots); days after today have no logs
 //   habits   - active habits that existed on that day, with the day's log, success and
 //              skips ({ used, allowed } in that week, null for daily habits)
 //   editable - whether the day is in the 7-day edit window
@@ -331,13 +349,6 @@ router.get('/history', async (req, res) => {
 
   const habits = await loadActiveHabits(req, today)
 
-  const monday = weekStart(date)
-  const week = []
-  for (let i = 0; i < 7; i++) {
-    const day = addDays(monday, i)
-    week.push({ date: day, ...daySummary(habits, day) })
-  }
-
   const dayHabits = habits
     .filter((habit) => habit.createdDate <= date)
     .map(({ logs, ...habit }) => {
@@ -345,7 +356,7 @@ router.get('/history', async (req, res) => {
       return { ...habit, log, success: isDaySuccess(habit, log), skips: skipsInWeek(habit, logs, date) }
     })
 
-  res.json({ date, today, editable: isInEditWindow(date, today), week, habits: dayHabits })
+  res.json({ date, today, editable: isInEditWindow(date, today), habits: dayHabits })
 })
 
 // GET /api/habits/:id - one habit (used by the edit form).

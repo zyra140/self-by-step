@@ -1,32 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import CalendarGrid, { DayMarker } from '../components/CalendarGrid.jsx'
 import DayHabitList from '../components/DayHabitList.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { STATUS_LABELS, addMonths, calendarDates, monthStart } from '../utils/calendar.js'
 import { addDays, formatDate, isValidDate, localDateString, weekStart } from '../utils/dates.js'
 
-const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
+const VIEWS = [
+  { value: 'week', label: 'Tydzień' },
+  { value: 'month', label: 'Miesiąc' },
+]
 
-// Status of one day in the week strip, from the counts sent by the API
-// (daySummary() in server/src/lib/streaks.js: active, logged, successful and skipped habits).
-// Skipped habits are not in `active`, so a day where everything else was done is full,
-// and so is a day where every habit was skipped.
-function dayStatus(day, today) {
-  if (day.date > today || day.active + day.skipped === 0) return 'none' // future day or no habits yet: no dot
-  if (day.successful === day.active) return 'full'
-  if (day.logged === 0) return 'empty' // nothing logged (maybe forgotten)
-  if (day.successful > 0) return 'partial'
-  return 'failed' // something logged, but no habit was a success
-}
-
-// The dots explained under the week strip (and read by screen readers on each day).
-const STATUS_LABELS = {
-  full: 'wszystkie wykonane',
-  partial: 'część wykonana',
-  failed: 'nic nie wykonano',
-  empty: 'brak wpisów',
-}
+// A horizontal swipe longer than this (in px) changes the week / month on touch screens.
+const SWIPE_DISTANCE = 50
 
 // e.g. "7 – 13 grudnia 2026", or "30 lis – 6 grudnia 2026" when the week spans two months.
 function weekLabel(monday) {
@@ -40,17 +28,32 @@ const longDate = (date) => formatDate(date, { weekday: 'long', day: 'numeric', m
 
 export default function HistoryPage() {
   const [today] = useState(localDateString)
-  // The selected day is kept in the address (/history?date=2026-12-10), so the "Uzupełnij
-  // poprzednie dni" card can link to it. A missing, invalid or future date means today.
+  // The selected day and the calendar view are kept in the address (/history?date=2026-12-10&view=month),
+  // so the "Uzupełnij poprzednie dni" card can link to a day and a refresh keeps the view.
+  // A missing, invalid or future date means today; the week view is the default.
   const [searchParams, setSearchParams] = useSearchParams()
   const param = searchParams.get('date')
   const date = isValidDate(param) && param <= today ? param : today
+  const view = searchParams.get('view') === 'month' ? 'month' : 'week'
 
-  const [data, setData] = useState(null) // { date, editable, week, habits }; null = still loading
+  const [data, setData] = useState(null) // { date, editable, habits }; null = still loading
+  const [days, setDays] = useState({}) // calendar day summaries by date: { '2026-12-10': {...} }
   const [loadError, setLoadError] = useState('')
 
-  // Loads the selected day and its week. Runs again whenever the selected date changes.
+  // The dates shown in the calendar. The calendar is loaded again only when they change
+  // (another week or month), not when another day of the same week / month is selected.
+  const dates = calendarDates(date, view)
+  const from = dates[0]
+  const to = dates.at(-1)
+
   const loadDay = useCallback(() => apiFetch(`/habits/history?date=${date}`).then(setData), [date])
+  const loadCalendar = useCallback(
+    () =>
+      apiFetch(`/habits/calendar?from=${from}&to=${to}`).then((result) =>
+        setDays(Object.fromEntries(result.days.map((day) => [day.date, day]))),
+      ),
+    [from, to],
+  )
 
   useEffect(() => {
     loadDay().then(
@@ -59,74 +62,130 @@ export default function HistoryPage() {
     )
   }, [loadDay])
 
-  // replace: true - changing the day does not add entries to the browser's "back" history.
-  const selectDate = (newDate) => setSearchParams({ date: newDate }, { replace: true })
+  useEffect(() => {
+    loadCalendar().catch((err) => setLoadError(err.message))
+  }, [loadCalendar])
 
-  const monday = weekStart(date)
-  const isCurrentWeek = monday === weekStart(today)
-  const nextWeekDate = addDays(date, 7) > today ? today : addDays(date, 7)
+  // replace: true - changing the day or the view does not add entries to the browser's "back" history.
+  const show = (newDate, newView = view) => {
+    const params = { date: newDate }
+    if (newView === 'month') params.view = 'month'
+    setSearchParams(params, { replace: true })
+  }
+
+  // Arrows: one week or one month back / forward. Forward never goes past today.
+  const isCurrentPeriod = view === 'week' ? weekStart(date) === weekStart(today) : monthStart(date) === monthStart(today)
+  const step = (direction) => {
+    const newDate = view === 'week' ? addDays(date, 7 * direction) : addMonths(date, direction)
+    show(newDate > today ? today : newDate)
+  }
+  const previous = () => step(-1)
+  const next = () => {
+    if (!isCurrentPeriod) step(1)
+  }
+
+  // Swipe left / right on the calendar (phones): the same as the arrows.
+  const touchStart = useRef(null)
+  const onTouchStart = (event) => {
+    const touch = event.touches[0]
+    touchStart.current = { x: touch.clientX, y: touch.clientY }
+  }
+  const onTouchEnd = (event) => {
+    if (!touchStart.current) return
+    const touch = event.changedTouches[0]
+    const dx = touch.clientX - touchStart.current.x
+    const dy = touch.clientY - touchStart.current.y
+    touchStart.current = null
+    // Mostly horizontal and long enough, so scrolling the page up and down does not change the week.
+    if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 2) return
+    if (dx > 0) previous()
+    else next()
+  }
+
+  const periodLabel =
+    view === 'week' ? weekLabel(weekStart(date)) : formatDate(date, { month: 'long', year: 'numeric' })
 
   return (
-    // page--wide + history: on wide screens the week strip is a side column on the left
+    // page--wide + history: on wide screens the calendar is a side column on the left
     // and the selected day's habits are next to it (index.css, section 15).
     <section className="page--wide">
       <PageHeader title="Historia" />
 
       <div className="history">
-        <div className="card section history__aside">
-          <div className="week-nav">
-            <button
-              type="button"
-              className="button button--ghost button--icon"
-              onClick={() => selectDate(addDays(date, -7))}
-              aria-label="Poprzedni tydzień"
-            >
-              <Icon name="chevronLeft" />
-            </button>
-            <strong>{weekLabel(monday)}</strong>
-            <button
-              type="button"
-              className="button button--ghost button--icon"
-              onClick={() => selectDate(nextWeekDate)}
-              disabled={isCurrentWeek}
-              aria-label="Następny tydzień"
-            >
-              <Icon name="chevronRight" />
-            </button>
-          </div>
-
-          {data && (
-            <div className="week-strip">
-              {data.week.map((day, index) => {
-                const status = dayStatus(day, today)
-                const isSelected = day.date === data.date
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    className={`week-strip__day${isSelected ? ' week-strip__day--selected' : ''}`}
-                    onClick={() => selectDate(day.date)}
-                    disabled={day.date > today}
-                    aria-pressed={isSelected}
-                    aria-label={STATUS_LABELS[status] ? `${longDate(day.date)}: ${STATUS_LABELS[status]}` : longDate(day.date)}
-                  >
-                    <span className="week-strip__weekday">{WEEKDAYS[index]}</span>
-                    <span className="week-strip__number">{Number(day.date.slice(8))}</span>
-                    <span className={`week-strip__dot week-strip__dot--${status}`} />
-                  </button>
-                )
-              })}
+        <div className="history__aside">
+          <div className="card section" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div className="calendar-toolbar">
+              <div className="segmented" role="radiogroup" aria-label="Widok kalendarza">
+                {VIEWS.map((option) => (
+                  <label key={option.value} className="segmented__option">
+                    <input
+                      type="radio"
+                      name="calendar-view"
+                      checked={view === option.value}
+                      onChange={() => show(date, option.value)}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+              {date !== today && (
+                <button type="button" className="button button--ghost calendar-toolbar__today" onClick={() => show(today)}>
+                  Dziś
+                </button>
+              )}
             </div>
-          )}
 
-          <ul className="week-legend" aria-hidden="true">
-            {Object.entries(STATUS_LABELS).map(([status, label]) => (
-              <li key={status}>
-                <span className={`week-strip__dot week-strip__dot--${status}`} />
-                {label}
+            <div className="week-nav">
+              <button
+                type="button"
+                className="button button--ghost button--icon"
+                onClick={previous}
+                aria-label={view === 'week' ? 'Poprzedni tydzień' : 'Poprzedni miesiąc'}
+              >
+                <Icon name="chevronLeft" />
+              </button>
+              <strong className="week-nav__label">{periodLabel}</strong>
+              <button
+                type="button"
+                className="button button--ghost button--icon"
+                onClick={next}
+                disabled={isCurrentPeriod}
+                aria-label={view === 'week' ? 'Następny tydzień' : 'Następny miesiąc'}
+              >
+                <Icon name="chevronRight" />
+              </button>
+            </div>
+
+            <CalendarGrid
+              dates={dates}
+              days={days}
+              month={view === 'month' ? date.slice(0, 7) : null}
+              selected={date}
+              today={today}
+              onSelect={(newDate) => show(newDate)}
+            />
+
+            <ul className="calendar-legend" aria-hidden="true">
+              {Object.entries(STATUS_LABELS).map(([status, label]) => (
+                <li key={status}>
+                  <DayMarker status={status} />
+                  {label}
+                </li>
+              ))}
+              <li>
+                <span className="calendar__badge calendar__badge--todo calendar-legend__badge">
+                  <Icon name="pencil" size={11} strokeWidth={2.5} />
+                </span>
+                można uzupełnić
               </li>
-            ))}
-          </ul>
+              <li>
+                <span className="calendar__badge calendar__badge--locked calendar-legend__badge">
+                  <Icon name="lock" size={11} strokeWidth={2.5} />
+                </span>
+                tylko podgląd (starsze niż 7 dni)
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div className="history__main">
@@ -136,19 +195,22 @@ export default function HistoryPage() {
             <div className="section">
               <h2 className="section__title">{longDate(data.date)}</h2>
               {!data.editable && (
-                <p className="history-note">Ten dzień jest tylko do podglądu. Wpisy można zmieniać do 7 dni wstecz.</p>
+                <p className="history-note">
+                  <Icon name="lock" size={14} /> Ten dzień jest tylko do podglądu. Wpisy można zmieniać do 7 dni wstecz.
+                </p>
               )}
               {data.habits.length === 0 ? (
                 <p className="card">W tym dniu nie było jeszcze żadnych nawyków.</p>
               ) : (
-                // key: a new list for every day, so an open value form does not stay open after switching days
+                // key: a new list for every day, so an open value form does not stay open after switching days.
+                // After a change both the day and the calendar markers are loaded again.
                 <DayHabitList
                   key={data.date}
                   habits={data.habits}
                   date={data.date}
                   editable={data.editable}
                   showLogStatus
-                  onChange={loadDay}
+                  onChange={() => Promise.all([loadDay(), loadCalendar()])}
                 />
               )}
             </div>

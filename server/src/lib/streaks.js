@@ -149,6 +149,23 @@ export function daySummary(habits, date) {
   return { active, logged, successful, skipped }
 }
 
+// ----- Calendar on the History screen (week / month view and the activity tracker, step 10) -----
+
+// The limit of one calendar request: 53 weeks, enough for the yearly activity tracker.
+export const MAX_CALENDAR_DAYS = 371
+
+// daySummary() for every date from `from` to `to` (inclusive), plus whether the day can still be
+// edited, e.g. [{ date: '2026-12-10', active: 3, logged: 2, successful: 1, skipped: 0, editable: true }, ...].
+// Days after today are not returned (they have no logs yet); the client draws them as empty cells.
+export function calendarDays(habits, from, to, today) {
+  const days = []
+  const last = to < today ? to : today
+  for (let date = from; date <= last; date = addDays(date, 1)) {
+    days.push({ date, ...daySummary(habits, date), editable: isInEditWindow(date, today) })
+  }
+  return days
+}
+
 // ----- Skipped days (step 10a) -----
 
 // A weekly habit may skip the days it does not need: 7 - daysPerWeek per week (Monday-Sunday),

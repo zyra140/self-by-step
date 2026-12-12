@@ -6,6 +6,7 @@ import { describe, test } from 'node:test'
 import {
   addDays,
   averageValue,
+  calendarDays,
   canSkip,
   completionRate,
   currentStreak,
@@ -305,6 +306,32 @@ describe('daySummary', () => {
     ]
     const summary = daySummary(dayHabits, '2026-12-10')
     assert.equal(summary.successful, summary.active)
+  })
+})
+
+describe('calendarDays (History calendar)', () => {
+  const habits = [{ ...daily(), logs: done('2026-12-04', '2026-12-10') }]
+
+  test('returns one summary per day with the edit window flag', () => {
+    const days = calendarDays(habits, '2026-12-04', '2026-12-07', TODAY)
+    assert.deepEqual(
+      days.map((day) => day.date),
+      ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'],
+    )
+    assert.deepEqual(days[0], { date: '2026-12-04', active: 1, logged: 1, successful: 1, skipped: 0, editable: false })
+    // The window is today and the 6 days before: 5 Dec is the last day outside it, 6 Dec the first inside.
+    assert.equal(days[1].editable, false)
+    assert.equal(days[2].editable, true)
+  })
+
+  test('stops at today, even when the range goes further', () => {
+    const days = calendarDays(habits, '2026-12-10', '2026-12-31', TODAY)
+    assert.equal(days.length, 3)
+    assert.equal(days.at(-1).date, TODAY)
+  })
+
+  test('a range that starts after today is empty', () => {
+    assert.deepEqual(calendarDays(habits, '2026-12-14', '2026-12-20', TODAY), [])
   })
 })
 

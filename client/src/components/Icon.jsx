@@ -25,6 +25,14 @@ const PATHS = {
   close: <path d="M7 7l10 10M17 7 7 17" />, // "not done" on a habit tile
   minus: <path d="M7 12h10" />, // "skipped" on a habit tile
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />, // three dots, drawn with a thick round line
+  // History calendar: a day that can no longer be edited / a day that can still be filled in
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  pencil: <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />,
   chevronLeft: <path d="m15 6-6 6 6 6" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
   flame: (

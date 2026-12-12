@@ -21,6 +21,7 @@
   --color-avoid-soft: #fff1e0;
   --color-danger: #d70015;         /* errors, deleting */
   --color-danger-soft: #ffe9eb;
+  --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
 
   /* Typography: the system font (San Francisco on Apple devices, Segoe UI on Windows). */
   --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
@@ -603,7 +604,7 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
 }
 
-/* ===== 13. History: week strip ===== */
+/* ===== 13. History: week strip (only in the /design mockups from step 2; History uses the calendar below) ===== */
 .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
 .week-strip__day {
   display: flex;
@@ -632,9 +633,7 @@ a:hover { text-decoration: underline; }
 .week-strip__day--selected .week-strip__weekday { color: rgba(255, 255, 255, 0.85); }
 .week-strip__day--selected .week-strip__dot { background: #fff; box-shadow: none; }
 
-/* History: week switcher above the strip and the legend of dots below it */
-.week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
-.week-nav .button:disabled { visibility: hidden; } /* no "next week" in the current week */
+/* History: the legend of dots under the mockup week strip */
 .week-legend {
   display: flex;
   flex-wrap: wrap;
@@ -647,7 +646,97 @@ a:hover { text-decoration: underline; }
   color: var(--color-text-secondary);
 }
 .week-legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* History calendar (step 10): view switch + "Dziś", the week / month switcher, the day grid and the legend */
+.calendar-toolbar { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.calendar-toolbar .segmented { flex: 1; }
+.calendar-toolbar__today { min-height: 36px; padding: var(--space-1) var(--space-3); }
+.week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.week-nav .button:disabled { visibility: hidden; } /* no "next" in the current week / month */
+.week-nav__label::first-letter { text-transform: uppercase; } /* "grudzień 2026" -> "Grudzień 2026" */
+
+/* 7 columns (Monday-Sunday); the first row holds the weekday names */
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.calendar__weekday {
+  padding-bottom: var(--space-1);
+  text-align: center;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.calendar__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: var(--tap-size);
+  padding: var(--space-1) 0 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.calendar__day:hover:not(:disabled) { background: var(--color-bg); }
+.calendar__number { font-weight: 600; font-size: var(--font-size-sm); }
+.calendar__day--today .calendar__number { color: var(--color-primary); text-decoration: underline 2px; text-underline-offset: 3px; }
+/* the selected day: a green frame and a light green background, so the colored marker stays visible */
+.calendar__day--selected,
+.calendar__day--selected:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.calendar__day--outside { opacity: 0.4; } /* month view: days of the previous / next month */
+.calendar__day:disabled { color: var(--color-text-secondary); cursor: default; } /* future days */
+
+/* Status markers: different colors AND shapes (check, half circle, cross, dashed ring) */
+.day-marker {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+}
+.day-marker--full { background: var(--color-primary); }
+/* the lower half filled: "half done" */
+.day-marker--partial {
+  border: 2px solid var(--color-partial);
+  background: linear-gradient(to top, var(--color-partial) 50%, var(--color-surface) 50%);
+}
+.day-marker--failed { background: var(--color-danger); }
+/* no logs: a dashed gray ring, so it is clearly different from "logged, but failed" */
+.day-marker--empty { border: 2px dashed #8e8e93; }
+.day-marker--none { visibility: hidden; } /* future day or before the first habit */
+
+/* Small icon in the top-right corner: lock = view only, pencil = can still be filled in */
+.calendar__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  line-height: 0;
+}
+.calendar__badge--locked { color: #aeaeb2; }
+.calendar__badge--todo { color: var(--color-primary); }
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-separator);
+  list-style: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.calendar-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.calendar-legend__badge { position: static; }
 .history-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   margin: 0 var(--space-4) var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
@@ -697,7 +786,7 @@ a:hover { text-decoration: underline; }
   .today__main { grid-area: main; }
   .today__aside { grid-area: aside; position: sticky; top: var(--sticky-top); }
 
-  /* History: week strip (side column on the left) + the selected day's habits */
+  /* History: calendar (side column on the left) + the selected day's habits */
   .history {
     display: grid;
     grid-template-columns: 24rem minmax(0, 1fr);
