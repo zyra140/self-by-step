@@ -117,6 +117,22 @@ function logDateError(date, req) {
   return null
 }
 
+// The rules of a habit decide which days are a success: kind, frequency and target.
+// Once a habit has logs, its rules cannot change, so the past is never judged by new rules
+// (decision from 2026-12-12). Name and unit are only labels, so they can always change.
+function rulesChanged(saved, next) {
+  return saved.kind !== next.kind || saved.daysPerWeek !== next.daysPerWeek || saved.targetValue !== next.targetValue
+}
+
+const RULES_LOCKED = {
+  error: 'Nawyk ma już wpisy, więc nie można zmienić rodzaju, częstotliwości ani celu. Utwórz nowy nawyk.',
+}
+
+async function habitHasLogs(id) {
+  const result = await pool.query('SELECT EXISTS (SELECT 1 FROM habit_logs WHERE habit_id = $1) AS has_logs', [id])
+  return result.rows[0].has_logs
+}
+
 // Finds a habit of the logged-in user, or returns null (also for someone else's habit).
 async function findHabit(id, req) {
   const result = await pool.query(`SELECT ${HABIT_COLUMNS} FROM habits WHERE id = $1 AND user_id = $2`, [
@@ -237,7 +253,8 @@ router.get('/:id', async (req, res) => {
 
   const habit = await findHabit(id, req)
   if (!habit) return res.status(404).json(NOT_FOUND)
-  res.json({ habit })
+  // hasLogs tells the form whether the rules can still be changed.
+  res.json({ habit: { ...habit, hasLogs: await habitHasLogs(id) } })
 })
 
 // POST /api/habits - create a habit.
@@ -255,6 +272,8 @@ router.post('/', async (req, res) => {
 })
 
 // PUT /api/habits/:id - update a habit. Also used to archive / restore it (archived: true/false).
+// Rules (kind, frequency, target) can change only while the habit has no logs; otherwise 409
+// and the client uses POST /api/habits/:id/replace instead.
 router.put('/:id', async (req, res) => {
   const id = parseId(req.params.id)
   if (!id) return res.status(404).json(NOT_FOUND)
@@ -267,6 +286,10 @@ router.put('/:id', async (req, res) => {
     return res.status(400).json({ error: 'Pole archived musi być true albo false' })
   }
 
+  const saved = await findHabit(id, req)
+  if (!saved) return res.status(404).json(NOT_FOUND)
+  if (rulesChanged(saved, habit) && (await habitHasLogs(id))) return res.status(409).json(RULES_LOCKED)
+
   // COALESCE keeps the current "archived" value when the client does not send it.
   const result = await pool.query(
     `UPDATE habits
@@ -278,6 +301,44 @@ router.put('/:id', async (req, res) => {
   )
   if (result.rowCount === 0) return res.status(404).json(NOT_FOUND)
   res.json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
+})
+
+// POST /api/habits/:id/replace - "change the rules" of a habit that already has logs:
+// archives the old habit (with its whole history) and creates a new one from the body.
+// Both changes run in one transaction: either both are saved or neither (e.g. on a database error).
+router.post('/:id/replace', async (req, res) => {
+  const id = parseId(req.params.id)
+  if (!id) return res.status(404).json(NOT_FOUND)
+
+  const { error, habit } = validateHabit(req.body)
+  if (error) return res.status(400).json({ error })
+
+  // A transaction needs one dedicated connection from the pool for all its queries.
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const archived = await client.query('UPDATE habits SET archived = true WHERE id = $1 AND user_id = $2', [
+      id,
+      req.userId,
+    ])
+    if (archived.rowCount === 0) {
+      await client.query('ROLLBACK')
+      return res.status(404).json(NOT_FOUND)
+    }
+    const created = await client.query(
+      `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING ${HABIT_COLUMNS}`,
+      [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek],
+    )
+    await client.query('COMMIT')
+    res.status(201).json({ habit: toHabit(created.rows[0], userTimeZone(req)) })
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release() // gives the connection back to the pool
+  }
 })
 
 // DELETE /api/habits/:id - delete a habit; its logs are removed by ON DELETE CASCADE.

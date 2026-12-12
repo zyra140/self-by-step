@@ -36,6 +36,16 @@ function formToBody(form) {
   }
 }
 
+// Whether the form changes the habit's rules (kind, frequency, target). The server has the same
+// check: once a habit has logs, its rules are fixed, so a change starts a new habit instead.
+function rulesChanged(savedHabit, body) {
+  return (
+    savedHabit.kind !== body.kind ||
+    savedHabit.daysPerWeek !== body.daysPerWeek ||
+    savedHabit.targetValue !== body.targetValue
+  )
+}
+
 // One page for both adding (/habits/new) and editing (/habits/:id/edit) a habit.
 export default function HabitFormPage() {
   const { id } = useParams() // undefined when adding a new habit
@@ -81,7 +91,15 @@ export default function HabitFormPage() {
   function handleSubmit(event) {
     event.preventDefault()
     const body = formToBody(form)
-    if (isEditing) {
+    if (isEditing && savedHabit.hasLogs && rulesChanged(savedHabit, body)) {
+      const confirmed = window.confirm(
+        `Zmiana rodzaju, częstotliwości lub celu rozpocznie nowy nawyk od zera. ` +
+          `Obecny nawyk „${savedHabit.name}” zostanie zarchiwizowany razem z historią. Kontynuować?`,
+      )
+      if (confirmed) {
+        submit(() => apiFetch(`/habits/${id}/replace`, { method: 'POST', body }), '/habits')
+      }
+    } else if (isEditing) {
       submit(() => apiFetch(`/habits/${id}`, { method: 'PUT', body }), '/habits')
     } else {
       submit(() => apiFetch('/habits', { method: 'POST', body }), '/')
@@ -243,6 +261,13 @@ export default function HabitFormPage() {
               />
             </label>
           </div>
+        )}
+
+        {isEditing && savedHabit.hasLogs && (
+          <p className="form__hint">
+            Nawyk ma już wpisy. Zmiana rodzaju, częstotliwości lub celu utworzy nowy nawyk, a obecny trafi
+            do archiwum razem z historią. Nazwę i jednostkę możesz zmieniać bez tego.
+          </p>
         )}
 
         {error && <p className="form__error" role="alert">{error}</p>}
