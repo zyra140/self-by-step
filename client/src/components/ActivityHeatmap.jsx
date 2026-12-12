@@ -3,6 +3,9 @@ import { HEATMAP_WEEKS, activityLevel } from '../utils/calendar.js'
 import { addDays, formatDate } from '../utils/dates.js'
 
 const LEVELS = [0, 1, 2, 3, 4]
+// Weekday names on the left, Monday ... Sunday; only every second one is shown, like on GitHub.
+// The empty ones still take their cell, so the column covers the squares scrolling under it.
+const WEEKDAY_LABELS = ['pn', '', 'śr', '', 'pt', '', '']
 
 // e.g. "czwartek, 10 grudnia 2026: 4 z 6 nawyków udanych"
 function squareTitle(day) {
@@ -44,40 +47,38 @@ export default function ActivityHeatmap({ days, selected, onSelect }) {
 
   return (
     <div className="heatmap">
-      <div className="heatmap__body">
-        <div className="heatmap__weekdays" aria-hidden="true">
-          <span>pn</span>
-          <span>śr</span>
-          <span>pt</span>
-        </div>
-
-        <div className="heatmap__scroll" ref={scrollRef}>
-          <div className="heatmap__grid" role="group" aria-label="Aktywność w ostatnim roku">
-            {monthLabels.map(({ week, label }) => (
-              <span key={week} className="heatmap__month" style={{ gridColumn: week + 1 }} aria-hidden="true">
-                {label}
-              </span>
-            ))}
-            {days.map((day, index) => {
-              const level = activityLevel(day)
-              const classes = ['heatmap__square', `heatmap__square--${level ?? 'none'}`]
-              if (day.date === selected) classes.push('heatmap__square--selected')
-              return (
-                <button
-                  key={day.date}
-                  type="button"
-                  className={classes.join(' ')}
-                  // column = week number, row = weekday (row 1 holds the month names)
-                  style={{ gridColumn: Math.floor(index / 7) + 1, gridRow: (index % 7) + 2 }}
-                  onClick={() => onSelect(day.date)}
-                  disabled={level === null}
-                  tabIndex={-1}
-                  title={level === null ? undefined : squareTitle(day)}
-                  aria-label={level === null ? undefined : squareTitle(day)}
-                />
-              )
-            })}
-          </div>
+      <div className="heatmap__scroll" ref={scrollRef}>
+        {/* One grid: column 1 = weekday names, columns 2-54 = weeks; row 1 = month names, rows 2-8 = Mon-Sun.
+            The columns share the width of the card, so on a wide screen the whole year is visible. */}
+        <div className="heatmap__grid" role="group" aria-label="Aktywność w ostatnim roku">
+          {WEEKDAY_LABELS.map((label, index) => (
+            <span key={index} className="heatmap__weekday" style={{ gridRow: index + 2 }} aria-hidden="true">
+              {label}
+            </span>
+          ))}
+          {monthLabels.map(({ week, label }) => (
+            <span key={week} className="heatmap__month" style={{ gridColumn: week + 2 }} aria-hidden="true">
+              {label}
+            </span>
+          ))}
+          {days.map((day, index) => {
+            const level = activityLevel(day)
+            const classes = ['heatmap__square', `heatmap__square--${level ?? 'none'}`]
+            if (day.date === selected) classes.push('heatmap__square--selected')
+            return (
+              <button
+                key={day.date}
+                type="button"
+                className={classes.join(' ')}
+                style={{ gridColumn: Math.floor(index / 7) + 2, gridRow: (index % 7) + 2 }}
+                onClick={() => onSelect(day.date)}
+                disabled={level === null}
+                tabIndex={-1}
+                title={level === null ? undefined : squareTitle(day)}
+                aria-label={level === null ? undefined : squareTitle(day)}
+              />
+            )
+          })}
         </div>
       </div>
 

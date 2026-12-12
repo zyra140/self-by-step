@@ -740,45 +740,48 @@ a:hover { text-decoration: underline; }
 /* Activity tracker (like the GitHub contribution graph): a square per day, columns = weeks.
    Five greens from "nothing successful" (gray) to "everything successful" (brand green). */
 .heatmap__title { margin: 0 0 var(--space-3); font-size: var(--font-size-md); }
-.heatmap__body { display: flex; gap: var(--space-1); }
-/* weekday names on the left stay visible while the squares scroll */
-.heatmap__weekdays {
-  display: grid;
-  grid-template-rows: 16px repeat(7, 12px);
-  row-gap: 3px;
-  font-size: 10px;
-  line-height: 12px;
-  color: var(--color-text-secondary);
-}
-.heatmap__weekdays span:nth-child(1) { grid-row: 2; }
-.heatmap__weekdays span:nth-child(2) { grid-row: 4; }
-.heatmap__weekdays span:nth-child(3) { grid-row: 6; }
 .heatmap__scroll { overflow-x: auto; padding-bottom: var(--space-1); }
+/* columns: weekday names + 53 weeks that share the card width (at least 9px each; when they do not fit,
+   e.g. on a phone, the tracker scrolls); each square keeps its shape with aspect-ratio */
 .heatmap__grid {
   display: grid;
-  grid-template-rows: 16px repeat(7, 12px); /* month names + 7 weekdays */
-  grid-auto-columns: 12px;
-  gap: 3px;
-  width: max-content;
+  grid-template-columns: auto repeat(53, minmax(9px, 1fr));
+  gap: 2px;
+  min-width: 100%;
 }
-.heatmap__month { font-size: 10px; line-height: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+.heatmap__weekday,
+.heatmap__month { font-size: 10px; line-height: 1; color: var(--color-text-secondary); white-space: nowrap; }
+/* weekday names stay visible while the squares scroll sideways */
+.heatmap__weekday {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-1);
+  background: var(--color-surface);
+  /* also covers the gaps to the right and below (not above, it would cut the label of the row above) */
+  box-shadow: 3px 0 0 var(--color-surface), 0 3px 0 var(--color-surface), 3px 3px 0 var(--color-surface);
+}
+.heatmap__month { grid-row: 1; padding-bottom: 2px; }
 .heatmap__square {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
   padding: 0;
   border: none;
-  border-radius: 3px;
+  border-radius: 2px;
   cursor: pointer;
 }
 .heatmap__square:disabled { cursor: default; }
-.heatmap__square--none { background: transparent; }
+.heatmap__square--none { background: none; box-shadow: inset 0 0 0 1px var(--color-separator); } /* no habits yet: only an outline */
 .heatmap__square--0 { background: var(--color-fill); }
 .heatmap__square--1 { background: #c2e6cb; }
 .heatmap__square--2 { background: #86c999; }
 .heatmap__square--3 { background: #46a05f; }
 .heatmap__square--4 { background: var(--color-primary); }
-.heatmap__square--selected { outline: 2px solid var(--color-text); outline-offset: 1px; }
+.heatmap__square--selected { outline: 2px solid var(--color-text); outline-offset: 0; }
 .heatmap__legend {
   display: flex;
   align-items: center;
@@ -788,7 +791,7 @@ a:hover { text-decoration: underline; }
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
-.heatmap__legend .heatmap__square { cursor: default; }
+.heatmap__legend .heatmap__square { width: 11px; cursor: default; }
 .heatmap__legend .heatmap__square:first-child { margin-left: var(--space-1); }
 .heatmap__legend .heatmap__square:last-of-type { margin-right: var(--space-1); }
 .history-note {
@@ -848,10 +851,15 @@ a:hover { text-decoration: underline; }
   .history {
     display: grid;
     grid-template-columns: 24rem minmax(0, 1fr);
+    /* the activity tracker gets the whole width on top, so the full year is visible at once */
+    grid-template-areas: 'heatmap heatmap' 'aside main';
     gap: var(--space-5);
     align-items: start;
   }
-  .history__aside { position: sticky; top: var(--sticky-top); }
+  .history__aside { grid-area: aside; position: sticky; top: var(--sticky-top); }
+  .history__heatmap { grid-area: heatmap; margin-bottom: 0; }
+  .history__main { grid-area: main; }
+  .heatmap__grid { gap: 3px; }
 
   /* Statistics: the period switcher does not stretch over the whole width, charts side by side */
   .stats-period { max-width: 24rem; }
