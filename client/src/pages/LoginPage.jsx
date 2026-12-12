@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import Logo from '../components/Logo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 export default function LoginPage() {
@@ -28,7 +29,11 @@ export default function LoginPage() {
 
   return (
     <section className="auth">
-      <h1>Logowanie</h1>
+      <header className="auth__header">
+        <Logo size={64} />
+        <h1 className="auth__title">Witaj ponownie</h1>
+        <p className="auth__subtitle">Zaloguj się, aby kontynuować swoje kroki.</p>
+      </header>
       <form className="form" onSubmit={handleSubmit}>
         <label className="form__field">
           E-mail
@@ -51,11 +56,13 @@ export default function LoginPage() {
           />
         </label>
         {error && <p className="form__error" role="alert">{error}</p>}
-        <button type="submit" className="button" disabled={isSubmitting}>
+        <button type="submit" className="button button--block" disabled={isSubmitting}>
           {isSubmitting ? 'Logowanie…' : 'Zaloguj się'}
         </button>
       </form>
-      <Link to="/register">Nie masz konta? Zarejestruj się</Link>
+      <p className="auth__footer">
+        Nie masz konta? <Link to="/register">Zarejestruj się</Link>
+      </p>
     </section>
   )
 }

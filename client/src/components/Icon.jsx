@@ -1,0 +1,50 @@
+// Small set of line icons drawn as inline SVG (no icon library needed).
+// Every icon is a 24x24 drawing; `currentColor` makes it take the text color.
+const PATHS = {
+  today: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12.5 2.5 2.5L16 9.5" />
+    </>
+  ),
+  history: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  stats: <path d="M5 20v-8M12 20V5M19 20v-11" />,
+  profile: (
+    <>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  chevronLeft: <path d="m15 6-6 6 6 6" />,
+  chevronRight: <path d="m9 6 6 6-6 6" />,
+  flame: (
+    <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.2 2.3-5 3.6-7.3.4 1.6 1.2 2.6 2.2 3.1C11.5 7.4 12.8 4.6 15 3c-.3 3 3.5 5.6 3.5 11.2 0 4.2-2.6 6.8-6.5 6.8Z" />
+  ),
+  // ascending stairs, used in the logo ("step by step")
+  steps: <path d="M4 19h5v-5h5V9h5V4" />,
+}
+
+export default function Icon({ name, size = 24, strokeWidth = 2 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  )
+}

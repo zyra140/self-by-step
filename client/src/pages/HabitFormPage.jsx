@@ -1,8 +1,10 @@
+import PageHeader from '../components/PageHeader.jsx'
+
 export default function HabitFormPage() {
   return (
     <section>
-      <h1>Nawyk</h1>
-      <p>TODO: implement.</p>
+      <PageHeader title="Nawyk" />
+      <p className="card">Formularz nawyku powstanie w kroku 3.</p>
     </section>
   )
 }

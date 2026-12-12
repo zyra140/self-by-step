@@ -1,0 +1,83 @@
+/* Styles used only by the design preview page (/design, development mode). */
+
+.design { max-width: 90rem; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.design__intro { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); }
+.design__section { margin-bottom: var(--space-7); }
+.design__heading { margin-bottom: var(--space-4); font-size: var(--font-size-lg); }
+
+.design__swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-3); }
+.design__swatch { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--font-size-sm); }
+.design__swatch code { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.design__swatch-color {
+  height: 56px;
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-md);
+}
+.design__type { display: flex; flex-direction: column; gap: var(--space-2); }
+.design__components { display: flex; flex-direction: column; gap: var(--space-3); max-width: 40rem; }
+.design__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.design__input { flex: 1; min-width: 10rem; background: var(--color-bg); }
+.design__phones { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+
+/* Figure with a caption under each mockup */
+.mock { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin: 0; }
+.mock figcaption { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); }
+
+/* Phone frame (iPhone-sized, 375 x 760) */
+.mock-phone {
+  position: relative;
+  width: 375px;
+  max-width: 100%;
+  height: 760px;
+  display: flex;
+  flex-direction: column;
+  border: 10px solid #1c1c1e;
+  border-radius: 48px;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+.mock-phone__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+.mock-phone__notch { width: 90px; height: 24px; border-radius: var(--radius-full); background: #1c1c1e; }
+.mock-phone__screen { flex: 1; overflow-y: auto; padding: var(--space-4); }
+.mock-phone__screen--tabbar { padding-bottom: calc(var(--tabbar-height) + var(--space-4)); }
+/* the tab bar sits inside the frame, also on wide screens where the app hides it */
+.mock-phone .tabbar { position: absolute; display: flex; }
+.mock-auth { min-height: auto; padding: var(--space-6) 0 0; }
+
+/* Desktop browser frame */
+.mock-desktop {
+  width: 1000px;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  border: 1px solid var(--color-separator);
+}
+.mock-desktop__bar { display: flex; gap: 6px; padding: var(--space-3); background: #e5e5ea; }
+.mock-desktop__bar span { width: 12px; height: 12px; border-radius: 50%; background: #c7c7cc; }
+.mock-desktop__screen { height: 640px; overflow-y: auto; }
+.mock-desktop__content { max-width: var(--content-width); margin: 0 auto; padding: var(--space-6) var(--space-5); }
+
+/* Small pieces of the sample screens */
+.mock-link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-primary); font-weight: 500; }
+.mock-progress { display: flex; flex-direction: column; gap: var(--space-2); }
+.mock-progress__text { color: var(--color-text-secondary); }
+.mock-progress__text strong { color: var(--color-text); }
+.mock-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.mock-card-title { margin-bottom: var(--space-3); font-size: var(--font-size-md); }
+.mock-chart { display: flex; align-items: flex-end; gap: var(--space-2); height: 140px; }
+.mock-chart__col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--space-1); }
+.mock-chart__bar { width: 100%; max-width: 28px; border-radius: 6px 6px 2px 2px; background: var(--color-primary); }
+.mock-chart__label { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.mock-rate { flex-wrap: wrap; }
+.mock-rate__bar { flex-basis: 100%; }

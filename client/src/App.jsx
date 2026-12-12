@@ -1,12 +1,19 @@
+import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import HabitFormPage from './pages/HabitFormPage.jsx'
+import HistoryPage from './pages/HistoryPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import ProfilePage from './pages/ProfilePage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import StatsPage from './pages/StatsPage.jsx'
+
+// Design preview page, loaded on demand and only in development mode.
+// In the production build this import is removed, so its code and CSS are not shipped.
+const DesignPreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/DesignPreviewPage.jsx')) : null
 
 export default function App() {
   return (
@@ -15,13 +22,27 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
+      {/* Design preview: only in development mode (npm run dev), never in the production build */}
+      {DesignPreviewPage && (
+        <Route
+          path="/design"
+          element={
+            <Suspense fallback={null}>
+              <DesignPreviewPage />
+            </Suspense>
+          }
+        />
+      )}
+
       {/* Routes available only for logged-in users */}
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/habits/new" element={<HabitFormPage />} />
           <Route path="/habits/:id/edit" element={<HabitFormPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>
 

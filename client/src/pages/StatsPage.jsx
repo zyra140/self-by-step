@@ -1,8 +1,10 @@
+import PageHeader from '../components/PageHeader.jsx'
+
 export default function StatsPage() {
   return (
     <section>
-      <h1>Statystyki</h1>
-      <p>TODO: implement.</p>
+      <PageHeader title="Statystyki" />
+      <p className="card">Statystyki powstaną w kroku 7.</p>
     </section>
   )
 }

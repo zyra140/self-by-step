@@ -1,22 +1,16 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { Outlet } from 'react-router-dom'
+import { TabBar, TopBar } from './Navigation.jsx'
 
+// Common frame of every page after logging in.
+// Both bars are rendered; CSS shows the top bar on computers and the tab bar on phones.
 export default function Layout() {
-  const { logout } = useAuth()
-
   return (
     <div className="layout">
-      <header className="layout__header">
-        <span className="layout__brand">Self by Step</span>
-        <nav className="layout__nav">
-          <NavLink to="/" end>Dzisiaj</NavLink>
-          <NavLink to="/stats">Statystyki</NavLink>
-          <button type="button" onClick={logout}>Wyloguj</button>
-        </nav>
-      </header>
+      <TopBar />
       <main className="layout__content">
         <Outlet />
       </main>
+      <TabBar />
     </div>
   )
 }
