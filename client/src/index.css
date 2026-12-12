@@ -509,6 +509,44 @@ a:hover { text-decoration: underline; }
 .stats-row__meta { flex-basis: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .stats-archived > summary { cursor: pointer; }
 
+/* Charts (Recharts) on the Statistics screen */
+.chart-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.chart { margin: 0; }
+.chart__title { margin-bottom: var(--space-2); font-weight: 600; }
+.chart__subtitle { font-weight: 400; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+/* Key of the dashed target line: a short dashed line in the same color as on the chart */
+.chart__key {
+  display: inline-block;
+  width: 18px;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  border-top: 2px dashed var(--color-text-secondary);
+}
+.chart-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  font-size: var(--font-size-sm);
+}
+.chart-tooltip span { color: var(--color-text-secondary); }
+.chart-tooltip strong::first-letter { text-transform: uppercase; }
+/* Recharts focuses the chart for keyboard use; the focus ring is drawn by the card instead */
+.chart .recharts-surface:focus { outline: none; }
+
+/* Hidden on screen, but read by screen readers (e.g. the data table of a chart) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ===== 13. History: week strip ===== */
 .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
 .week-strip__day {

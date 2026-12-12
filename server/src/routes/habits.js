@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
+import { successSeries, valueSeries, weeklyAverages } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
   addDays,
@@ -199,11 +200,34 @@ function lastStatsDay(habit, logs, today) {
   return end < today ? end : today
 }
 
+// Chart data for GET /api/habits/stats. For 'all' (from = null) the charts start on the day
+// the oldest habit was added. Returns null when the user has no habits.
+function chartData(habits, from, today) {
+  if (habits.length === 0) return null
+  const start = from ?? habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
+  const unit = from ? 'day' : 'week'
+  const withLastDay = habits.map((habit) => ({ ...habit, lastDate: lastStatsDay(habit, habit.logs, today) }))
+
+  let success = successSeries(withLastDay, start, today)
+  if (unit === 'week') success = weeklyAverages(success, ['successful', 'active'])
+
+  const values = {}
+  for (const habit of habits) {
+    if (habit.archived || habit.targetValue == null) continue
+    const points = valueSeries(habit, start, today)
+    values[habit.id] = unit === 'week' ? weeklyAverages(points, ['value']) : points
+  }
+  return { unit, success, values }
+}
+
 // GET /api/habits/stats?date=YYYY-MM-DD&days=7|30|all - the "Statystyki" screen.
 //   summary - average completion rate of the active habits and the active habit with the longest
 //             current streak (weeks compared as 7 days each)
 //   habits  - per habit: completion rate, average (numeric habits), current streak (active only)
 //             and the record. Archived habits are included only if they have days in the period.
+//   chart   - data for the charts (step 8, lib/charts.js): unit 'day' (7 and 30 days) or 'week'
+//             ('all': weekly averages, daily points would be too many), `success` = successful and
+//             active habits per point, `values` = { habitId: points } for active numeric habits.
 // Rules: lib/streaks.js (completionRate, averageValue, longestStreak), docs: jak_to_dziala.md, section 10.
 router.get('/stats', async (req, res) => {
   const today = parseDate(req.query.date)
@@ -242,7 +266,14 @@ router.get('/stats', async (req, res) => {
   const bestStreak =
     best && best.currentStreak.count > 0 ? { habitId: best.id, name: best.name, ...best.currentStreak } : null
 
-  res.json({ date: today, period: periodKey, from, summary: { rate: averageRate, bestStreak }, habits: habitStats })
+  res.json({
+    date: today,
+    period: periodKey,
+    from,
+    summary: { rate: averageRate, bestStreak },
+    habits: habitStats,
+    chart: chartData(habits, from, today),
+  })
 })
 
 // GET /api/habits/today?date=YYYY-MM-DD - active habits for the "Today" screen.

@@ -1,0 +1,71 @@
+// Data for the charts on the Statistics screen (step 8).
+// Pure functions, like streaks.js: everything comes in parameters, so they are easy to test.
+//
+// Data shapes: habit and log as in streaks.js; each habit here also has `logs`
+// and `lastDate` (today, or the archive day for an archived habit).
+import { addDays, isDaySuccess, weekStart } from './streaks.js'
+
+// All dates from `from` to `to`, inclusive.
+function dateRange(from, to) {
+  const dates = []
+  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date)
+  return dates
+}
+
+// The log of one date, or undefined.
+function logOn(habit, date) {
+  return habit.logs.find((log) => log.logDate === date)
+}
+
+// "Udane nawyki" chart: for every day from `from` to `today`, how many habits existed that day
+// (created on or before it and not archived yet) and how many of them were a success.
+// e.g. [{ date: '2026-12-10', active: 6, successful: 4 }, ...]
+// Today is included as it is now (the day is still in progress).
+export function successSeries(habits, from, today) {
+  return dateRange(from, today).map((date) => {
+    let active = 0
+    let successful = 0
+    for (const habit of habits) {
+      if (habit.createdDate > date || habit.lastDate < date) continue
+      active++
+      if (isDaySuccess(habit, logOn(habit, date))) successful++
+    }
+    return { date, active, successful }
+  })
+}
+
+// Chart of one numeric habit: its value on every day from `from` (or its creation day, if later)
+// to `today`. A day without a value has value null (a gap in the chart).
+// e.g. [{ date: '2026-12-10', value: 1750, success: false }, ...]
+export function valueSeries(habit, from, today) {
+  const start = from > habit.createdDate ? from : habit.createdDate
+  return dateRange(start, today).map((date) => {
+    const log = logOn(habit, date)
+    const value = log?.value ?? null
+    return { date, value, success: value === null ? null : isDaySuccess(habit, log) }
+  })
+}
+
+// Groups daily points into weeks (Monday-Sunday) for the "Wszystko" period, where daily points
+// would be too many. Each listed key becomes the average per day in the week, over the days
+// where it is not null (rounded to 1 decimal place). `date` becomes the Monday of the week,
+// `days` = how many days had a value of the first key. Weeks without any value keep null (a gap).
+// e.g. weeklyAverages(points, ['value']) -> [{ date: '2026-12-07', value: 1820.5, days: 5 }, ...]
+export function weeklyAverages(points, keys) {
+  const weeks = new Map() // Monday -> the points of that week
+  for (const point of points) {
+    const monday = weekStart(point.date)
+    if (!weeks.has(monday)) weeks.set(monday, [])
+    weeks.get(monday).push(point)
+  }
+
+  return [...weeks].map(([monday, days]) => {
+    const week = { date: monday, days: days.filter((day) => day[keys[0]] !== null).length }
+    for (const key of keys) {
+      const values = days.map((day) => day[key]).filter((value) => value !== null)
+      const sum = values.reduce((total, value) => total + value, 0)
+      week[key] = values.length > 0 ? Math.round((sum / values.length) * 10) / 10 : null
+    }
+    return week
+  })
+}

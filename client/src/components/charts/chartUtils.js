@@ -1,0 +1,52 @@
+// Shared helpers for the charts on the Statistics screen (Recharts).
+import { formatDate } from '../../utils/dates.js'
+
+// Reads a color from the CSS variables in index.css, e.g. cssVar('--color-primary') -> '#1f7a36'.
+// Recharts writes colors into SVG attributes (fill="..."), where var(--...) does not work,
+// so the charts get the real value. One source of colors: the design tokens.
+export function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+// 1850.5 -> "1850,5" (Polish number format)
+export function formatNumber(value) {
+  return value.toLocaleString('pl-PL')
+}
+
+// Label of one point on the X axis: a weekday for 7 days ("pn"), a date for 30 days ("9 gru"),
+// the Monday of the week for weekly points ("7 gru").
+export function axisLabel(date, unit, pointCount) {
+  if (unit === 'day' && pointCount <= 7) return formatDate(date, { weekday: 'short' })
+  return formatDate(date, { day: 'numeric', month: 'short' })
+}
+
+// Full label of a point, for the tooltip and the table: "wtorek, 9 grudnia" / "tydzień od 7 grudnia".
+export function pointLabel(date, unit) {
+  if (unit === 'week') return `tydzień od ${formatDate(date, { day: 'numeric', month: 'long' })}`
+  return formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
+// Axis and grid settings shared by both charts: thin, gray and quiet, so the data stands out.
+export function axisProps() {
+  const tick = { fontSize: 12, fill: cssVar('--color-text-secondary') }
+  return {
+    grid: { vertical: false, stroke: cssVar('--color-separator') },
+    xAxis: { tickLine: false, axisLine: false, tick, minTickGap: 8 },
+    yAxis: { tickLine: false, axisLine: false, tick },
+  }
+}
+
+// "Nice" ticks for the Y axis: 5 evenly spaced round numbers from 0, covering `max`.
+// The step is 1, 2, 2.5 or 5 times a power of ten, e.g. max 7 -> [0, 2, 4, 6, 8],
+// max 2750 -> [0, 1000, 2000, 3000, 4000], max 8.5 -> [0, 2.5, 5, 7.5, 10].
+export function niceTicks(max) {
+  const roughStep = Math.max(max, 1) / 4
+  const power = 10 ** Math.floor(Math.log10(roughStep))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((candidate) => candidate >= roughStep)
+  return [0, 1, 2, 3, 4].map((i) => Math.round(i * step * 1000) / 1000)
+}
+
+// Width of the Y axis in pixels, so that the longest tick label fits (about 8 px per character).
+export function axisWidth(ticks) {
+  return Math.max(...ticks.map((tick) => formatNumber(tick).length)) * 8 + 12
+}

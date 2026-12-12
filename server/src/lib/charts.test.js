@@ -1,0 +1,101 @@
+// Unit tests for the chart data. Run: npm test (in server/).
+// Calendar: 2026-12-12 is a Saturday; 2026-12-07 and 2026-11-30 are Mondays.
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import { successSeries, valueSeries, weeklyAverages } from './charts.js'
+
+const TODAY = '2026-12-12'
+const done = (...dates) => dates.map((logDate) => ({ logDate, completed: true, value: null }))
+const valueLog = (logDate, value) => ({ logDate, completed: true, value })
+const habit = (extra) => ({
+  kind: 'do',
+  targetValue: null,
+  daysPerWeek: 7,
+  createdDate: '2026-12-01',
+  lastDate: TODAY,
+  logs: [],
+  ...extra,
+})
+
+describe('successSeries', () => {
+  test('counts existing and successful habits for every day', () => {
+    const habits = [
+      habit({ logs: done('2026-12-10', '2026-12-11') }),
+      habit({ createdDate: '2026-12-11', logs: done('2026-12-11') }),
+    ]
+    assert.deepEqual(successSeries(habits, '2026-12-10', TODAY), [
+      { date: '2026-12-10', active: 1, successful: 1 }, // the second habit did not exist yet
+      { date: '2026-12-11', active: 2, successful: 2 },
+      { date: '2026-12-12', active: 2, successful: 0 }, // today, nothing done yet
+    ])
+  })
+
+  test('an archived habit counts only until its last day', () => {
+    const habits = [habit({ lastDate: '2026-12-10', logs: done('2026-12-10') })]
+    assert.deepEqual(
+      successSeries(habits, '2026-12-10', '2026-12-11').map((day) => day.active),
+      [1, 0],
+    )
+  })
+
+  test('uses the day success rules (numeric target, avoid limit)', () => {
+    const habits = [
+      habit({ targetValue: 2000, logs: [valueLog('2026-12-11', 1500)] }),
+      habit({ kind: 'avoid', targetValue: 2, logs: [valueLog('2026-12-11', 2)] }),
+    ]
+    assert.deepEqual(successSeries(habits, '2026-12-11', '2026-12-11'), [
+      { date: '2026-12-11', active: 2, successful: 1 },
+    ])
+  })
+})
+
+describe('valueSeries', () => {
+  const water = habit({ targetValue: 2000, logs: [valueLog('2026-12-10', 2500), valueLog('2026-12-12', 500)] })
+
+  test('one point per day, null for days without a value', () => {
+    assert.deepEqual(valueSeries(water, '2026-12-10', TODAY), [
+      { date: '2026-12-10', value: 2500, success: true },
+      { date: '2026-12-11', value: null, success: null },
+      { date: '2026-12-12', value: 500, success: false },
+    ])
+  })
+
+  test('starts on the creation day when it is later than `from`', () => {
+    const points = valueSeries({ ...water, createdDate: '2026-12-11' }, '2026-12-01', TODAY)
+    assert.equal(points[0].date, '2026-12-11')
+    assert.equal(points.length, 2)
+  })
+})
+
+describe('weeklyAverages', () => {
+  test('averages each key per week, skipping null values', () => {
+    const points = [
+      { date: '2026-12-05', value: 1000 }, // Saturday of the week of 30 Nov
+      { date: '2026-12-06', value: null },
+      { date: '2026-12-07', value: 2000 }, // Monday
+      { date: '2026-12-08', value: 2500 },
+      { date: '2026-12-09', value: 1500 },
+    ]
+    assert.deepEqual(weeklyAverages(points, ['value']), [
+      { date: '2026-11-30', days: 1, value: 1000 },
+      { date: '2026-12-07', days: 3, value: 2000 },
+    ])
+  })
+
+  test('a week without values keeps null', () => {
+    assert.deepEqual(weeklyAverages([{ date: '2026-12-07', value: null }], ['value']), [
+      { date: '2026-12-07', days: 0, value: null },
+    ])
+  })
+
+  test('several keys and rounding to 1 decimal place', () => {
+    const points = [
+      { date: '2026-12-07', active: 3, successful: 1 },
+      { date: '2026-12-08', active: 3, successful: 2 },
+      { date: '2026-12-09', active: 3, successful: 2 },
+    ]
+    assert.deepEqual(weeklyAverages(points, ['successful', 'active']), [
+      { date: '2026-12-07', days: 3, successful: 1.7, active: 3 },
+    ])
+  })
+})

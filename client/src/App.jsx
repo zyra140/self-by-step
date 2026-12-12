@@ -10,7 +10,10 @@ import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
-import StatsPage from './pages/StatsPage.jsx'
+
+// Statistics page, loaded on demand: it uses the chart library (Recharts), which is large,
+// so it is downloaded only when the user opens /stats, not on every start of the app.
+const StatsPage = lazy(() => import('./pages/StatsPage.jsx'))
 
 // Design preview page, loaded on demand and only in development mode.
 // In the production build this import is removed, so its code and CSS are not shipped.
@@ -43,7 +46,14 @@ export default function App() {
           <Route path="/habits/new" element={<HabitFormPage />} />
           <Route path="/habits/:id/edit" element={<HabitFormPage />} />
           <Route path="/history" element={<HistoryPage />} />
-          <Route path="/stats" element={<StatsPage />} />
+          <Route
+            path="/stats"
+            element={
+              <Suspense fallback={null}>
+                <StatsPage />
+              </Suspense>
+            }
+          />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>

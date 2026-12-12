@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
+import SuccessChart from '../components/charts/SuccessChart.jsx'
+import ValueChart from '../components/charts/ValueChart.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { localDateString } from '../utils/dates.js'
 import { streakLabel, streakUnitLabel } from '../utils/habits.js'
@@ -56,6 +58,7 @@ export default function StatsPage() {
   const [period, setPeriod] = useState('30')
   const [data, setData] = useState(null) // the API response for `period`; null = loading
   const [loadError, setLoadError] = useState('')
+  const [chartHabitId, setChartHabitId] = useState(null) // numeric habit picked for the value chart
 
   // Reloads the statistics every time the period changes. Until the new data arrives,
   // the previous period stays on screen (no flicker). `ignore` drops a late answer:
@@ -103,6 +106,10 @@ export default function StatsPage() {
 
   const { rate, bestStreak } = data?.summary ?? {}
 
+  // Numeric habits that have a value chart; the picked one, or the first by default.
+  const numericHabits = active.filter((habit) => data.chart?.values[habit.id])
+  const chartHabit = numericHabits.find((habit) => habit.id === chartHabitId) ?? numericHabits[0]
+
   return (
     <section>
       {header}
@@ -146,6 +153,33 @@ export default function StatsPage() {
               )}
             </div>
           </div>
+
+          {data.chart && (
+            <div className="section chart-list">
+              <SuccessChart points={data.chart.success} unit={data.chart.unit} />
+
+              {chartHabit && (
+                <>
+                  {numericHabits.length > 1 && (
+                    <div className="segmented" role="radiogroup" aria-label="Nawyk na wykresie">
+                      {numericHabits.map((habit) => (
+                        <label key={habit.id} className="segmented__option">
+                          <input
+                            type="radio"
+                            name="chart-habit"
+                            checked={habit.id === chartHabit.id}
+                            onChange={() => setChartHabitId(habit.id)}
+                          />
+                          <span>{habit.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <ValueChart habit={chartHabit} points={data.chart.values[chartHabit.id]} unit={data.chart.unit} />
+                </>
+              )}
+            </div>
+          )}
 
           {active.length > 0 && (
             <div className="section">
