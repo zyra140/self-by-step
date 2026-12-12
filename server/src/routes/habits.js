@@ -5,6 +5,7 @@ import {
   EDIT_WINDOW_DAYS,
   addDays,
   averageValue,
+  canSkip,
   completionRate,
   currentStreak,
   dateInTimeZone,
@@ -12,6 +13,7 @@ import {
   isDaySuccess,
   isInEditWindow,
   longestStreak,
+  skipsInWeek,
   weekProgress,
   weekStart,
 } from '../lib/streaks.js'
@@ -66,7 +68,12 @@ function toHabit(row, timeZone) {
 
 // Converts a habit_logs row to JSON. log_date must be selected as text ('YYYY-MM-DD').
 function toLog(row) {
-  return { logDate: row.log_date, completed: row.completed, value: row.value === null ? null : Number(row.value) }
+  return {
+    logDate: row.log_date,
+    completed: row.completed,
+    value: row.value === null ? null : Number(row.value),
+    skipped: row.skipped,
+  }
 }
 
 // Checks the habit sent by the client.
@@ -160,7 +167,7 @@ async function loadActiveHabits(req, lastDate, includeArchived = false) {
   )
   // log_date::text gives 'YYYY-MM-DD'; without it pg returns a JS Date shifted by the time zone.
   const logsResult = await pool.query(
-    `SELECT l.habit_id, l.log_date::text AS log_date, l.completed, l.value
+    `SELECT l.habit_id, l.log_date::text AS log_date, l.completed, l.value, l.skipped
      FROM habit_logs l JOIN habits h ON h.id = l.habit_id
      WHERE h.user_id = $1 AND ($3 OR NOT h.archived) AND l.log_date <= $2`,
     [req.userId, lastDate, includeArchived],
@@ -296,6 +303,7 @@ router.get('/today', async (req, res) => {
       success: isDaySuccess(habit, log),
       streak: currentStreak(habit, logs, today),
       weekProgress: weekProgress(habit, logs, today),
+      skips: skipsInWeek(habit, logs, today),
     }
   })
 
@@ -312,7 +320,8 @@ router.get('/today', async (req, res) => {
 // GET /api/habits/history?date=YYYY-MM-DD - one day on the "History" screen.
 //   week     - the 7 days (Mon-Sun) of the week with that date, each with daySummary() counts
 //              (the client turns them into the colored dots); days after today have no logs
-//   habits   - active habits that existed on that day, with the day's log and success
+//   habits   - active habits that existed on that day, with the day's log, success and
+//              skips ({ used, allowed } in that week, null for daily habits)
 //   editable - whether the day is in the 7-day edit window
 router.get('/history', async (req, res) => {
   const date = parseDate(req.query.date)
@@ -333,7 +342,7 @@ router.get('/history', async (req, res) => {
     .filter((habit) => habit.createdDate <= date)
     .map(({ logs, ...habit }) => {
       const log = logOf(logs, date)
-      return { ...habit, log, success: isDaySuccess(habit, log) }
+      return { ...habit, log, success: isDaySuccess(habit, log), skips: skipsInWeek(habit, logs, date) }
     })
 
   res.json({ date, today, editable: isInEditWindow(date, today), week, habits: dayHabits })
@@ -450,9 +459,11 @@ router.delete('/:id', async (req, res) => {
 })
 
 // PUT /api/habits/:id/logs/:date - save the log of one day ("insert or update").
-// Yes/no habit: no body needed, the day is marked as done.
-// Numeric habit: body { value: 1500 }. Whether the day is a success is calculated from the value
-// and the current target (lib/streaks.js), so it is not stored.
+// Yes/no habit: body { status: 'done' | 'missed' | 'skipped' }; no body = 'done'.
+// Numeric habit: body { value: 1500 } or { status: 'skipped' }. Whether the day is a success is
+// calculated from the value and the target (lib/streaks.js), so it is not stored.
+// 'missed' = "not done" (completed = false); 'skipped' = a planned rest day of a weekly habit,
+// at most 7 - daysPerWeek per week (step 10a, lib/streaks.js skipsInWeek()).
 // Allowed days: the 7-day edit window, but not before the day the habit was added.
 router.put('/:id/logs/:date', async (req, res) => {
   const id = parseId(req.params.id)
@@ -464,21 +475,46 @@ router.put('/:id/logs/:date', async (req, res) => {
   if (!habit) return res.status(404).json(NOT_FOUND)
   if (date < habit.createdDate) return res.status(400).json({ error: 'Nawyk został dodany później niż ten dzień' })
 
+  const isNumeric = habit.targetValue != null
+  const status = req.body?.status ?? (isNumeric ? 'value' : 'done')
   let value = null
-  if (habit.targetValue != null) {
+
+  if (status === 'skipped') {
+    if (habit.daysPerWeek === 7) {
+      return res.status(400).json({ error: 'Pominąć można tylko nawyk, który nie jest codzienny' })
+    }
+    // The other logs of that week; the day's own log is left out, so it can be skipped again.
+    const monday = weekStart(date)
+    const weekLogs = await pool.query(
+      `SELECT log_date::text AS log_date, completed, value, skipped FROM habit_logs
+       WHERE habit_id = $1 AND log_date BETWEEN $2 AND $3 AND log_date <> $4`,
+      [habit.id, monday, addDays(monday, 6), date],
+    )
+    if (!canSkip(habit, weekLogs.rows.map(toLog), date)) {
+      const allowed = 7 - habit.daysPerWeek
+      return res.status(409).json({ error: `W tym tygodniu wykorzystano już wszystkie pominięcia (${allowed} z ${allowed})` })
+    }
+  } else if (isNumeric) {
     value = req.body?.value
     if (typeof value !== 'number' || !(value >= 0) || value > MAX_NUMBER) {
       return res.status(400).json({ error: 'Wartość musi być liczbą od 0 wzwyż' })
     }
+  } else if (status !== 'done' && status !== 'missed') {
+    return res.status(400).json({ error: 'Nieprawidłowy stan wpisu' })
   }
+
+  // done: completed; missed and skipped: not completed (numeric: only the value counts).
+  const completed = status !== 'missed' && status !== 'skipped'
+  const skipped = status === 'skipped'
 
   // UNIQUE (habit_id, log_date) allows one log per day; ON CONFLICT updates the existing one.
   const result = await pool.query(
-    `INSERT INTO habit_logs (habit_id, log_date, completed, value)
-     VALUES ($1, $2, true, $3)
-     ON CONFLICT (habit_id, log_date) DO UPDATE SET completed = true, value = EXCLUDED.value
-     RETURNING log_date::text AS log_date, completed, value`,
-    [habit.id, date, value],
+    `INSERT INTO habit_logs (habit_id, log_date, completed, value, skipped)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (habit_id, log_date)
+       DO UPDATE SET completed = EXCLUDED.completed, value = EXCLUDED.value, skipped = EXCLUDED.skipped
+     RETURNING log_date::text AS log_date, completed, value, skipped`,
+    [habit.id, date, completed, value, skipped],
   )
   res.json({ log: toLog(result.rows[0]) })
 })

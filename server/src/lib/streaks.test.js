@@ -6,6 +6,7 @@ import { describe, test } from 'node:test'
 import {
   addDays,
   averageValue,
+  canSkip,
   completionRate,
   currentStreak,
   dateInTimeZone,
@@ -13,6 +14,7 @@ import {
   isDaySuccess,
   isInEditWindow,
   longestStreak,
+  skipsInWeek,
   weekProgress,
   weekStart,
 } from './streaks.js'
@@ -23,6 +25,9 @@ const TODAY = '2026-12-12' // Saturday
 const done = (...dates) => dates.map((logDate) => ({ logDate, completed: true, value: null }))
 // Numeric log for one date.
 const valueLog = (logDate, value) => ({ logDate, completed: true, value })
+// "Not done" and "skipped" logs (step 10a).
+const missed = (...dates) => dates.map((logDate) => ({ logDate, completed: false, value: null, skipped: false }))
+const skipped = (...dates) => dates.map((logDate) => ({ logDate, completed: false, value: null, skipped: true }))
 
 const daily = (extra = {}) => ({ kind: 'do', targetValue: null, daysPerWeek: 7, createdDate: '2026-01-01', ...extra })
 const weekly = (daysPerWeek, extra = {}) => daily({ daysPerWeek, ...extra })
@@ -271,8 +276,8 @@ describe('daySummary', () => {
 
   test('counts active, logged and successful habits of one day', () => {
     // 10 Dec: the third habit did not exist yet; water is logged, but below the target.
-    assert.deepEqual(daySummary(habits, '2026-12-10'), { active: 2, logged: 2, successful: 1 })
-    assert.deepEqual(daySummary(habits, '2026-12-11'), { active: 3, logged: 1, successful: 1 })
+    assert.deepEqual(daySummary(habits, '2026-12-10'), { active: 2, logged: 2, successful: 1, skipped: 0 })
+    assert.deepEqual(daySummary(habits, '2026-12-11'), { active: 3, logged: 1, successful: 1, skipped: 0 })
   })
 
   test('a day before all habits has nothing active', () => {
@@ -280,7 +285,68 @@ describe('daySummary', () => {
       active: 0,
       logged: 0,
       successful: 0,
+      skipped: 0,
     })
+  })
+
+  test('a skipped habit is left out, a "not done" log counts as logged', () => {
+    const dayHabits = [
+      { ...daily(), logs: done('2026-12-10') },
+      { ...weekly(3), logs: skipped('2026-12-10') },
+      { ...daily(), logs: missed('2026-12-10') },
+    ]
+    assert.deepEqual(daySummary(dayHabits, '2026-12-10'), { active: 2, logged: 2, successful: 1, skipped: 1 })
+  })
+
+  test('everything done except a skipped habit = a full day', () => {
+    const dayHabits = [
+      { ...daily(), logs: done('2026-12-10') },
+      { ...weekly(3), logs: skipped('2026-12-10') },
+    ]
+    const summary = daySummary(dayHabits, '2026-12-10')
+    assert.equal(summary.successful, summary.active)
+  })
+})
+
+describe('skipped and "not done" days (step 10a)', () => {
+  test('neither a skipped nor a "not done" day is a success', () => {
+    assert.equal(isDaySuccess(daily(), missed(TODAY)[0]), false)
+    assert.equal(isDaySuccess(weekly(3), skipped(TODAY)[0]), false)
+    const skippedValue = { logDate: TODAY, completed: false, value: null, skipped: true }
+    assert.equal(isDaySuccess({ ...water, daysPerWeek: 3 }, skippedValue), false)
+  })
+
+  test('daily habits cannot skip', () => {
+    assert.equal(skipsInWeek(daily(), [], TODAY), null)
+    assert.equal(canSkip(daily(), [], TODAY), false)
+  })
+
+  test('allowed skips = 7 - days per week, counted in the week of the date (Mon-Sun)', () => {
+    // week of 7-13 Dec; 6 Dec (Sunday) belongs to the week before
+    const logs = [...skipped('2026-12-06', '2026-12-07', '2026-12-09'), ...done('2026-12-08')]
+    assert.deepEqual(skipsInWeek(weekly(3), logs, TODAY), { used: 2, allowed: 4 })
+    assert.deepEqual(skipsInWeek(weekly(6), [], TODAY), { used: 0, allowed: 1 })
+  })
+
+  test('canSkip stops at the limit', () => {
+    const habit = weekly(5) // 2 skips a week
+    assert.equal(canSkip(habit, skipped('2026-12-07'), TODAY), true)
+    assert.equal(canSkip(habit, skipped('2026-12-07', '2026-12-08'), TODAY), false)
+    // a new week starts a new limit
+    assert.equal(canSkip(habit, skipped('2026-12-07', '2026-12-08'), '2026-12-14'), true)
+  })
+
+  test('skips do not change the weekly streak: the week still needs its successful days', () => {
+    // 3x a week; week of 30 Nov: 3 done + 4 skipped = success; week of 7 Dec: 2 done + 4 skipped = not yet
+    const logs = [
+      ...done('2026-11-30', '2026-12-02', '2026-12-04'),
+      ...skipped('2026-12-01', '2026-12-03', '2026-12-05', '2026-12-06'),
+      ...done('2026-12-07', '2026-12-09'),
+      ...skipped('2026-12-08', '2026-12-10', '2026-12-11', '2026-12-12'),
+    ]
+    const habit = weekly(3, { createdDate: '2026-11-30' })
+    assert.deepEqual(currentStreak(habit, logs, TODAY), { count: 1, unit: 'week' })
+    assert.deepEqual(weekProgress(habit, logs, TODAY), { done: 2, required: 3, isFirstWeek: false })
   })
 })
 

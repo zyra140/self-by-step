@@ -61,7 +61,9 @@ export default function DashboardPage() {
     )
   }
 
-  const doneCount = habits.filter((habit) => habit.success).length
+  // A habit skipped today (a planned rest day, step 10a) is left out of the day's progress.
+  const counted = habits.filter((habit) => !habit.log?.skipped)
+  const doneCount = counted.filter((habit) => habit.success).length
 
   return (
     <section className="page--wide">
@@ -69,7 +71,7 @@ export default function DashboardPage() {
       <div className="today">
         {/* side column: first in HTML, so on phones it stays above the habit list */}
         <div className="today__aside">
-          <ProgressCard done={doneCount} total={habits.length} />
+          <ProgressCard done={doneCount} total={counted.length} skipped={habits.length - counted.length} />
           <CatchUpCard days={missingDays} />
         </div>
         <div className="section today__main">

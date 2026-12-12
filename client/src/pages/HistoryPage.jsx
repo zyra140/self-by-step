@@ -9,11 +9,13 @@ import { addDays, formatDate, isValidDate, localDateString, weekStart } from '..
 const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
 
 // Status of one day in the week strip, from the counts sent by the API
-// (daySummary() in server/src/lib/streaks.js: active, logged and successful habits).
+// (daySummary() in server/src/lib/streaks.js: active, logged, successful and skipped habits).
+// Skipped habits are not in `active`, so a day where everything else was done is full,
+// and so is a day where every habit was skipped.
 function dayStatus(day, today) {
-  if (day.date > today || day.active === 0) return 'none' // future day or no habits yet: no dot
-  if (day.logged === 0) return 'empty' // nothing logged (maybe forgotten)
+  if (day.date > today || day.active + day.skipped === 0) return 'none' // future day or no habits yet: no dot
   if (day.successful === day.active) return 'full'
+  if (day.logged === 0) return 'empty' // nothing logged (maybe forgotten)
   if (day.successful > 0) return 'partial'
   return 'failed' // something logged, but no habit was a success
 }

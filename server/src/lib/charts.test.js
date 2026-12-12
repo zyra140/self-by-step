@@ -30,6 +30,16 @@ describe('successSeries', () => {
     ])
   })
 
+  test('a skipped day (step 10a) is left out of the active habits', () => {
+    const habits = [
+      habit({ logs: done('2026-12-11') }),
+      habit({ daysPerWeek: 3, logs: [{ logDate: '2026-12-11', completed: false, value: null, skipped: true }] }),
+    ]
+    assert.deepEqual(successSeries(habits, '2026-12-11', '2026-12-11'), [
+      { date: '2026-12-11', active: 1, successful: 1 },
+    ])
+  })
+
   test('an archived habit counts only until its last day', () => {
     const habits = [habit({ lastDate: '2026-12-10', logs: done('2026-12-10') })]
     assert.deepEqual(

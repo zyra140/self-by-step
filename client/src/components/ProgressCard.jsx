@@ -1,10 +1,12 @@
 // Card on top of the "Today" screen: "3 z 5 nawyków wykonanych" and a progress bar.
-export default function ProgressCard({ done, total }) {
+// skipped: habits skipped today (step 10a); they are not in `total`, only mentioned.
+export default function ProgressCard({ done, total, skipped = 0 }) {
   const percent = total > 0 ? (done / total) * 100 : 0
   return (
     <div className="card section progress-card">
       <div className="progress-card__text">
         <strong>{done} z {total}</strong> nawyków wykonanych
+        {skipped > 0 && ` · pominięte: ${skipped}`}
       </div>
       <span
         className="progress"

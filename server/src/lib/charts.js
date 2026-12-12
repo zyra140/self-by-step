@@ -18,7 +18,7 @@ function logOn(habit, date) {
 }
 
 // "Udane nawyki" chart: for every day from `from` to `today`, how many habits existed that day
-// (created on or before it and not archived yet) and how many of them were a success.
+// (created on or before it, not archived yet and not skipped) and how many of them were a success.
 // e.g. [{ date: '2026-12-10', active: 6, successful: 4 }, ...]
 // Today is included as it is now (the day is still in progress).
 export function successSeries(habits, from, today) {
@@ -27,8 +27,10 @@ export function successSeries(habits, from, today) {
     let successful = 0
     for (const habit of habits) {
       if (habit.createdDate > date || habit.lastDate < date) continue
+      const log = logOn(habit, date)
+      if (log?.skipped) continue // a planned rest day (step 10a): left out, like in daySummary()
       active++
-      if (isDaySuccess(habit, logOn(habit, date))) successful++
+      if (isDaySuccess(habit, log)) successful++
     }
     return { date, active, successful }
   })

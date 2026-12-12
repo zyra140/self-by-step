@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { apiFetch } from '../api/client.js'
+import { dayState } from '../utils/habits.js'
 import HabitTile from './HabitTile.jsx'
 
 // Small form under a numeric habit: enter the day's value, save it or clear it.
@@ -36,6 +37,52 @@ function ValueEditor({ habit, isBusy, onSave, onClear }) {
   )
 }
 
+// Options under a habit, opened with the "⋯" button (step 10a):
+// "Niewykonane" (yes/no habits), "Pomiń" (weekly habits, limited per week) and "Wyczyść".
+// The option matching the current state is highlighted (aria-pressed).
+function LogOptions({ habit, isBusy, onStatus, onClear }) {
+  const state = dayState(habit)
+  const skips = habit.skips
+  // The current day's skip is already counted in `used`, so a skipped day can always stay skipped.
+  const skipsLeft = skips ? skips.allowed - skips.used : 0
+  const optionClass = (isActive) => `button ${isActive ? 'button--secondary' : 'button--ghost'} log-options__button`
+
+  return (
+    <div className="log-options">
+      {habit.targetValue == null && (
+        <button
+          type="button"
+          className={optionClass(state === 'missed')}
+          aria-pressed={state === 'missed'}
+          onClick={() => onStatus('missed')}
+          disabled={isBusy}
+        >
+          Niewykonane
+        </button>
+      )}
+      {skips && (
+        <button
+          type="button"
+          className={optionClass(state === 'skipped')}
+          aria-pressed={state === 'skipped'}
+          onClick={() => onStatus('skipped')}
+          disabled={isBusy || (skipsLeft <= 0 && state !== 'skipped')}
+        >
+          Pomiń
+          <span className="log-options__hint">
+            {state === 'skipped' ? `${skips.used} z ${skips.allowed} w tym tygodniu` : `zostało ${skipsLeft} z ${skips.allowed}`}
+          </span>
+        </button>
+      )}
+      {habit.log && (
+        <button type="button" className={optionClass(false)} onClick={onClear} disabled={isBusy}>
+          Wyczyść
+        </button>
+      )}
+    </div>
+  )
+}
+
 // List of habits for one day, used by the "Today" and "History" screens.
 // habits:        habits from the API, each with `log` (the day's log or null) and `success`
 // date:          the day ('YYYY-MM-DD') that the logs are saved for
@@ -45,7 +92,9 @@ function ValueEditor({ habit, isBusy, onSave, onClear }) {
 export default function DayHabitList({ habits, date, editable = true, showLogStatus = false, onChange }) {
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null) // habit being saved, to block double clicks
-  const [editingId, setEditingId] = useState(null) // numeric habit with the value form open
+  // The habit with something open under it: { id, panel: 'value' | 'options' }, or null.
+  // 'value' = the form for entering a numeric value, 'options' = "not done / skip" (the "⋯" button).
+  const [expanded, setExpanded] = useState(null)
 
   // Sends a change to the server and reloads the data, so streaks and progress update at once.
   async function saveChange(habit, request) {
@@ -54,7 +103,7 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
     try {
       await request()
       await onChange()
-      setEditingId(null)
+      setExpanded(null)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -64,17 +113,25 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
 
   const logPath = (habit) => `/habits/${habit.id}/logs/${date}`
 
+  const isOpen = (habit, panel) => expanded?.id === habit.id && expanded.panel === panel
+  const togglePanel = (habit, panel) => setExpanded(isOpen(habit, panel) ? null : { id: habit.id, panel })
+
   function handleToggle(habit) {
     if (busyId) return
     if (habit.targetValue != null) {
       // Numeric habit: open or close the value form.
-      setEditingId(editingId === habit.id ? null : habit.id)
+      togglePanel(habit, 'value')
       return
     }
-    // Yes/no habit: a log means "done", so marking creates it and unmarking deletes it.
-    const method = habit.log ? 'DELETE' : 'PUT'
-    saveChange(habit, () => apiFetch(logPath(habit), { method }))
+    // Yes/no habit: one tap marks it as done; a tap on a done habit removes the log.
+    // A "not done" or skipped day becomes done with one tap as well.
+    if (habit.success) saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))
+    else saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status: 'done' } }))
   }
+
+  // The "⋯" button: yes/no habits can be "not done", weekly habits can be skipped.
+  // A daily numeric habit has nothing to offer here (its value decides), so it gets no button.
+  const hasOptions = (habit) => habit.targetValue == null || habit.skips != null
 
   return (
     <>
@@ -85,10 +142,20 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
             <HabitTile
               habit={habit}
               onToggle={editable ? () => handleToggle(habit) : undefined}
-              isExpanded={editingId === habit.id}
+              onMore={editable && hasOptions(habit) ? () => togglePanel(habit, 'options') : undefined}
+              isExpanded={expanded?.id === habit.id}
+              isMenuOpen={isOpen(habit, 'options')}
               showLogStatus={showLogStatus}
             >
-              {editable && editingId === habit.id && (
+              {editable && isOpen(habit, 'options') && (
+                <LogOptions
+                  habit={habit}
+                  isBusy={busyId === habit.id}
+                  onStatus={(status) => saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status } }))}
+                  onClear={() => saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))}
+                />
+              )}
+              {editable && isOpen(habit, 'value') && (
                 <ValueEditor
                   habit={habit}
                   isBusy={busyId === habit.id}

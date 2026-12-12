@@ -22,6 +22,9 @@ const PATHS = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  close: <path d="M7 7l10 10M17 7 7 17" />, // "not done" on a habit tile
+  minus: <path d="M7 12h10" />, // "skipped" on a habit tile
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />, // three dots, drawn with a thick round line
   chevronLeft: <path d="m15 6-6 6 6 6" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
   flame: (

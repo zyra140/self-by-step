@@ -4,7 +4,8 @@
 //
 // Data shapes:
 //   habit = { kind: 'do' | 'avoid', targetValue: number | null, daysPerWeek: 1-7, createdDate: 'YYYY-MM-DD' }
-//   log   = { logDate: 'YYYY-MM-DD', completed: boolean, value: number | null }
+//   log   = { logDate: 'YYYY-MM-DD', completed: boolean, value: number | null, skipped?: boolean }
+//           (completed = false: "not done"; skipped = true: a planned rest day, step 10a)
 //   today = 'YYYY-MM-DD' (the user's local date, sent by the browser)
 //
 // Dates are kept as 'YYYY-MM-DD' strings and calculated in UTC,
@@ -55,8 +56,9 @@ export function isInEditWindow(date, today) {
 //   numeric 'avoid' habit  -> success when value <= target (target is a limit)
 //                             (for numeric habits only the value counts, `completed` is ignored)
 //   no log for the day     -> not a success, also for 'avoid' (the user confirms it)
+//   skipped day            -> not a success (a weekly habit still needs its successful days)
 export function isDaySuccess(habit, log) {
-  if (!log) return false
+  if (!log || log.skipped) return false
   if (habit.targetValue == null) return log.completed
   if (log.value == null) return false
   return habit.kind === 'avoid' ? log.value <= habit.targetValue : log.value >= habit.targetValue
@@ -125,19 +127,47 @@ export function currentStreak(habit, logs, today) {
 
 // habits = [{ ...habit, logs: [log, ...] }]
 // Returns how many habits applied on `date` (created on or before it), how many of them
-// have a log for that day and how many were a success, e.g. { active: 3, logged: 2, successful: 1 }.
+// have a log for that day and how many were a success, e.g. { active: 3, logged: 2, successful: 1, skipped: 0 }.
+// A skipped habit (a planned rest day, step 10a) is left out of active/logged/successful and only
+// counted in `skipped`: a day where everything else was done is a full day.
 export function daySummary(habits, date) {
   let active = 0
   let logged = 0
   let successful = 0
+  let skipped = 0
   for (const habit of habits) {
     if (habit.createdDate > date) continue // the habit did not exist yet
-    active++
     const log = habit.logs.find((l) => l.logDate === date)
+    if (log?.skipped) {
+      skipped++
+      continue
+    }
+    active++
     if (log) logged++
     if (isDaySuccess(habit, log)) successful++
   }
-  return { active, logged, successful }
+  return { active, logged, successful, skipped }
+}
+
+// ----- Skipped days (step 10a) -----
+
+// A weekly habit may skip the days it does not need: 7 - daysPerWeek per week (Monday-Sunday),
+// e.g. gym 3 times a week -> 4 skips. Daily habits cannot skip (it would quietly lower the goal).
+// Returns { used, allowed } for the week that contains `date`, or null for a daily habit.
+// The first, partial week (habit added mid-week) has the same limit - a simplification.
+export function skipsInWeek(habit, logs, date) {
+  if (habit.daysPerWeek === 7) return null
+  const monday = weekStart(date)
+  const sunday = addDays(monday, 6)
+  const used = logs.filter((log) => log.skipped && log.logDate >= monday && log.logDate <= sunday).length
+  return { used, allowed: 7 - habit.daysPerWeek }
+}
+
+// Whether `date` can be marked as skipped. `logs` must not contain the log of `date` itself
+// (changing an already skipped day to skipped again is always allowed).
+export function canSkip(habit, logs, date) {
+  const skips = skipsInWeek(habit, logs, date)
+  return skips !== null && skips.used < skips.allowed
 }
 
 // Progress of the current week for weekly habits, e.g. { done: 2, required: 4, isFirstWeek: false }.

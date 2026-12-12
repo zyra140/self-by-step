@@ -32,3 +32,15 @@ export function streakUnitLabel(streak) {
 export function streakLabel(streak) {
   return `${streak.count} ${streakUnitLabel(streak)}`
 }
+
+// State of the day for one habit (step 10a):
+//   'done'    - a success (marked, or the numeric target was met)
+//   'missed'  - a yes/no habit marked as "not done"
+//   'skipped' - a planned rest day of a weekly habit
+//   'none'    - nothing marked yet (for numeric habits: no value, or the target was missed)
+export function dayState(habit) {
+  if (habit.success) return 'done'
+  if (habit.log?.skipped) return 'skipped'
+  if (habit.targetValue == null && habit.log && !habit.log.completed) return 'missed'
+  return 'none'
+}

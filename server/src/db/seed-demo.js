@@ -32,7 +32,8 @@ const dayOfWeek = (date) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7 
 const EMPTY_DAY = addDays(today, -3) // a day with no logs at all: shows the "Uzupełnij poprzednie dni" card
 
 // Each habit: settings, how many days ago it was created (and archived), and a function that
-// returns the log for a day: { completed } / { value } / null (no log). `progress` goes from 0
+// returns the log for a day: { completed } / { value } / { skipped: true } / null (no log).
+// completed: false = marked as "not done", skipped = a planned rest day of a weekly habit (step 10a). `progress` goes from 0
 // (first day) to 1 (today), so some habits get better over time, which looks good on charts.
 const HABITS = [
   {
@@ -54,15 +55,21 @@ const HABITS = [
   },
   {
     name: 'Bez słodyczy', kind: 'avoid', unit: null, targetValue: null, daysPerWeek: 7, createdDaysAgo: HISTORY_DAYS,
-    log: (date, progress) => (date !== today && random() < 0.65 + progress * 0.3 ? { completed: true } : null),
+    log: (date, progress) => {
+      if (date === today) return null
+      if (random() < 0.65 + progress * 0.3) return { completed: true }
+      return random() < 0.5 ? { completed: false } : null // some failures are marked as "not done"
+    },
   },
   {
     name: 'Siłownia', kind: 'do', unit: null, targetValue: null, daysPerWeek: 3, createdDaysAgo: HISTORY_DAYS,
-    // Mon/Wed/Fri as a rule, sometimes skipped or moved to Saturday.
+    // Mon/Wed/Fri as a rule, sometimes missed or moved to Saturday. Rest days are often marked
+    // as skipped (at most 4 a week: only Tue, Thu, Sat and Sun are skipped).
     log: (date) => {
       const day = dayOfWeek(date)
       if ([0, 2, 4].includes(day) && random() < 0.85) return { completed: true }
       if (day === 5 && random() < 0.3) return { completed: true }
+      if (date !== today && [1, 3, 5, 6].includes(day) && random() < 0.5) return { skipped: true }
       return null
     },
   },
@@ -76,7 +83,11 @@ const HABITS = [
   },
   {
     name: 'Czytanie 20 minut', kind: 'do', unit: null, targetValue: null, daysPerWeek: 5, createdDaysAgo: 42,
-    log: (date) => (date !== today && random() < 0.75 ? { completed: true } : null),
+    log: (date) => {
+      if (date === today) return null
+      if (random() < 0.75) return { completed: true }
+      return dayOfWeek(date) >= 5 && random() < 0.6 ? { skipped: true } : null // weekend skips (max 2)
+    },
   },
   {
     // Archived a month ago: shows the "Zarchiwizowane" section in Statistics.
@@ -118,18 +129,20 @@ try {
     const dates = []
     const completed = []
     const values = []
+    const skipped = []
     const lastDate = archivedDate ?? today
     for (let date = createdDate, i = 0; date <= lastDate; date = addDays(date, 1), i++) {
       const log = date === EMPTY_DAY ? null : habit.log(date, i / habit.createdDaysAgo)
       if (!log) continue
       dates.push(date)
-      completed.push(log.completed ?? true)
+      completed.push(log.skipped ? false : (log.completed ?? true))
       values.push(log.value ?? null)
+      skipped.push(log.skipped ?? false)
     }
     await client.query(
-      `INSERT INTO habit_logs (habit_id, log_date, completed, value)
-       SELECT $1, * FROM unnest($2::date[], $3::boolean[], $4::numeric[])`,
-      [habitId, dates, completed, values],
+      `INSERT INTO habit_logs (habit_id, log_date, completed, value, skipped)
+       SELECT $1, * FROM unnest($2::date[], $3::boolean[], $4::numeric[], $5::boolean[])`,
+      [habitId, dates, completed, values, skipped],
     )
     logCount += dates.length
   }

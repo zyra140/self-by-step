@@ -48,5 +48,16 @@ CREATE TABLE IF NOT EXISTS habit_logs (
   UNIQUE (habit_id, log_date)
 );
 
+-- Step 10a: a log can also say that the habit was NOT done or was skipped.
+--   completed = true                     -> done
+--   completed = false, skipped = false   -> not done (the user confirms it, so the day is not "forgotten")
+--   completed = false, skipped = true    -> skipped: a planned rest day of a weekly habit
+--                                           (at most 7 - days_per_week per week, checked by the API)
+-- A skipped day is not a success, but it is left out of the day summary (History dots, "3 z 5").
+ALTER TABLE habit_logs ADD COLUMN IF NOT EXISTS skipped BOOLEAN NOT NULL DEFAULT false;
+-- Dropped and added again, so the file can be run many times (ADD CONSTRAINT has no IF NOT EXISTS).
+ALTER TABLE habit_logs DROP CONSTRAINT IF EXISTS habit_logs_skipped_not_completed;
+ALTER TABLE habit_logs ADD CONSTRAINT habit_logs_skipped_not_completed CHECK (NOT (skipped AND completed));
+
 CREATE INDEX IF NOT EXISTS idx_habits_user ON habits(user_id);
 CREATE INDEX IF NOT EXISTS idx_logs_habit_date ON habit_logs(habit_id, log_date);
