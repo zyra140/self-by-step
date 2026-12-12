@@ -248,7 +248,7 @@ function StatsScreen() {
       </div>
       <div className="stat-grid section">
         <div className="card stat">
-          <span className="stat__label">Najdłuższa seria</span>
+          <span className="stat__label">Najdłuższa obecna seria</span>
           <span className="stat__value">12 <span className="stat__unit">dni</span></span>
         </div>
         <div className="card stat">

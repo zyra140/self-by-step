@@ -81,7 +81,7 @@ export default function StatsPage() {
 
   if (loadError) {
     return (
-      <section>
+      <section className="page--wide">
         {header}
         <p className="form__error" role="alert">{loadError}</p>
       </section>
@@ -94,7 +94,7 @@ export default function StatsPage() {
   // No habits at all, or none with a counted day yet (e.g. all added today and not done yet).
   if (data && !data.habits.some((habit) => habit.rate.countedDays > 0)) {
     return (
-      <section>
+      <section className="page--wide">
         {header}
         <EmptyState
           title="Jeszcze za wcześnie"
@@ -111,10 +111,12 @@ export default function StatsPage() {
   const chartHabit = numericHabits.find((habit) => habit.id === chartHabitId) ?? numericHabits[0]
 
   return (
-    <section>
+    // page--wide: on wide screens charts are side by side and the habit list has two columns
+    // (index.css, section 15). Every state uses it, so the title does not jump.
+    <section className="page--wide">
       {header}
 
-      <div className="segmented section">
+      <div className="segmented section stats-period">
         {PERIODS.map((option) => (
           <label key={option.value} className="segmented__option">
             <input
@@ -139,7 +141,7 @@ export default function StatsPage() {
               </span>
             </div>
             <div className="card stat">
-              <span className="stat__label">Najdłuższa seria</span>
+              <span className="stat__label">Najdłuższa obecna seria</span>
               {bestStreak ? (
                 <>
                   <span className="stat__value">
@@ -158,8 +160,9 @@ export default function StatsPage() {
             <div className="section chart-list">
               <SuccessChart points={data.chart.success} unit={data.chart.unit} />
 
+              {/* one grid cell: the habit picker stays above its chart when the charts are side by side */}
               {chartHabit && (
-                <>
+                <div className="chart-list__item">
                   {numericHabits.length > 1 && (
                     <div className="segmented" role="radiogroup" aria-label="Nawyk na wykresie">
                       {numericHabits.map((habit) => (
@@ -176,7 +179,7 @@ export default function StatsPage() {
                     </div>
                   )}
                   <ValueChart habit={chartHabit} points={data.chart.values[chartHabit.id]} unit={data.chart.unit} />
-                </>
+                </div>
               )}
             </div>
           )}
@@ -184,7 +187,7 @@ export default function StatsPage() {
           {active.length > 0 && (
             <div className="section">
               <h2 className="section__title">Skuteczność nawyków</h2>
-              <ul className="list">
+              <ul className="list stats-list">
                 {active.map((habit) => (
                   <HabitStatsRow key={habit.id} habit={habit} />
                 ))}
@@ -197,7 +200,7 @@ export default function StatsPage() {
           {archived.length > 0 && (
             <details className="section stats-archived">
               <summary className="section__title">Zarchiwizowane ({archived.length})</summary>
-              <ul className="list">
+              <ul className="list stats-list">
                 {archived.map((habit) => (
                   <HabitStatsRow key={habit.id} habit={habit} />
                 ))}

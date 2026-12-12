@@ -65,88 +65,94 @@ export default function HistoryPage() {
   const nextWeekDate = addDays(date, 7) > today ? today : addDays(date, 7)
 
   return (
-    <section>
+    // page--wide + history: on wide screens the week strip is a side column on the left
+    // and the selected day's habits are next to it (index.css, section 15).
+    <section className="page--wide">
       <PageHeader title="Historia" />
 
-      <div className="card section">
-        <div className="week-nav">
-          <button
-            type="button"
-            className="button button--ghost button--icon"
-            onClick={() => selectDate(addDays(date, -7))}
-            aria-label="Poprzedni tydzień"
-          >
-            <Icon name="chevronLeft" />
-          </button>
-          <strong>{weekLabel(monday)}</strong>
-          <button
-            type="button"
-            className="button button--ghost button--icon"
-            onClick={() => selectDate(nextWeekDate)}
-            disabled={isCurrentWeek}
-            aria-label="Następny tydzień"
-          >
-            <Icon name="chevronRight" />
-          </button>
-        </div>
-
-        {data && (
-          <div className="week-strip">
-            {data.week.map((day, index) => {
-              const status = dayStatus(day, today)
-              const isSelected = day.date === data.date
-              return (
-                <button
-                  key={day.date}
-                  type="button"
-                  className={`week-strip__day${isSelected ? ' week-strip__day--selected' : ''}`}
-                  onClick={() => selectDate(day.date)}
-                  disabled={day.date > today}
-                  aria-pressed={isSelected}
-                  aria-label={STATUS_LABELS[status] ? `${longDate(day.date)}: ${STATUS_LABELS[status]}` : longDate(day.date)}
-                >
-                  <span className="week-strip__weekday">{WEEKDAYS[index]}</span>
-                  <span className="week-strip__number">{Number(day.date.slice(8))}</span>
-                  <span className={`week-strip__dot week-strip__dot--${status}`} />
-                </button>
-              )
-            })}
+      <div className="history">
+        <div className="card section history__aside">
+          <div className="week-nav">
+            <button
+              type="button"
+              className="button button--ghost button--icon"
+              onClick={() => selectDate(addDays(date, -7))}
+              aria-label="Poprzedni tydzień"
+            >
+              <Icon name="chevronLeft" />
+            </button>
+            <strong>{weekLabel(monday)}</strong>
+            <button
+              type="button"
+              className="button button--ghost button--icon"
+              onClick={() => selectDate(nextWeekDate)}
+              disabled={isCurrentWeek}
+              aria-label="Następny tydzień"
+            >
+              <Icon name="chevronRight" />
+            </button>
           </div>
-        )}
 
-        <ul className="week-legend" aria-hidden="true">
-          {Object.entries(STATUS_LABELS).map(([status, label]) => (
-            <li key={status}>
-              <span className={`week-strip__dot week-strip__dot--${status}`} />
-              {label}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {loadError && <p className="form__error section" role="alert">{loadError}</p>}
-
-      {data && (
-        <div className="section">
-          <h2 className="section__title">{longDate(data.date)}</h2>
-          {!data.editable && (
-            <p className="history-note">Ten dzień jest tylko do podglądu. Wpisy można zmieniać do 7 dni wstecz.</p>
+          {data && (
+            <div className="week-strip">
+              {data.week.map((day, index) => {
+                const status = dayStatus(day, today)
+                const isSelected = day.date === data.date
+                return (
+                  <button
+                    key={day.date}
+                    type="button"
+                    className={`week-strip__day${isSelected ? ' week-strip__day--selected' : ''}`}
+                    onClick={() => selectDate(day.date)}
+                    disabled={day.date > today}
+                    aria-pressed={isSelected}
+                    aria-label={STATUS_LABELS[status] ? `${longDate(day.date)}: ${STATUS_LABELS[status]}` : longDate(day.date)}
+                  >
+                    <span className="week-strip__weekday">{WEEKDAYS[index]}</span>
+                    <span className="week-strip__number">{Number(day.date.slice(8))}</span>
+                    <span className={`week-strip__dot week-strip__dot--${status}`} />
+                  </button>
+                )
+              })}
+            </div>
           )}
-          {data.habits.length === 0 ? (
-            <p className="card">W tym dniu nie było jeszcze żadnych nawyków.</p>
-          ) : (
-            // key: a new list for every day, so an open value form does not stay open after switching days
-            <DayHabitList
-              key={data.date}
-              habits={data.habits}
-              date={data.date}
-              editable={data.editable}
-              showLogStatus
-              onChange={loadDay}
-            />
+
+          <ul className="week-legend" aria-hidden="true">
+            {Object.entries(STATUS_LABELS).map(([status, label]) => (
+              <li key={status}>
+                <span className={`week-strip__dot week-strip__dot--${status}`} />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="history__main">
+          {loadError && <p className="form__error section" role="alert">{loadError}</p>}
+
+          {data && (
+            <div className="section">
+              <h2 className="section__title">{longDate(data.date)}</h2>
+              {!data.editable && (
+                <p className="history-note">Ten dzień jest tylko do podglądu. Wpisy można zmieniać do 7 dni wstecz.</p>
+              )}
+              {data.habits.length === 0 ? (
+                <p className="card">W tym dniu nie było jeszcze żadnych nawyków.</p>
+              ) : (
+                // key: a new list for every day, so an open value form does not stay open after switching days
+                <DayHabitList
+                  key={data.date}
+                  habits={data.habits}
+                  date={data.date}
+                  editable={data.editable}
+                  showLogStatus
+                  onChange={loadDay}
+                />
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </section>
   )
 }

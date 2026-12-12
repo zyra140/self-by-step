@@ -14,7 +14,8 @@ function valueText(habit, value) {
 //   success      - whether the day is a success (calculated by the server, lib/streaks.js)
 //   log          - the day's log or null; for numeric habits log.value is the entered value
 //   streak       - { count, unit: 'day' | 'week' } (optional, only on the "Today" screen)
-//   weekProgress - { done, required, isFirstWeek } for weekly habits, null for daily ones (optional)
+//   weekProgress - { done, required, isFirstWeek } for weekly habits, null for daily ones (optional);
+//                  when done >= required the tile shows "Cel tygodnia osiągnięty"
 // onToggle: called when the round button is pressed (no onToggle = read-only tile).
 // showLogStatus: for numeric habits show "Brak wpisu" (no value entered) or "Nieudany" (value entered,
 //   but the target was missed / the limit exceeded); used in History. Yes/no habits need no label:
@@ -27,6 +28,9 @@ export default function HabitTile({ habit, onToggle, isExpanded = false, showLog
   // The progress bar shows how close a "do" habit is to its target.
   const progress = isNumeric && habit.kind === 'do' ? Math.min(100, ((value ?? 0) / habit.targetValue) * 100) : null
   const week = habit.weekProgress
+  // Weekly habit whose week is already complete (e.g. gym 4/4): today can be a rest day,
+  // so instead of "4/4 w tym tygodniu" the tile says the weekly goal is reached.
+  const isWeekDone = week != null && week.done >= week.required
 
   const buttonLabel = isNumeric
     ? `${habit.name}: wpisz wartość`
@@ -57,7 +61,8 @@ export default function HabitTile({ habit, onToggle, isExpanded = false, showLog
             {isNumeric && (
               <span className={isOverLimit ? 'habit-tile__over' : undefined}>{valueText(habit, value)}</span>
             )}
-            {week && (
+            {isWeekDone && <span className="badge badge--do">Cel tygodnia osiągnięty</span>}
+            {week && !isWeekDone && (
               <span>
                 {week.done}/{week.required} w tym tygodniu{week.isFirstWeek && ' (pierwszy tydzień)'}
               </span>

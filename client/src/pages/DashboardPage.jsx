@@ -39,20 +39,22 @@ export default function DashboardPage() {
     />
   )
 
+  // page--wide: on wide screens the page is not limited to the narrow column and the habit list
+  // gets a side column (index.css, section 15). Every state uses it, so the title does not jump.
   if (loadError) {
     return (
-      <section>
+      <section className="page--wide">
         {header}
         <p className="form__error" role="alert">{loadError}</p>
       </section>
     )
   }
-  if (!data) return header
+  if (!data) return <section className="page--wide">{header}</section>
 
   const { habits, missingDays } = data
   if (habits.length === 0) {
     return (
-      <section>
+      <section className="page--wide">
         {header}
         <FirstHabitState />
       </section>
@@ -62,16 +64,21 @@ export default function DashboardPage() {
   const doneCount = habits.filter((habit) => habit.success).length
 
   return (
-    <section>
+    <section className="page--wide">
       {header}
-      <ProgressCard done={doneCount} total={habits.length} />
-      <CatchUpCard days={missingDays} />
-      <div className="section">
-        <h2 className="section__title">Nawyki</h2>
-        <DayHabitList habits={habits} date={today} onChange={loadHabits} />
-        <p className="page-link">
-          <Link to="/habits">Zarządzaj nawykami</Link>
-        </p>
+      <div className="today">
+        {/* side column: first in HTML, so on phones it stays above the habit list */}
+        <div className="today__aside">
+          <ProgressCard done={doneCount} total={habits.length} />
+          <CatchUpCard days={missingDays} />
+        </div>
+        <div className="section today__main">
+          <h2 className="section__title">Nawyki</h2>
+          <DayHabitList habits={habits} date={today} onChange={loadHabits} />
+          <p className="page-link">
+            <Link to="/habits">Zarządzaj nawykami</Link>
+          </p>
+        </div>
       </div>
     </section>
   )

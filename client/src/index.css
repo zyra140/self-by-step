@@ -1,6 +1,7 @@
 /*
  * Self by Step - design system.
- * Mobile-first: base rules target phones, @media (min-width: 768px) adds desktop rules.
+ * Mobile-first: base rules target phones, @media (min-width: 768px) adds desktop rules
+ * (top bar instead of the tab bar), @media (min-width: 1024px) adds multi-column layouts for wide screens.
  * Visual style inspired by iOS: grey grouped background, white rounded lists,
  * large page titles, translucent tab bar, segmented controls and switches.
  */
@@ -49,7 +50,9 @@
   /* Sizes */
   --tap-size: 44px;        /* minimum touch target (Apple Human Interface Guidelines) */
   --tabbar-height: 60px;
-  --content-width: 42rem;
+  --content-width: 42rem;       /* forms and simple lists: a comfortable reading width (~670px) */
+  --content-width-wide: 75rem;  /* wide screens: Today, History, Statistics grow up to ~1200px */
+  --sticky-top: 5rem;           /* side columns stick below the desktop top bar */
 
   font-family: var(--font-family);
   font-size: 100%;
@@ -70,11 +73,16 @@ a:hover { text-decoration: underline; }
 
 /* ===== 3. App layout and navigation ===== */
 .layout__content {
-  max-width: var(--content-width);
+  max-width: var(--content-width-wide);
   margin: 0 auto;
   /* bottom padding keeps content above the fixed tab bar */
   padding: var(--space-4) var(--space-4) calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-5));
 }
+
+/* Every page keeps the narrow reading width; pages with a multi-column layout on wide
+   screens (Today, History, Statistics) add the class "page--wide" to their root element. */
+.layout__content > * { max-width: var(--content-width); margin-inline: auto; }
+.layout__content > .page--wide { max-width: none; }
 
 /* Mobile: tab bar fixed at the bottom of the screen */
 .tabbar {
@@ -524,6 +532,7 @@ a:hover { text-decoration: underline; }
 
 /* Charts (Recharts) on the Statistics screen */
 .chart-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.chart-list__item { display: flex; flex-direction: column; gap: var(--space-3); }
 .chart { margin: 0; }
 .chart__title { margin-bottom: var(--space-2); font-weight: 600; }
 .chart__subtitle { font-weight: 400; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
@@ -635,3 +644,40 @@ a:hover { text-decoration: underline; }
 .profile-actions { display: flex; flex-direction: column; gap: var(--space-3); }
 /* inputs inside a white card get the gray page color, otherwise they would be invisible */
 .card .form__field input { background: var(--color-bg); }
+
+/* ===== 15. Wide screens (1024px and more): multi-column layouts =====
+ * On phones and tablets every page is a single column (the order in HTML).
+ * On large monitors a single column would leave most of the screen empty and stretch lists,
+ * so CSS Grid splits the pages into a main column and a side column.
+ * "position: sticky" keeps the side column visible while the main column scrolls. */
+@media (min-width: 1024px) {
+  /* Today: habits (wide column) + day progress and the catch-up card (side column).
+     The side column comes first in HTML, so on phones the progress is above the list. */
+  .today {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-areas: 'main aside';
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .today__main { grid-area: main; }
+  .today__aside { grid-area: aside; position: sticky; top: var(--sticky-top); }
+
+  /* History: week strip (side column on the left) + the selected day's habits */
+  .history {
+    display: grid;
+    grid-template-columns: 24rem minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .history__aside { position: sticky; top: var(--sticky-top); }
+
+  /* Statistics: the period switcher does not stretch over the whole width, charts side by side */
+  .stats-period { max-width: 24rem; }
+  /* align-items: end - the habit picker sits above the value chart, so both chart cards line up at the bottom */
+  .chart-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  /* habit rows in two columns of one white group; lines between rows and between the columns */
+  .stats-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-list > li:nth-child(2) { border-top: none; }
+  .stats-list > li:nth-child(even) { border-left: 1px solid var(--color-separator); }
+}
