@@ -167,6 +167,11 @@ a:hover { text-decoration: underline; }
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
+.page-header__note {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
 
 /* ===== 5. Logo ===== */
 .logo {
@@ -247,6 +252,14 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius-md);
   background: var(--color-danger-soft);
   color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+/* confirmation after saving (e.g. "Hasło zostało zmienione") */
+.form__success {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   font-size: var(--font-size-sm);
 }
 
@@ -596,3 +609,29 @@ a:hover { text-decoration: underline; }
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
+
+/* ===== 14. Profile ===== */
+/* round avatar with the first letter of the name (or e-mail), instead of an uploaded photo */
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.profile-summary__name { font-size: var(--font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
+.profile-summary__email { color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.profile-actions { display: flex; flex-direction: column; gap: var(--space-3); }
+/* inputs inside a white card get the gray page color, otherwise they would be invisible */
+.card .form__field input { background: var(--color-bg); }

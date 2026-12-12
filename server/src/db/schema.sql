@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Display name shown in the app (step 9). Optional: NULL until the user sets it on the Profile page.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
+
 -- kind: 'do'    = a habit to perform (e.g. gym)
 --       'avoid' = a habit to refrain from (e.g. no sweets)
 -- unit/target_value are optional, for numeric habits (e.g. water in ml, coffee in cups).

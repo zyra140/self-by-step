@@ -36,8 +36,20 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  // Saves the display name; the server returns the updated user, so every page shows the new name.
+  async function updateName(name) {
+    const data = await apiFetch('/auth/me', { method: 'PATCH', body: { name } })
+    setUser(data.user)
+  }
+
+  // Deletes the account (the server checks the password) and logs out.
+  async function deleteAccount(password) {
+    await apiFetch('/auth/me', { method: 'DELETE', body: { password } })
+    logout()
+  }
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateName, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   )

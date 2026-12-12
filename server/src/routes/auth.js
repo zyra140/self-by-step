@@ -7,7 +7,11 @@ import { requireAuth } from '../middleware/auth.js'
 const router = Router()
 
 const MIN_PASSWORD_LENGTH = 8
+const MAX_NAME_LENGTH = 50
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Columns sent to the browser. The password hash never leaves the server.
+const USER_COLUMNS = 'id, email, name, created_at'
 
 // Creates a signed token that identifies the user (sub = user id).
 function createToken(userId) {
@@ -19,6 +23,19 @@ function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : ''
 }
 
+function isValidPassword(password) {
+  return typeof password === 'string' && password.length >= MIN_PASSWORD_LENGTH
+}
+
+// Checks the logged-in user's current password (needed to change the password or delete the account,
+// so that someone using a phone left logged in cannot take over the account).
+async function isCurrentPassword(userId, password) {
+  if (typeof password !== 'string') return false
+  const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [userId])
+  const row = result.rows[0]
+  return Boolean(row) && (await bcrypt.compare(password, row.password_hash))
+}
+
 // POST /api/auth/register - create a user and log them in.
 router.post('/register', async (req, res) => {
   const email = normalizeEmail(req.body?.email)
@@ -27,7 +44,7 @@ router.post('/register', async (req, res) => {
   if (!EMAIL_PATTERN.test(email)) {
     return res.status(400).json({ error: 'Podaj poprawny adres e-mail' })
   }
-  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+  if (!isValidPassword(password)) {
     return res.status(400).json({ error: `Hasło musi mieć co najmniej ${MIN_PASSWORD_LENGTH} znaków` })
   }
 
@@ -38,7 +55,7 @@ router.post('/register', async (req, res) => {
 
   const passwordHash = await bcrypt.hash(password, 10)
   const result = await pool.query(
-    'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at',
+    `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING ${USER_COLUMNS}`,
     [email, passwordHash],
   )
   const user = result.rows[0]
@@ -52,7 +69,7 @@ router.post('/login', async (req, res) => {
   const password = req.body?.password
 
   const result = await pool.query(
-    'SELECT id, email, password_hash, created_at FROM users WHERE email = $1',
+    `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email = $1`,
     [email],
   )
   const row = result.rows[0]
@@ -64,17 +81,65 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'Nieprawidłowy e-mail lub hasło' })
   }
 
-  const user = { id: row.id, email: row.email, created_at: row.created_at }
+  const user = { id: row.id, email: row.email, name: row.name, created_at: row.created_at }
   res.json({ token: createToken(user.id), user })
 })
 
 // GET /api/auth/me - return the logged-in user (used to restore the session).
 router.get('/me', requireAuth, async (req, res) => {
-  const result = await pool.query('SELECT id, email, created_at FROM users WHERE id = $1', [req.userId])
+  const result = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [req.userId])
   if (result.rowCount === 0) {
     return res.status(404).json({ error: 'Użytkownik nie istnieje' })
   }
   res.json({ user: result.rows[0] })
+})
+
+// PATCH /api/auth/me - change the display name. An empty name removes it (stored as NULL).
+router.patch('/me', requireAuth, async (req, res) => {
+  const rawName = req.body?.name
+  if (rawName !== null && typeof rawName !== 'string') {
+    return res.status(400).json({ error: 'Nieprawidłowe imię' })
+  }
+  const name = rawName?.trim() || null
+  if (name && name.length > MAX_NAME_LENGTH) {
+    return res.status(400).json({ error: `Imię może mieć najwyżej ${MAX_NAME_LENGTH} znaków` })
+  }
+
+  const result = await pool.query(
+    `UPDATE users SET name = $1 WHERE id = $2 RETURNING ${USER_COLUMNS}`,
+    [name, req.userId],
+  )
+  if (result.rowCount === 0) {
+    return res.status(404).json({ error: 'Użytkownik nie istnieje' })
+  }
+  res.json({ user: result.rows[0] })
+})
+
+// PUT /api/auth/password - change the password; the current password must be given.
+router.put('/password', requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {}
+
+  if (!isValidPassword(newPassword)) {
+    return res.status(400).json({ error: `Nowe hasło musi mieć co najmniej ${MIN_PASSWORD_LENGTH} znaków` })
+  }
+  if (!(await isCurrentPassword(req.userId, currentPassword))) {
+    return res.status(403).json({ error: 'Obecne hasło jest nieprawidłowe' })
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10)
+  await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, req.userId])
+  res.status(204).end()
+})
+
+// DELETE /api/auth/me - delete the account, confirmed with the password.
+// ON DELETE CASCADE in the schema removes the user's habits and their logs together with the user.
+router.delete('/me', requireAuth, async (req, res) => {
+  if (!(await isCurrentPassword(req.userId, req.body?.password))) {
+    return res.status(403).json({ error: 'Hasło jest nieprawidłowe' })
+  }
+
+  await pool.query('DELETE FROM users WHERE id = $1', [req.userId])
+  res.status(204).end()
 })
 
 export default router

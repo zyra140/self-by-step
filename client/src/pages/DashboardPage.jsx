@@ -7,9 +7,11 @@ import { FirstHabitState } from '../components/EmptyState.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import ProgressCard from '../components/ProgressCard.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 
 export default function DashboardPage() {
+  const { user } = useAuth()
   // The date is taken once, when the page opens (after midnight a refresh shows the new day).
   const [today] = useState(localDateString)
   const [data, setData] = useState(null) // { habits, missingDays }; null = still loading
@@ -28,6 +30,7 @@ export default function DashboardPage() {
     <PageHeader
       subtitle={formatDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}
       title="Dzisiaj"
+      note={user.name ? `Cześć, ${user.name}!` : null}
       action={
         <Link to="/habits/new" className="button button--icon" aria-label="Dodaj nawyk">
           <Icon name="plus" />
