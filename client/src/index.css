@@ -869,3 +869,15 @@ a:hover { text-decoration: underline; }
   .stats-list > li:nth-child(2) { border-top: none; }
   .stats-list > li:nth-child(even) { border-left: 1px solid var(--color-separator); }
 }
+
+/* ===== 16. 4K monitors at 100% system scaling =====
+ * At 3840x2160 with 100% scaling every element would be half the usual physical size.
+ * "zoom: 2" scales the whole app (also icons and other sizes set in px), so a 4K screen looks
+ * like a Full HD one. The min-height condition leaves ultrawide monitors (e.g. 3440x1440) alone:
+ * their pixels are normal-sized. 4K with 150-200% scaling in Windows/macOS does not match this rule,
+ * because the browser then reports a width of 1920-2560px. */
+@media (min-width: 3200px) and (min-height: 1800px) {
+  :root { zoom: 2; }
+  /* viewport units are zoomed as well, so 50vh fills the whole screen */
+  .auth { min-height: 50vh; }
+}
