@@ -71,3 +71,22 @@ export function weeklyAverages(points, keys) {
     return week
   })
 }
+
+// "Dni tygodnia" chart: the daily points of successSeries() summed per weekday, Monday first.
+// rate = successful / active in percent (null when the weekday had no active habits).
+// Today is left out, because the day is still in progress and would lower its weekday.
+// e.g. [{ weekday: 1, active: 24, successful: 18, rate: 75 }, ...] (1 = Monday ... 7 = Sunday)
+export function weekdaySeries(successPoints, today) {
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, active: 0, successful: 0 }))
+  for (const point of successPoints) {
+    if (point.date >= today) continue
+    const dayOfWeek = new Date(`${point.date}T00:00:00Z`).getUTCDay() // 0 = Sunday
+    const entry = weekdays[(dayOfWeek + 6) % 7] // Monday -> 0 ... Sunday -> 6
+    entry.active += point.active
+    entry.successful += point.successful
+  }
+  return weekdays.map((entry) => ({
+    ...entry,
+    rate: entry.active > 0 ? Math.round((entry.successful / entry.active) * 100) : null,
+  }))
+}

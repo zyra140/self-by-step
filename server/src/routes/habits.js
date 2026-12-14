@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
-import { successSeries, valueSeries, weeklyAverages } from '../lib/charts.js'
+import { successSeries, valueSeries, weekdaySeries, weeklyAverages } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
   MAX_CALENDAR_DAYS,
@@ -224,14 +224,17 @@ export function lastStatsDay(habit, logs, today) {
 
 // Chart data for GET /api/habits/stats. For 'all' (from = null) the charts start on the day
 // the oldest habit was added. Returns null when the user has no habits.
-function chartData(habits, from, today) {
+// withWeekdays: whether to add the "Dni tygodnia" chart (not for 7 days, where each weekday
+// would be a single day, the same as the "Udane nawyki" chart).
+function chartData(habits, from, today, withWeekdays) {
   if (habits.length === 0) return null
   const start = from ?? habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
   const unit = from ? 'day' : 'week'
   const withLastDay = habits.map((habit) => ({ ...habit, lastDate: lastStatsDay(habit, habit.logs, today) }))
 
-  let success = successSeries(withLastDay, start, today)
-  if (unit === 'week') success = weeklyAverages(success, ['successful', 'active'])
+  const dailySuccess = successSeries(withLastDay, start, today)
+  const success = unit === 'week' ? weeklyAverages(dailySuccess, ['successful', 'active']) : dailySuccess
+  const weekdays = withWeekdays ? weekdaySeries(dailySuccess, today) : null
 
   const values = {}
   for (const habit of habits) {
@@ -239,7 +242,7 @@ function chartData(habits, from, today) {
     const points = valueSeries(habit, start, today)
     values[habit.id] = unit === 'week' ? weeklyAverages(points, ['value']) : points
   }
-  return { unit, success, values }
+  return { unit, success, values, weekdays }
 }
 
 // Money jar penalties for the stats screen: periods that ended on or after `from` (null = all).
@@ -270,7 +273,8 @@ function penaltiesInPeriod(habits, from, today) {
 //             has a penalty
 //   chart   - data for the charts (step 8, lib/charts.js): unit 'day' (7 and 30 days) or 'week'
 //             ('all': weekly averages, daily points would be too many), `success` = successful and
-//             active habits per point, `values` = { habitId: points } for active numeric habits.
+//             active habits per point, `values` = { habitId: points } for active numeric habits,
+//             `weekdays` = success rate per weekday (30 days and 'all' only, else null).
 // Rules: lib/streaks.js (completionRate, averageValue, longestStreak), docs: jak_to_dziala.md, section 10.
 router.get('/stats', async (req, res) => {
   const today = parseDate(req.query.date)
@@ -316,7 +320,7 @@ router.get('/stats', async (req, res) => {
     summary: { rate: averageRate, bestStreak },
     penalties: penaltiesInPeriod(habits, from, today),
     habits: habitStats,
-    chart: chartData(habits, from, today),
+    chart: chartData(habits, from, today, days !== 7),
   })
 })
 

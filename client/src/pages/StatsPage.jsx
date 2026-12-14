@@ -3,6 +3,7 @@ import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
 import SuccessChart from '../components/charts/SuccessChart.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
+import WeekdayChart from '../components/charts/WeekdayChart.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { localDateString } from '../utils/dates.js'
 import { formatNumber, streakLabel, streakUnitLabel } from '../utils/habits.js'
@@ -190,6 +191,9 @@ export default function StatsPage() {
                   <ValueChart habit={chartHabit} points={data.chart.values[chartHabit.id]} unit={data.chart.unit} />
                 </div>
               )}
+
+              {/* only for 30 days and "Wszystko" (null for 7 days) */}
+              {data.chart.weekdays && <WeekdayChart points={data.chart.weekdays} />}
             </div>
           )}
 
@@ -219,7 +223,9 @@ export default function StatsPage() {
 
           <p className="form__hint">
             Skuteczność to udane dni w stosunku do zaplanowanych (np. przy 4 razach w tygodniu liczą się
-            4 z każdych 7 dni). Dzisiejszy dzień liczy się, gdy jest już udany.
+            4 z każdych 7 dni). Dzisiejszy dzień liczy się, gdy jest już udany. Wykres „Dni tygodnia” pokazuje
+            udział udanych nawyków w każdym dniu tygodnia (bez dzisiaj), więc dni przerwy w nawykach
+            „kilka razy w tygodniu” też obniżają słupki.
           </p>
         </>
       )}

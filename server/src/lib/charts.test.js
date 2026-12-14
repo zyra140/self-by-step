@@ -2,7 +2,7 @@
 // Calendar: 2026-12-12 is a Saturday; 2026-12-07 and 2026-11-30 are Mondays.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { successSeries, valueSeries, weeklyAverages } from './charts.js'
+import { successSeries, valueSeries, weekdaySeries, weeklyAverages } from './charts.js'
 
 const TODAY = '2026-12-12'
 const done = (...dates) => dates.map((logDate) => ({ logDate, completed: true, value: null }))
@@ -107,5 +107,26 @@ describe('weeklyAverages', () => {
     assert.deepEqual(weeklyAverages(points, ['successful', 'active']), [
       { date: '2026-12-07', days: 3, successful: 1.7, active: 3 },
     ])
+  })
+})
+
+describe('weekdaySeries', () => {
+  // 2026-11-30 and 2026-12-07 are Mondays, 2026-12-12 (TODAY) is a Saturday.
+  const point = (date, active, successful) => ({ date, active, successful })
+
+  test('sums the days per weekday, Monday first', () => {
+    const result = weekdaySeries(
+      [point('2026-11-30', 2, 2), point('2026-12-07', 2, 1), point('2026-12-06', 4, 1)],
+      TODAY,
+    )
+    assert.equal(result.length, 7)
+    assert.deepEqual(result[0], { weekday: 1, active: 4, successful: 3, rate: 75 }) // two Mondays
+    assert.deepEqual(result[6], { weekday: 7, active: 4, successful: 1, rate: 25 }) // Sunday
+    assert.deepEqual(result[1], { weekday: 2, active: 0, successful: 0, rate: null }) // no data
+  })
+
+  test('leaves out today, which is still in progress', () => {
+    const result = weekdaySeries([point('2026-12-05', 2, 2), point(TODAY, 2, 0)], TODAY)
+    assert.deepEqual(result[5], { weekday: 6, active: 2, successful: 2, rate: 100 })
   })
 })
