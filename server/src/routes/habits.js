@@ -15,6 +15,7 @@ import {
   isDaySuccess,
   isInEditWindow,
   longestStreak,
+  penalties,
   skipsInWeek,
   weekProgress,
   weekStart,
@@ -29,23 +30,25 @@ const MAX_UNIT_LENGTH = 20
 // Upper bound for targets and logged values. It also rejects Infinity (e.g. 1e400 in JSON),
 // which PostgreSQL NUMERIC would store, but JSON cannot send back.
 const MAX_NUMBER = 1_000_000
+// Upper bound for the money jar penalty of a habit (whole zł, step 10b).
+const MAX_PENALTY = 10_000
 
 // The app is made for users in Poland: this time zone is used when the browser does not send its own.
 const DEFAULT_TIME_ZONE = 'Europe/Warsaw'
 
 // Columns returned to the client, the same for every query.
-const HABIT_COLUMNS = 'id, name, kind, unit, target_value, days_per_week, archived, archived_at, created_at'
+const HABIT_COLUMNS = 'id, name, kind, unit, target_value, days_per_week, penalty_amount, archived, archived_at, created_at'
 
 // The user's time zone, sent by the browser in the X-Time-Zone header (see client/src/api/client.js).
 // Without the header, or with an unknown zone, Polish time is used.
-function userTimeZone(req) {
+export function userTimeZone(req) {
   const zone = req.get('X-Time-Zone')
   return dateInTimeZone(zone, new Date()) ? zone : DEFAULT_TIME_ZONE
 }
 
 // "Today" on the user's device. Used to check log changes (no future days, 7-day edit window),
 // so the server allows exactly the days the user sees as allowed.
-function userToday(req) {
+export function userToday(req) {
   return dateInTimeZone(userTimeZone(req), new Date())
 }
 
@@ -61,6 +64,7 @@ function toHabit(row, timeZone) {
     unit: row.unit,
     targetValue: row.target_value === null ? null : Number(row.target_value),
     daysPerWeek: row.days_per_week,
+    penaltyAmount: row.penalty_amount,
     archived: row.archived,
     createdAt: row.created_at,
     createdDate: dateInTimeZone(timeZone, row.created_at),
@@ -82,7 +86,7 @@ function toLog(row) {
 // Returns { error } with a Polish message, or { habit } with clean values ready for SQL.
 function validateHabit(body) {
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
-  const { kind, targetValue, daysPerWeek = 7 } = body ?? {}
+  const { kind, targetValue, daysPerWeek = 7, penaltyAmount = null } = body ?? {}
 
   if (!name) return { error: 'Podaj nazwę nawyku' }
   if (name.length > MAX_NAME_LENGTH) return { error: `Nazwa może mieć najwyżej ${MAX_NAME_LENGTH} znaków` }
@@ -90,10 +94,13 @@ function validateHabit(body) {
   if (!Number.isInteger(daysPerWeek) || daysPerWeek < 1 || daysPerWeek > 7) {
     return { error: 'Częstotliwość musi wynosić od 1 do 7 dni w tygodniu' }
   }
+  if (penaltyAmount !== null && (!Number.isInteger(penaltyAmount) || penaltyAmount < 1 || penaltyAmount > MAX_PENALTY)) {
+    return { error: `Kara musi być pełną kwotą od 1 do ${MAX_PENALTY} zł` }
+  }
 
   // No target = a simple yes/no habit, so the unit is not needed either.
   if (targetValue === null || targetValue === undefined) {
-    return { habit: { name, kind, unit: null, targetValue: null, daysPerWeek } }
+    return { habit: { name, kind, unit: null, targetValue: null, daysPerWeek, penaltyAmount } }
   }
 
   const unit = typeof body.unit === 'string' ? body.unit.trim() : ''
@@ -103,7 +110,7 @@ function validateHabit(body) {
   if (!unit) return { error: 'Podaj jednostkę, np. ml lub h' }
   if (unit.length > MAX_UNIT_LENGTH) return { error: `Jednostka może mieć najwyżej ${MAX_UNIT_LENGTH} znaków` }
 
-  return { habit: { name, kind, unit, targetValue, daysPerWeek } }
+  return { habit: { name, kind, unit, targetValue, daysPerWeek, penaltyAmount } }
 }
 
 // The id from the URL must be a positive integer; otherwise the habit cannot exist.
@@ -115,7 +122,7 @@ function parseId(value) {
 const NOT_FOUND = { error: 'Nie znaleziono nawyku' }
 
 // A date from the URL must be a real calendar day in the 'YYYY-MM-DD' format (e.g. not 2026-02-30).
-function parseDate(value) {
+export function parseDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null
@@ -131,15 +138,20 @@ function logDateError(date, req) {
   return null
 }
 
-// The rules of a habit decide which days are a success: kind, frequency and target.
-// Once a habit has logs, its rules cannot change, so the past is never judged by new rules
+// The rules of a habit decide which days are a success: kind, frequency and target;
+// the money jar penalty (step 10b) decides what a missed day costs. Once a habit has logs, its rules cannot change, so the past is never judged by new rules
 // (decision from 2026-12-12). Name and unit are only labels, so they can always change.
 function rulesChanged(saved, next) {
-  return saved.kind !== next.kind || saved.daysPerWeek !== next.daysPerWeek || saved.targetValue !== next.targetValue
+  return (
+    saved.kind !== next.kind ||
+    saved.daysPerWeek !== next.daysPerWeek ||
+    saved.targetValue !== next.targetValue ||
+    saved.penaltyAmount !== next.penaltyAmount
+  )
 }
 
 const RULES_LOCKED = {
-  error: 'Nawyk ma już wpisy, więc nie można zmienić rodzaju, częstotliwości ani celu. Utwórz nowy nawyk.',
+  error: 'Nawyk ma już wpisy, więc nie można zmienić rodzaju, częstotliwości, celu ani kary. Utwórz nowy nawyk.',
 }
 
 async function habitHasLogs(id) {
@@ -161,7 +173,7 @@ async function findHabit(id, req) {
 // the statistics also need archived habits (includeArchived = true).
 // All logs are loaded and the results are calculated in JavaScript (lib/streaks.js).
 // For a personal habit tracker this is a small amount of data.
-async function loadActiveHabits(req, lastDate, includeArchived = false) {
+export async function loadActiveHabits(req, lastDate, includeArchived = false) {
   // $2 = true turns the archived filter off.
   const habitsResult = await pool.query(
     `SELECT ${HABIT_COLUMNS} FROM habits WHERE user_id = $1 AND ($2 OR NOT archived) ORDER BY created_at, id`,
@@ -202,7 +214,7 @@ const STATS_PERIODS = { 7: 7, 30: 30, all: null }
 
 // The last day of a habit's statistics: today, or the archive day for an archived habit.
 // Habits archived before step 7 have no archive date, so their last log is used instead.
-function lastStatsDay(habit, logs, today) {
+export function lastStatsDay(habit, logs, today) {
   if (!habit.archived) return today
   const lastLog = logs.reduce((last, log) => (log.logDate > last ? log.logDate : last), habit.createdDate)
   const end = habit.archivedDate ?? lastLog
@@ -229,11 +241,32 @@ function chartData(habits, from, today) {
   return { unit, success, values }
 }
 
+// Money jar penalties for the stats screen: periods that ended on or after `from` (null = all).
+function penaltiesInPeriod(habits, from, today) {
+  const withPenalty = habits.filter((habit) => habit.penaltyAmount)
+  if (withPenalty.length === 0) return null
+
+  let total = 0
+  let top = null
+  for (const { logs, ...habit } of withPenalty) {
+    const end = habit.archived ? lastStatsDay(habit, logs, today) : today
+    const habitTotal = penalties(habit, logs, today, end)
+      .periods.filter((period) => !from || period.end >= from)
+      .reduce((sum, period) => sum + period.amount, 0)
+    total += habitTotal
+    if (habitTotal > 0 && (!top || habitTotal > top.total)) top = { habitId: habit.id, name: habit.name, total: habitTotal }
+  }
+  return { total, top }
+}
+
 // GET /api/habits/stats?date=YYYY-MM-DD&days=7|30|all - the "Statystyki" screen.
 //   summary - average completion rate of the active habits and the active habit with the longest
 //             current streak (weeks compared as 7 days each)
 //   habits  - per habit: completion rate, average (numeric habits), current streak (active only)
 //             and the record. Archived habits are included only if they have days in the period.
+//   penalties - money jar (step 10b): penalties of periods that ended in the stats period and the habit
+//             that cost the most, e.g. { total: 40, top: { habitId, name, total: 30 } }; null when no habit
+//             has a penalty
 //   chart   - data for the charts (step 8, lib/charts.js): unit 'day' (7 and 30 days) or 'week'
 //             ('all': weekly averages, daily points would be too many), `success` = successful and
 //             active habits per point, `values` = { habitId: points } for active numeric habits.
@@ -280,6 +313,7 @@ router.get('/stats', async (req, res) => {
     period: periodKey,
     from,
     summary: { rate: averageRate, bestStreak },
+    penalties: penaltiesInPeriod(habits, from, today),
     habits: habitStats,
     chart: chartData(habits, from, today),
   })
@@ -376,10 +410,10 @@ router.post('/', async (req, res) => {
   if (error) return res.status(400).json({ error })
 
   const result = await pool.query(
-    `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, penalty_amount)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${HABIT_COLUMNS}`,
-    [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek],
+    [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, habit.penaltyAmount],
   )
   res.status(201).json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
 })
@@ -407,14 +441,17 @@ router.put('/:id', async (req, res) => {
 // archived_at: set when the habit is archived (kept if it already was), cleared when it is restored.
   const result = await pool.query(
     `UPDATE habits
-     SET name = $1, kind = $2, unit = $3, target_value = $4, days_per_week = $5,
+     SET name = $1, kind = $2, unit = $3, target_value = $4, days_per_week = $5, penalty_amount = $9,
          archived = COALESCE($6, archived),
          archived_at = CASE WHEN $6 IS NULL THEN archived_at
                             WHEN $6 THEN COALESCE(archived_at, now())
                             ELSE NULL END
      WHERE id = $7 AND user_id = $8
      RETURNING ${HABIT_COLUMNS}`,
-    [habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, archived ?? null, id, req.userId],
+    [
+      habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek,
+      archived ?? null, id, req.userId, habit.penaltyAmount,
+    ],
   )
   if (result.rowCount === 0) return res.status(404).json(NOT_FOUND)
   res.json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
@@ -444,10 +481,10 @@ router.post('/:id/replace', async (req, res) => {
       return res.status(404).json(NOT_FOUND)
     }
     const created = await client.query(
-      `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, penalty_amount)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING ${HABIT_COLUMNS}`,
-      [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek],
+      [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, habit.penaltyAmount],
     )
     await client.query('COMMIT')
     res.status(201).json({ habit: toHabit(created.rows[0], userTimeZone(req)) })

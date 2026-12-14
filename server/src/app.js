@@ -3,6 +3,7 @@ import express from 'express'
 import { pool } from './db/pool.js'
 import authRoutes from './routes/auth.js'
 import habitRoutes from './routes/habits.js'
+import jarRoutes from './routes/jar.js'
 
 const app = express()
 
@@ -20,6 +21,7 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/habits', habitRoutes)
+app.use('/api/jar', jarRoutes)
 
 // Fallback error handler
 // eslint-disable-next-line no-unused-vars

@@ -33,7 +33,7 @@ const EMPTY_DAY = addDays(today, -3) // a day with no logs at all: shows the "Uz
 
 // Each habit: settings, how many days ago it was created (and archived), and a function that
 // returns the log for a day: { completed } / { value } / { skipped: true } / null (no log).
-// completed: false = marked as "not done", skipped = a planned rest day of a weekly habit (step 10a). `progress` goes from 0
+// penaltyAmount = money jar penalty (step 10b). completed: false = marked as "not done", skipped = a planned rest day of a weekly habit (step 10a). `progress` goes from 0
 // (first day) to 1 (today), so some habits get better over time, which looks good on charts.
 const HABITS = [
   {
@@ -55,6 +55,7 @@ const HABITS = [
   },
   {
     name: 'Bez słodyczy', kind: 'avoid', unit: null, targetValue: null, daysPerWeek: 7, createdDaysAgo: HISTORY_DAYS,
+    penaltyAmount: 5, // money jar (step 10b): 5 zł for every day with sweets
     log: (date, progress) => {
       if (date === today) return null
       if (random() < 0.65 + progress * 0.3) return { completed: true }
@@ -63,6 +64,7 @@ const HABITS = [
   },
   {
     name: 'Siłownia', kind: 'do', unit: null, targetValue: null, daysPerWeek: 3, createdDaysAgo: HISTORY_DAYS,
+    penaltyAmount: 10, // 10 zł for every missed training of the week
     // Mon/Wed/Fri as a rule, sometimes missed or moved to Saturday. Rest days are often marked
     // as skipped (at most 4 a week: only Tue, Thu, Sat and Sun are skipped).
     log: (date) => {
@@ -97,6 +99,9 @@ const HABITS = [
   },
 ]
 
+// Money jar deposits: [days ago, amount in zł].
+const DEPOSITS = [[100, 20], [86, 25], [72, 20], [58, 25], [44, 15], [30, 20], [16, 15]]
+
 const client = await pool.connect()
 try {
   await client.query('BEGIN')
@@ -115,13 +120,14 @@ try {
     const createdDate = addDays(today, -habit.createdDaysAgo)
     const archivedDate = habit.archivedDaysAgo ? addDays(today, -habit.archivedDaysAgo) : null
     const created = await client.query(
-      `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, archived, archived_at, created_at)
+      `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, archived, archived_at, created_at,
+                           penalty_amount)
        VALUES ($1, $2, $3, $4, $5, $6, $7,
                ($8::date + time '20:00') AT TIME ZONE $10,
-               ($9::date + time '08:00') AT TIME ZONE $10)
+               ($9::date + time '08:00') AT TIME ZONE $10, $11)
        RETURNING id`,
       [userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek,
-        archivedDate !== null, archivedDate, createdDate, TIME_ZONE],
+        archivedDate !== null, archivedDate, createdDate, TIME_ZONE, habit.penaltyAmount ?? null],
     )
     const habitId = created.rows[0].id
 
@@ -145,6 +151,15 @@ try {
       [habitId, dates, completed, values, skipped],
     )
     logCount += dates.length
+  }
+
+  // Money jar deposits ("Wrzuciłem") about every two weeks; the latest penalties are not paid yet.
+  for (const [daysAgo, amount] of DEPOSITS) {
+    await client.query(
+      `INSERT INTO jar_deposits (user_id, amount, created_at)
+       VALUES ($1, $2, ($3::date + time '19:00') AT TIME ZONE $4)`,
+      [userId, amount, addDays(today, -daysAgo), TIME_ZONE],
+    )
   }
 
   await client.query('COMMIT')

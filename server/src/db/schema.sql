@@ -59,5 +59,19 @@ ALTER TABLE habit_logs ADD COLUMN IF NOT EXISTS skipped BOOLEAN NOT NULL DEFAULT
 ALTER TABLE habit_logs DROP CONSTRAINT IF EXISTS habit_logs_skipped_not_completed;
 ALTER TABLE habit_logs ADD CONSTRAINT habit_logs_skipped_not_completed CHECK (NOT (skipped AND completed));
 
+-- Step 10b: money jar. penalty_amount = whole zł the user puts into a real jar for every missed planned
+-- day (NULL = no penalty). Like the other rules of a habit it cannot change once the habit has logs.
+-- Penalties are calculated from the logs (lib/streaks.js penalties()); only deposits are stored.
+ALTER TABLE habits ADD COLUMN IF NOT EXISTS penalty_amount INTEGER CHECK (penalty_amount BETWEEN 1 AND 10000);
+
+-- Money the user confirmed putting into the real jar ("Wrzuciłem").
+CREATE TABLE IF NOT EXISTS jar_deposits (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount     INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 100000),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_jar_deposits_user ON jar_deposits(user_id);
 CREATE INDEX IF NOT EXISTS idx_habits_user ON habits(user_id);
 CREATE INDEX IF NOT EXISTS idx_logs_habit_date ON habit_logs(habit_id, log_date);

@@ -154,6 +154,20 @@ export default function StatsPage() {
                 <span className="stat__value">–</span>
               )}
             </div>
+            {/* money jar (step 10b): shown only when some habit has a penalty */}
+            {data.penalties && (
+              <div className="card stat">
+                <span className="stat__label">Kary do skarbonki</span>
+                <span className="stat__value">
+                  {data.penalties.total} <span className="stat__unit">zł</span>
+                </span>
+                {data.penalties.top && (
+                  <span className="stat__note">
+                    Najwięcej: {data.penalties.top.name} ({data.penalties.top.total} zł)
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {data.chart && (

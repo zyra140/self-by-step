@@ -275,3 +275,61 @@ export function longestStreak(habit, logs, today) {
   }
   return { count: best, unit: 'week' }
 }
+
+// ----- Money jar penalties (step 10b) -----
+// Rules (docs: jak_to_dziala.md, section 12):
+//   - a habit may have a fixed penalty (penaltyAmount, whole zł) for every missed planned day,
+//   - daily habit: every unsuccessful day before `end` costs 1 x penaltyAmount (a missing log too),
+//   - weekly habit: settled after the week (Mon-Sun) ends:
+//       missed = daysPerWeek - successful days, at least 0 (skips cost nothing, but do not count as success),
+//     a partial first week (habit added mid-week) is not settled, like in streaks,
+//   - the current day / week is not settled yet; for an archived habit the route passes the archive day
+//     as `end`, so the day / week of archiving is not settled either,
+//   - final = the period is outside the 7-day edit window (it can no longer change), otherwise it is
+//     "pending": the user can still fill in the missing logs and the penalty may disappear.
+// Returns { due, pending, periods: [{ start, end, missed, amount, final }] } (only periods that cost
+// something), or null when the habit has no penalty.
+export function penalties(habit, logs, today, end = today) {
+  if (!habit.penaltyAmount) return null
+
+  const isSuccess = successChecker(habit, logs)
+  const first = firstDate(habit, logs)
+  const periods = []
+  const add = (start, last, missed) => {
+    if (missed <= 0) return
+    const final = !isInEditWindow(last, today)
+    periods.push({ start, end: last, missed, amount: missed * habit.penaltyAmount, final })
+  }
+
+  if (habit.daysPerWeek === 7) {
+    for (let day = first; day < end; day = addDays(day, 1)) {
+      add(day, day, isSuccess(day) ? 0 : 1)
+    }
+  } else {
+    // A week is settled only when it ended before the week of `end` started.
+    const lastMonday = weekStart(end)
+    let monday = weekStart(first)
+    if (monday !== first) monday = addDays(monday, 7) // partial first week: not settled
+    for (; monday < lastMonday; monday = addDays(monday, 7)) {
+      const sunday = addDays(monday, 6)
+      add(monday, sunday, habit.daysPerWeek - successfulDaysInWeek(isSuccess, monday, sunday))
+    }
+  }
+
+  const sum = (list) => list.reduce((total, period) => total + period.amount, 0)
+  return {
+    due: sum(periods.filter((period) => period.final)),
+    pending: sum(periods.filter((period) => !period.final)),
+    periods,
+  }
+}
+
+// Money jar balance (step 10b). penaltyTotal = all final penalties, pendingTotal = penalties that may
+// still disappear, deposited = what the user confirmed putting into the real jar.
+//   toDeposit = final penalties not paid yet,
+//   mayCost   = pending penalties not covered by money already deposited (paying in advance is allowed).
+export function jarBalance(penaltyTotal, pendingTotal, deposited) {
+  const toDeposit = Math.max(0, penaltyTotal - deposited)
+  const mayCost = Math.max(0, penaltyTotal + pendingTotal - deposited) - toDeposit
+  return { toDeposit, mayCost, deposited }
+}

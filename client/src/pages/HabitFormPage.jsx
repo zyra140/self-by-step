@@ -10,6 +10,8 @@ const EMPTY_FORM = {
   unit: '',
   targetValue: '',
   daysPerWeek: 7,
+  hasPenalty: false, // money jar (step 10b)
+  penaltyAmount: '',
 }
 
 // Habit from the API -> form state (inputs always hold strings).
@@ -21,6 +23,8 @@ function habitToForm(habit) {
     unit: habit.unit ?? '',
     targetValue: habit.targetValue != null ? String(habit.targetValue) : '',
     daysPerWeek: habit.daysPerWeek,
+    hasPenalty: habit.penaltyAmount != null,
+    penaltyAmount: habit.penaltyAmount != null ? String(habit.penaltyAmount) : '',
   }
 }
 
@@ -33,16 +37,18 @@ function formToBody(form) {
     daysPerWeek: form.daysPerWeek,
     unit: form.hasTarget ? form.unit : null,
     targetValue: form.hasTarget ? Number(form.targetValue) : null,
+    penaltyAmount: form.hasPenalty ? Number(form.penaltyAmount) : null,
   }
 }
 
-// Whether the form changes the habit's rules (kind, frequency, target). The server has the same
+// Whether the form changes the habit's rules (kind, frequency, target, penalty). The server has the same
 // check: once a habit has logs, its rules are fixed, so a change starts a new habit instead.
 function rulesChanged(savedHabit, body) {
   return (
     savedHabit.kind !== body.kind ||
     savedHabit.daysPerWeek !== body.daysPerWeek ||
-    savedHabit.targetValue !== body.targetValue
+    savedHabit.targetValue !== body.targetValue ||
+    savedHabit.penaltyAmount !== body.penaltyAmount
   )
 }
 
@@ -93,7 +99,7 @@ export default function HabitFormPage() {
     const body = formToBody(form)
     if (isEditing && savedHabit.hasLogs && rulesChanged(savedHabit, body)) {
       const confirmed = window.confirm(
-        `Zmiana rodzaju, częstotliwości lub celu rozpocznie nowy nawyk od zera. ` +
+        `Zmiana rodzaju, częstotliwości, celu lub kary rozpocznie nowy nawyk od zera. ` +
           `Obecny nawyk „${savedHabit.name}” zostanie zarchiwizowany razem z historią. Kontynuować?`,
       )
       if (confirmed) {
@@ -263,9 +269,48 @@ export default function HabitFormPage() {
           </div>
         )}
 
+        <ul className="list">
+          <li>
+            <label className="list-row">
+              <span className="list-row__label">Kara do skarbonki</span>
+              <input
+                type="checkbox"
+                className="switch"
+                checked={form.hasPenalty}
+                onChange={(e) => updateField('hasPenalty', e.target.checked)}
+              />
+            </label>
+          </li>
+        </ul>
+
+        {form.hasPenalty && (
+          <>
+            <label className="form__field">
+              {isDaily ? 'Kara za nieudany dzień (zł)' : 'Kara za każdy brakujący dzień w tygodniu (zł)'}
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="10000"
+                step="1"
+                value={form.penaltyAmount}
+                onChange={(e) => updateField('penaltyAmount', e.target.value)}
+                placeholder="np. 10"
+                required
+              />
+            </label>
+            <p className="form__hint">
+              {isDaily
+                ? 'Za każdy nieudany dzień wrzucasz tę kwotę do prawdziwej skarbonki.'
+                : 'Po zakończeniu tygodnia za każdy brakujący dzień wrzucasz tę kwotę do prawdziwej skarbonki.'}{' '}
+              Ile jest do wrzucenia, zobaczysz na ekranie Dzisiaj.
+            </p>
+          </>
+        )}
+
         {isEditing && savedHabit.hasLogs && (
           <p className="form__hint">
-            Nawyk ma już wpisy. Zmiana rodzaju, częstotliwości lub celu utworzy nowy nawyk, a obecny trafi
+            Nawyk ma już wpisy. Zmiana rodzaju, częstotliwości, celu lub kary utworzy nowy nawyk, a obecny trafi
             do archiwum razem z historią. Nazwę i jednostkę możesz zmieniać bez tego.
           </p>
         )}

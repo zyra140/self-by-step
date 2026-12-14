@@ -22,6 +22,8 @@
   --color-danger: #d70015;         /* errors, deleting */
   --color-danger-soft: #ffe9eb;
   --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
+  --color-coin: #f2c14e;           /* money jar (step 10b): coins */
+  --color-coin-dark: #b7861d;      /* coin outlines */
 
   /* Typography: the system font (San Francisco on Apple devices, Segoe UI on Windows). */
   --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
@@ -512,6 +514,103 @@ a:hover { text-decoration: underline; }
   color: var(--color-text-secondary);
 }
 
+/* "Skarbonka" card (step 10b): money jar drawing + what is left to put into the real jar */
+.jar { display: flex; flex-direction: column; gap: var(--space-3); }
+.jar__header { display: flex; align-items: center; justify-content: space-between; }
+.jar__title { font-size: var(--font-size-md); }
+.jar__peek {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.jar__peek:hover { background: var(--color-fill); }
+.jar__body { display: flex; align-items: center; gap: var(--space-4); }
+.jar__info { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.jar__label { font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-secondary); }
+.jar__amount { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+.jar__amount--due { color: var(--color-avoid); }
+.jar__note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.jar__button { margin-top: var(--space-1); padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); }
+.jar__button.button--ghost { margin-top: 0; padding-left: 0; padding-right: 0; }
+.jar__custom { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--space-2); }
+.jar__custom .form__field { flex: 1 1 8rem; }
+.jar__details > summary { cursor: pointer; font-size: var(--font-size-sm); color: var(--color-primary); font-weight: 600; }
+.jar__subtitle {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.jar__list { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--font-size-sm); }
+.jar__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 36px;
+}
+.jar__list li + li { border-top: 1px solid var(--color-separator); }
+.jar__muted { color: var(--color-text-secondary); }
+.jar__deposit { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.jar__undo {
+  display: inline-flex;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.jar__undo:hover { background: var(--color-fill); color: var(--color-danger); }
+
+/* The jar drawing (MoneyJar.jsx). Colors come from the tokens, so it matches the rest of the app. */
+.money-jar { flex-shrink: 0; margin: 0; text-align: center; }
+.money-jar__art { display: block; width: 7.5rem; height: auto; overflow: visible; }
+@media (min-width: 1024px) {
+  .money-jar__art { width: 8.5rem; }
+}
+.money-jar__caption { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.money-jar__glass { fill: #f7f9fb; }
+.money-jar__outline { fill: none; stroke: #b8c2cc; stroke-width: 3; }
+.money-jar__shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.8; }
+.money-jar__lid { fill: #8e9aa6; }
+.money-jar__slot { fill: #3a434c; }
+.money-jar__pile { transition: transform 0.6s ease-out; }
+.money-jar__coins { fill: var(--color-coin); }
+.money-jar__coin { fill: var(--color-coin); stroke: var(--color-coin-dark); stroke-width: 1.5; }
+.money-jar__coin-inner { fill: none; stroke: var(--color-coin-dark); stroke-width: 1.2; opacity: 0.45; }
+.money-jar__label rect { fill: rgba(255, 255, 255, 0.92); }
+.money-jar__label text { font-size: 13px; font-weight: 700; fill: var(--color-text); }
+/* hidden state: frosted glass, the blur makes the spots soft (nothing of the real content is drawn) */
+.money-jar__frost-glass { fill: #dde3e9; }
+.money-jar__frost { fill: #f7f9fb; filter: blur(7px); }
+/* a coin falling through the slot after a deposit */
+.money-jar__drop {
+  fill: var(--color-coin);
+  stroke: var(--color-coin-dark);
+  stroke-width: 1.5;
+  animation: jar-drop 0.8s ease-in forwards;
+}
+@keyframes jar-drop {
+  from { transform: translateY(-24px); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translateY(90px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .money-jar__pile { transition: none; }
+  .money-jar__drop { animation: none; opacity: 0; }
+}
+
 /* ===== 10. Empty state (shown e.g. when a new user has no habits yet) ===== */
 .empty-state {
   display: flex;
@@ -837,15 +936,20 @@ a:hover { text-decoration: underline; }
 @media (min-width: 1024px) {
   /* Today: habits (wide column) + day progress and the catch-up card (side column).
      The side column comes first in HTML, so on phones the progress is above the list. */
+  /* The money jar card (step 10b) is after the habits in HTML (on phones it is below the list),
+     here it goes to the side column, below the progress. The habit list spans both rows.
+     The side column is no longer sticky: with the jar it can be taller than the screen. */
   .today {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 22rem;
-    grid-template-areas: 'main aside';
-    gap: var(--space-5);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'main aside' 'main jar';
+    column-gap: var(--space-5);
     align-items: start;
   }
   .today__main { grid-area: main; }
-  .today__aside { grid-area: aside; position: sticky; top: var(--sticky-top); }
+  .today__aside { grid-area: aside; }
+  .today__jar { grid-area: jar; }
 
   /* History: calendar (side column on the left) + the selected day's habits */
   .history {
