@@ -58,6 +58,53 @@ function NameForm() {
   )
 }
 
+// Money jar visibility (step 10b). It is here, not on the jar card, so the balance cannot be revealed
+// by an accidental tap: hiding works at once, showing asks for confirmation (it cannot be undone -
+// once seen, the surprise is gone).
+function JarVisibility() {
+  const { user, updateJarHidden } = useAuth()
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  async function handleChange(event) {
+    const show = event.target.checked
+    if (show && !window.confirm('Zobaczysz, ile pieniędzy jest w skarbonce. Pokazać zawartość?')) return
+    setError('')
+    setIsSubmitting(true)
+    try {
+      await updateJarHidden(!show)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <>
+      <ul className="list">
+        <li>
+          <label className="list-row">
+            <span className="list-row__label">Pokazuj zawartość skarbonki</span>
+            <input
+              type="checkbox"
+              className="switch"
+              checked={!user.jar_hidden}
+              onChange={handleChange}
+              disabled={isSubmitting}
+            />
+          </label>
+        </li>
+      </ul>
+      <p className="form__hint profile-hint">
+        Po wyłączeniu słoik na ekranie „Dzisiaj” będzie zamglony, a kwoty wpłat ukryte. Kwota do wrzucenia
+        zostaje widoczna. Ustawienie działa na wszystkich Twoich urządzeniach.
+      </p>
+      {error && <p className="form__error" role="alert">{error}</p>}
+    </>
+  )
+}
+
 // Password change: the current password is required (checked by the server).
 function PasswordForm() {
   const [currentPassword, setCurrentPassword] = useState('')
@@ -235,6 +282,11 @@ export default function ProfilePage() {
       <div className="section">
         <h2 className="section__title">Dane profilu</h2>
         <NameForm />
+      </div>
+
+      <div className="section">
+        <h2 className="section__title">Skarbonka</h2>
+        <JarVisibility />
       </div>
 
       <div className="section">

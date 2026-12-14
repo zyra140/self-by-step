@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 import { pluralize } from '../utils/habits.js'
 import Icon from './Icon.jsx'
@@ -10,13 +12,10 @@ import MoneyJar from './MoneyJar.jsx'
 // putting money into the real jar with "Potwierdź wpłatę" (POST /api/jar/deposits).
 // Hidden when no habit has a penalty.
 
-// Whether the user wants to see what is inside the jar. It is a display preference of this
-// device, not habit data, so it is kept in localStorage instead of the database.
-const PEEK_KEY = 'sbs_jar_peek'
-
-function readPeek() {
-  return localStorage.getItem(PEEK_KEY) !== 'false' // visible unless the user hid it
-}
+// Whether the balance is visible is an account setting (users.jar_hidden), changed only on the
+// Profile page: there is no button here, so the balance cannot be revealed by an accidental tap.
+// When hidden, nothing on the card allows calculating the balance: the jar is frosted, deposit
+// amounts and the penalty sums in "Szczegóły" are not shown (only the number of missed days).
 
 // '2026-12-14T18:00:00Z' -> "14 grudnia" (the day on the user's device)
 function depositDate(createdAt) {
@@ -24,8 +23,9 @@ function depositDate(createdAt) {
 }
 
 export default function JarCard({ today }) {
+  const { user } = useAuth()
+  const peek = !user.jar_hidden
   const [jar, setJar] = useState(null)
-  const [peek, setPeek] = useState(readPeek)
   const [isCustomOpen, setIsCustomOpen] = useState(false)
   const [customAmount, setCustomAmount] = useState('')
   const [dropKey, setDropKey] = useState(0)
@@ -37,11 +37,6 @@ export default function JarCard({ today }) {
   useEffect(() => {
     loadJar().catch((err) => setError(err.message))
   }, [loadJar])
-
-  function togglePeek() {
-    localStorage.setItem(PEEK_KEY, String(!peek))
-    setPeek(!peek)
-  }
 
   // Runs a change (deposit / undo), then reloads the jar. `afterSave` runs only on success.
   async function change(request, afterSave) {
@@ -88,16 +83,12 @@ export default function JarCard({ today }) {
     <div className="card section jar">
       <div className="jar__header">
         <h2 className="jar__title">Skarbonka</h2>
-        <button
-          type="button"
-          className="jar__peek"
-          onClick={togglePeek}
-          aria-pressed={peek}
-          aria-label={peek ? 'Ukryj stan skarbonki' : 'Pokaż stan skarbonki'}
-          title={peek ? 'Ukryj stan skarbonki' : 'Pokaż stan skarbonki'}
-        >
-          <Icon name={peek ? 'eye' : 'eyeOff'} size={20} />
-        </button>
+        {!peek && (
+          <Link to="/profile" className="jar__hidden-note">
+            <Icon name="eyeOff" size={16} />
+            Zawartość ukryta
+          </Link>
+        )}
       </div>
 
       <div className="jar__body">
@@ -172,11 +163,11 @@ export default function JarCard({ today }) {
                 {habit.archived && <span className="jar__muted"> (archiwum)</span>}
                 <span className="jar__muted">
                   {' · '}
-                  {habit.missed} {pluralize(habit.missed, 'nieudany dzień', 'nieudane dni', 'nieudanych dni')} ×{' '}
-                  {habit.penaltyAmount} zł
+                  {habit.missed} {pluralize(habit.missed, 'nieudany dzień', 'nieudane dni', 'nieudanych dni')}
+                  {peek && ` × ${habit.penaltyAmount} zł`}
                 </span>
               </span>
-              <strong>{habit.total} zł</strong>
+              {peek && <strong>{habit.total} zł</strong>}
             </li>
           ))}
         </ul>

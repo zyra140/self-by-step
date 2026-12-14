@@ -42,6 +42,12 @@ export function AuthProvider({ children }) {
     setUser(data.user)
   }
 
+  // Hides or shows the money jar balance (step 10b); an account setting, so it is the same on every device.
+  async function updateJarHidden(jarHidden) {
+    const data = await apiFetch('/auth/me', { method: 'PATCH', body: { jarHidden } })
+    setUser(data.user)
+  }
+
   // Deletes the account (the server checks the password) and logs out.
   async function deleteAccount(password) {
     await apiFetch('/auth/me', { method: 'DELETE', body: { password } })
@@ -49,7 +55,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateName, deleteAccount }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateName, updateJarHidden, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   )

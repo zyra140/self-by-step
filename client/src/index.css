@@ -518,20 +518,14 @@ a:hover { text-decoration: underline; }
 .jar { display: flex; flex-direction: column; gap: var(--space-3); }
 .jar__header { display: flex; align-items: center; justify-content: space-between; }
 .jar__title { font-size: var(--font-size-md); }
-.jar__peek {
+/* hidden balance: a small note that links to the setting on the Profile page */
+.jar__hidden-note {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: var(--tap-size);
-  height: var(--tap-size);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  cursor: pointer;
 }
-.jar__peek:hover { background: var(--color-fill); }
 .jar__body { display: flex; align-items: center; gap: var(--space-4); }
 .jar__info { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
 .jar__label { font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-secondary); }
@@ -924,6 +918,7 @@ a:hover { text-decoration: underline; }
 }
 .profile-summary__name { font-size: var(--font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
 .profile-summary__email { color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.profile-hint { margin-top: var(--space-2); padding: 0 var(--space-4); }
 .profile-actions { display: flex; flex-direction: column; gap: var(--space-3); }
 /* inputs inside a white card get the gray page color, otherwise they would be invisible */
 .card .form__field input { background: var(--color-bg); }
