@@ -6,15 +6,13 @@ import Icon from './Icon.jsx'
 // "Uzupełnij poprzednie dni" card on the "Today" screen.
 // days: [{ date: 'YYYY-MM-DD', count }] from the API (/habits/today, missingDays):
 // earlier days of the 7-day edit window with no logs at all. Each day links to History.
+// Kept compact (one row per day, no description) so the habit list starts high on phones.
 export default function CatchUpCard({ days }) {
   if (days.length === 0) return null
 
   return (
     <div className="card section catch-up">
       <h2 className="catch-up__title">Uzupełnij poprzednie dni</h2>
-      <p className="catch-up__text">
-        Te dni nie mają żadnych wpisów. Możesz je uzupełnić do 7 dni wstecz.
-      </p>
       <ul className="catch-up__days">
         {days.map((day) => (
           <li key={day.date}>

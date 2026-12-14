@@ -176,26 +176,30 @@ export default function HistoryPage() {
               onSelect={(newDate) => show(newDate)}
             />
 
-            <ul className="calendar-legend" aria-hidden="true">
-              {Object.entries(STATUS_LABELS).map(([status, label]) => (
-                <li key={status}>
-                  <DayMarker status={status} />
-                  {label}
+            {/* collapsed by default: needed only until the user learns the markers (<details> needs no JavaScript) */}
+            <details className="calendar-legend-box">
+              <summary>Legenda</summary>
+              <ul className="calendar-legend" aria-hidden="true">
+                {Object.entries(STATUS_LABELS).map(([status, label]) => (
+                  <li key={status}>
+                    <DayMarker status={status} />
+                    {label}
+                  </li>
+                ))}
+                <li>
+                  <span className="calendar__badge calendar__badge--todo calendar-legend__badge">
+                    <Icon name="pencil" size={11} strokeWidth={2.5} />
+                  </span>
+                  można uzupełnić
                 </li>
-              ))}
-              <li>
-                <span className="calendar__badge calendar__badge--todo calendar-legend__badge">
-                  <Icon name="pencil" size={11} strokeWidth={2.5} />
-                </span>
-                można uzupełnić
-              </li>
-              <li>
-                <span className="calendar__badge calendar__badge--locked calendar-legend__badge">
-                  <Icon name="lock" size={11} strokeWidth={2.5} />
-                </span>
-                tylko podgląd (starsze niż 7 dni)
-              </li>
-            </ul>
+                <li>
+                  <span className="calendar__badge calendar__badge--locked calendar-legend__badge">
+                    <Icon name="lock" size={11} strokeWidth={2.5} />
+                  </span>
+                  tylko podgląd (starsze niż 7 dni)
+                </li>
+              </ul>
+            </details>
           </div>
         </div>
 

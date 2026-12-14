@@ -509,9 +509,8 @@ a:hover { text-decoration: underline; }
 .progress-card__text strong { color: var(--color-text); }
 
 /* "Uzupełnij poprzednie dni" card: earlier days of the 7-day edit window with no logs */
-.catch-up { display: flex; flex-direction: column; gap: var(--space-2); }
-.catch-up__title { font-size: var(--font-size-md); }
-.catch-up__text { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.catch-up { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-3); padding-bottom: var(--space-1); }
+.catch-up__title { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); }
 .catch-up__days { margin: 0; padding: 0; list-style: none; }
 .catch-up__days li + li { border-top: 1px solid var(--color-separator); }
 .catch-up__day {
@@ -552,6 +551,7 @@ a:hover { text-decoration: underline; }
 .jar__custom { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--space-2); }
 .jar__custom .form__field { flex: 1 1 8rem; }
 .jar__details > summary { cursor: pointer; font-size: var(--font-size-sm); color: var(--color-primary); font-weight: 600; }
+.jar__details-note { margin-top: var(--space-2); }
 .jar__subtitle {
   margin-top: var(--space-3);
   font-size: var(--font-size-xs);
@@ -898,13 +898,23 @@ a:hover { text-decoration: underline; }
 .calendar__badge--locked { color: #aeaeb2; }
 .calendar__badge--todo { color: var(--color-primary); }
 
+.calendar-legend-box {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-separator);
+}
+.calendar-legend-box > summary {
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  margin: var(--space-3) 0 0;
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--color-separator);
+  margin: var(--space-2) 0 0;
+  padding: 0;
   list-style: none;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);

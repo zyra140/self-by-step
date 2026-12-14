@@ -222,10 +222,8 @@ export default function StatsPage() {
           )}
 
           <p className="form__hint">
-            Skuteczność to udane dni w stosunku do zaplanowanych (np. przy 4 razach w tygodniu liczą się
-            4 z każdych 7 dni). Dzisiejszy dzień liczy się, gdy jest już udany. Wykres „Dni tygodnia” pokazuje
-            udział udanych nawyków w każdym dniu tygodnia (bez dzisiaj), więc dni przerwy w nawykach
-            „kilka razy w tygodniu” też obniżają słupki.
+            Skuteczność to udane dni w stosunku do zaplanowanych (np. 4 z każdych 7 przy 4 razach w tygodniu).
+            Dzisiejszy dzień liczy się, gdy jest już udany.
           </p>
         </>
       )}

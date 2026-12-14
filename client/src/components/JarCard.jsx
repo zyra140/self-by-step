@@ -110,6 +110,7 @@ export default function JarCard({ today }) {
   if (!jar?.enabled) return error ? <p className="form__error" role="alert">{error}</p> : null
 
   const { toDeposit, mayCost, deposited } = jar
+  const level = jarLevel(deposited)
 
   return (
     <div className="card section jar">
@@ -124,16 +125,11 @@ export default function JarCard({ today }) {
       </div>
 
       <div className="jar__body">
-        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={levelUp} />
+        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={levelUp} showNext={false} />
 
         <div className="jar__info">
           <span className="jar__label">Do wrzucenia</span>
           <span className={`jar__amount${toDeposit > 0 ? ' jar__amount--due' : ''}`}>{toDeposit} zł</span>
-          {mayCost > 0 && (
-            <span className="jar__note">
-              + {mayCost} zł, jeśli nie uzupełnisz ostatnich dni
-            </span>
-          )}
           {toDeposit > 0 ? (
             <button
               type="button"
@@ -193,6 +189,13 @@ export default function JarCard({ today }) {
 
       <details className="jar__details">
         <summary>Szczegóły</summary>
+        {/* moved here from the top of the card to keep it short (step 10 polish) */}
+        {(mayCost > 0 || peek) && (
+          <p className="jar__note jar__details-note">
+            {mayCost > 0 && `Oczekujące: + ${mayCost} zł, jeśli nie uzupełnisz ostatnich dni. `}
+            {peek && (level.isMax ? 'Najwyższy poziom skarbonki.' : `Następny poziom za ${level.nextAt - deposited} zł.`)}
+          </p>
+        )}
         <ul className="jar__list">
           {jar.habits.map((habit) => (
             <li key={habit.id}>

@@ -393,7 +393,8 @@ const BURST = [[0, -60], [42, -42], [60, 0], [42, 42], [0, 60], [-42, 42], [-60,
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = null }) {
+// showNext: the "Następny poziom za X zł" line under the name (the Today card shows it in "Szczegóły" instead).
+export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = null, showNext = true }) {
   const artRef = useRef(null)
   const level = jarLevel(amount)
   // A skin change: the box before the deposit is drawn on top of the new one and shrinks away.
@@ -460,7 +461,9 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = nul
           <span className="money-jar__name">
             {level.skin.name} <Stars stage={level.stage} />
           </span>
-          <span>{level.isMax ? 'Najwyższy poziom' : `Następny poziom za ${level.nextAt - amount}\u00a0zł`}</span>
+          {showNext && (
+            <span>{level.isMax ? 'Najwyższy poziom' : `Następny poziom za ${level.nextAt - amount}\u00a0zł`}</span>
+          )}
         </figcaption>
       )}
     </figure>
