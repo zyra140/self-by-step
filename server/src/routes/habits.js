@@ -545,7 +545,7 @@ router.put('/:id/logs/:date', async (req, res) => {
   } else if (isNumeric) {
     value = req.body?.value
     if (typeof value !== 'number' || !(value >= 0) || value > MAX_NUMBER) {
-      return res.status(400).json({ error: 'Wartość musi być liczbą od 0 wzwyż' })
+      return res.status(400).json({ error: 'Wartość musi być liczbą od 0 do 1 000 000' })
     }
   } else if (status !== 'done' && status !== 'missed') {
     return res.status(400).json({ error: 'Nieprawidłowy stan wpisu' })
