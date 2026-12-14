@@ -176,7 +176,66 @@ const SKINS = {
       [26, 86].map((x) => (
         <rect key={x} x={x} y="72" width="8" height="55" fill={color ?? '#b7791f'} stroke="#8a5d08" strokeWidth="1" />
       )),
+    // higher stages: more treasure - gems on the heap and coins spilling over the edge
+    onHeap: (stage) => (
+      <>
+        {stage >= 2 && <Gem x={42} y={heapY(42) - 4} color="#e11d48" />}
+        {stage >= 3 && <Gem x={78} y={heapY(78) - 3} color="#10b981" />}
+        {stage >= 4 && <Gem x={60} y={heapY(60) - 6} color="#2563eb" size={6} />}
+        {stage >= 5 && <Crown x={60} y={heapY(60) - 8} />}
+      </>
+    ),
+    spill: (stage) => (
+      <>
+        {stage >= 4 && (
+          <>
+            {/* coins on the edge, sliding down the sides and lying on the ground */}
+            {[[18, 61], [27, 60], [94, 60], [103, 61]].map(([x, y]) => (
+              <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="6" ry="2.6" className="money-jar__coin" />
+            ))}
+            <ellipse cx="11" cy="80" rx="5" ry="2.4" transform="rotate(70 11 80)" className="money-jar__coin" />
+            <ellipse cx="109" cy="86" rx="5" ry="2.4" transform="rotate(-70 109 86)" className="money-jar__coin" />
+            {[[6, 131], [14, 132], [10, 127], [106, 132], [114, 131], [110, 127]].map(([x, y]) => (
+              <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="6" ry="2.6" className="money-jar__coin" />
+            ))}
+          </>
+        )}
+        {stage >= 5 && (
+          <>
+            {[[3, 122], [117, 122], [22, 134], [98, 134]].map(([x, y]) => (
+              <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="6" ry="2.6" className="money-jar__coin" />
+            ))}
+            <Gem x={18} y={125} color="#a855f7" size={4} />
+            <Gem x={102} y={125} color="#e11d48" size={4} />
+          </>
+        )}
+      </>
+    ),
   },
+}
+
+// A gem: a diamond shape with a light facet. (x, y) = center, size = half of its height.
+function Gem({ x, y, color, size = 5 }) {
+  const w = size * 0.8
+  return (
+    <g>
+      <path d={`M${x} ${y - size}l${w} ${size}-${w} ${size}-${w}-${size}Z`} fill={color} stroke="rgba(0, 0, 0, 0.3)" />
+      <path d={`M${x} ${y - size}l-${w / 2} ${size / 2}h${w}Z`} fill="rgba(255, 255, 255, 0.55)" />
+    </g>
+  )
+}
+
+// A small golden crown on top of the heap (last stage of the treasure chest).
+function Crown({ x, y }) {
+  return (
+    <path
+      d={`M${x - 9} ${y + 4}v-9l4.5 4 4.5-7 4.5 7 4.5-4v9Z`}
+      fill="#fcd34d"
+      stroke="#8a5d08"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+    />
+  )
 }
 
 // Coins lying on the surface of the pile and a few more inside it (x, y relative to the surface).
@@ -280,6 +339,7 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
                   className="money-jar__coin"
                 />
               ))}
+              {skin.onHeap?.(level.stage)}
             </g>
           </g>
         ) : (
@@ -301,6 +361,7 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
         )}
         {skin.front}
         {visible && skin.accent(TRIM[stageIndex])}
+        {visible && skin.spill?.(level.stage)}
         </g>
 
         {/* the last stage: sparkles around the box (the next one will be a new box) */}
