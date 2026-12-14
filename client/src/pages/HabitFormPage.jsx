@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
+import { HABIT_TEMPLATES } from '../utils/habitTemplates.js'
 
 const EMPTY_FORM = {
   name: '',
@@ -150,6 +151,26 @@ export default function HabitFormPage() {
     <section>
       <PageHeader title={title} />
       <form className="form" onSubmit={handleSubmit}>
+        {/* Templates only when adding: a click fills in the form (the penalty stays off), the user can still
+            change everything before saving. List: utils/habitTemplates.js */}
+        {!isEditing && (
+          <div className="form__field">
+            Szybki start
+            <div className="chip-list">
+              {HABIT_TEMPLATES.map((template) => (
+                <button
+                  key={template.label}
+                  type="button"
+                  className="button button--secondary chip"
+                  onClick={() => setForm({ ...EMPTY_FORM, ...template.form })}
+                >
+                  {template.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <label className="form__field">
           Nazwa
           <input
