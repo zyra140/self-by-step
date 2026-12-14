@@ -13,6 +13,8 @@ import { STAGES, jarLevel } from '../utils/jarLevels.js'
 // treasure chest) the space above the front wall or the inside, with no glass drawn. heap: true = the pile
 // has a rounded top (a heap of coins), otherwise it is flat. fillTop/fillBottom = height range of the pile,
 // slotX = where the falling coin goes, label = the place of the amount.
+// minFill = the lowest pile level of a non-empty box, so a few coins are always visible (for the open
+// boxes the bottom of the range is hidden behind the front wall).
 //
 // The 5 stages of a skin differ in two ways (one rule for every skin, not 25 drawings):
 //   - trim: accent(color) draws the skin's ornament (jar band, pig collar, box corners, safe dial and
@@ -51,6 +53,7 @@ const SKINS = {
     window: 'M32 92a20 20 0 1 0 40 0a20 20 0 1 0-40 0Z',
     fillTop: 72,
     fillBottom: 112,
+    minFill: 0.12,
     slotX: 53,
     label: { x: 18, y: 48, width: 62 },
     back: (
@@ -85,6 +88,7 @@ const SKINS = {
     window: 'M16 0H104V72H16Z', // where coins can be seen: above the front wall, between the side walls
     fillTop: 40,
     fillBottom: 74,
+    minFill: 0.4,
     slotX: 60,
     label: { x: 30, y: 90, width: 60 },
     back: <path d="M22 56H98L106 72H14Z" fill="#6b4423" />, // the inside, seen from above
@@ -145,6 +149,7 @@ const SKINS = {
     window: 'M12 0H108V68H12Z',
     fillTop: 30,
     fillBottom: 70,
+    minFill: 0.35,
     slotX: 60,
     label: { x: 30, y: 98, width: 60 },
     back: (
@@ -206,7 +211,10 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
   const clipId = `jar-window-${useId()}`
   const level = jarLevel(amount)
   const skin = visible ? SKINS[level.skin.id] : SKINS.jar
-  const surface = skin.fillBottom - level.fill * (skin.fillBottom - skin.fillTop)
+  // A non-empty box starts at minFill and still rises evenly up to full.
+  const minFill = skin.minFill ?? 0
+  const fill = level.fill > 0 ? minFill + (1 - minFill) * level.fill : 0
+  const surface = skin.fillBottom - fill * (skin.fillBottom - skin.fillTop)
   // Hidden: the plain level-1 jar at full size, so neither the trim nor the size tells anything.
   const stageIndex = visible ? level.stage - 1 : null
   const scale = visible ? SCALE[stageIndex] : 1
