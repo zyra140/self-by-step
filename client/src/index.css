@@ -585,11 +585,36 @@ a:hover { text-decoration: underline; }
 .money-jar__stars { letter-spacing: 1px; color: var(--color-fill); }
 .money-jar__star--on { color: var(--color-coin-dark); }
 /* after a level-up the box "pops" in (a new skin is a new element, so the animation plays again) */
-.money-jar__art--celebrate { animation: jar-pop 0.6s ease-out; }
-@keyframes jar-pop {
-  0% { transform: scale(0.7); }
-  60% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+/* level-up animations (MoneyJar.jsx): the pop of the new box is started from JavaScript (element.animate);
+   during a skin change the old box lies on top of the new one, shrinks and fades out */
+.money-jar__stage { position: relative; }
+.money-jar__art--leaving {
+  position: absolute;
+  inset: 0;
+  animation: jar-leave 0.3s ease-in forwards;
+}
+@keyframes jar-leave {
+  to { transform: scale(0.3); opacity: 0; }
+}
+/* sparkles flying out of the middle when the new box appears (after the old one is gone) */
+.money-jar__burst { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.money-jar__burst path {
+  fill: var(--color-coin);
+  stroke: var(--color-coin-dark);
+  stroke-width: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jar-burst 0.8s ease-out 0.3s both;
+}
+@keyframes jar-burst {
+  from { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; }
+}
+/* the trim changes its color smoothly, new gems fade in */
+.money-jar__trim * { transition: fill 0.5s, stroke 0.5s; }
+.money-jar__gem { transform-box: fill-box; transform-origin: center; animation: jar-gem-in 0.4s ease-out; }
+@keyframes jar-gem-in {
+  from { transform: scale(0); opacity: 0; }
 }
 /* "Skarbonka urosła!" message under the box */
 .jar__level-up {
@@ -640,7 +665,9 @@ a:hover { text-decoration: underline; }
   .money-jar__pile, .money-jar__box { transition: none; }
   .money-jar__sparkles path { animation: none; }
   .money-jar__drop { animation: none; opacity: 0; }
-  .money-jar__art--celebrate { animation: none; }
+  .money-jar__art--leaving { display: none; }
+  .money-jar__burst, .money-jar__gem { animation: none; }
+  .money-jar__trim * { transition: none; }
 }
 
 /* ===== 10. Empty state (shown e.g. when a new user has no habits yet) ===== */

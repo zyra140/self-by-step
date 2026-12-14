@@ -82,10 +82,13 @@ export default function JarCard({ today }) {
         // The wording is neutral on purpose: the money comes from penalties, so failures are not praised.
         const after = jarLevel(newJar.deposited)
         if (peek && after.level > before.level) {
+          // id: every level-up is a new event, so MoneyJar plays the animation again
+          // (also when the previous message is still shown); fromAmount: the box before the deposit.
+          const event = { id: Date.now(), fromAmount: jar.deposited }
           setLevelUp(
             after.skinIndex > before.skinIndex
-              ? { big: true, text: `Skarbonka urosła! Teraz: ${after.skin.name}.` }
-              : { big: false, text: `Nowy poziom: ${after.skin.name} ${'★'.repeat(after.stage)}` },
+              ? { ...event, big: true, text: `Skarbonka urosła! Teraz: ${after.skin.name}.` }
+              : { ...event, big: false, text: `Nowy poziom: ${after.skin.name} ${'★'.repeat(after.stage)}` },
           )
         }
       },
@@ -121,7 +124,7 @@ export default function JarCard({ today }) {
       </div>
 
       <div className="jar__body">
-        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={Boolean(levelUp)} />
+        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={levelUp} />
 
         <div className="jar__info">
           <span className="jar__label">Do wrzucenia</span>

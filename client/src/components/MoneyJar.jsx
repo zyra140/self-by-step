@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { STAGES, jarLevel } from '../utils/jarLevels.js'
 
 // Drawing of the money box (step 10b), inline SVG like the other illustrations.
@@ -6,7 +6,10 @@ import { STAGES, jarLevel } from '../utils/jarLevels.js'
 //   visible   - false: always the frosted level-1 jar, without the amount or the level (the skin alone
 //               would tell the range of the amount, e.g. a safe = from 2500 zł)
 //   dropKey   - changes after every deposit, so a new coin falls in (CSS animation)
-//   celebrate - true right after a level-up: the box "pops" in (CSS animation)
+//   celebrate - set by JarCard right after a deposit reached a new level: { id, fromAmount }.
+//               A new stage: the box "pops" (scale 1 -> 1.08 -> 1). A new skin: the old box shrinks and
+//               fades out, the new one pops in with a burst of sparkles. Every level-up has a new id,
+//               so the animation plays again even when two level-ups come quickly one after another.
 //
 // Every skin is drawn in the same 120 x 140 box. `window` is the area where the pile of coins can be seen
 // (clipPath): a glass window for the jar and the pig; for the open boxes (open: true - crate, safe,
@@ -218,7 +221,7 @@ const SKINS = {
 function Gem({ x, y, color, size = 5 }) {
   const w = size * 0.8
   return (
-    <g>
+    <g className="money-jar__gem">
       <path d={`M${x} ${y - size}l${w} ${size}-${w} ${size}-${w}-${size}Z`} fill={color} stroke="rgba(0, 0, 0, 0.3)" />
       <path d={`M${x} ${y - size}l-${w / 2} ${size / 2}h${w}Z`} fill="rgba(255, 255, 255, 0.55)" />
     </g>
@@ -229,6 +232,7 @@ function Gem({ x, y, color, size = 5 }) {
 function Crown({ x, y }) {
   return (
     <path
+      className="money-jar__gem"
       d={`M${x - 9} ${y + 4}v-9l4.5 4 4.5-7 4.5 7 4.5-4v9Z`}
       fill="#fcd34d"
       stroke="#8a5d08"
@@ -265,7 +269,8 @@ function Stars({ stage }) {
   )
 }
 
-export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = false }) {
+// The drawing itself (one <svg>). MoneyJar draws it once, or twice during a skin change (old + new).
+function JarArt({ amount, visible, dropKey = 0, artRef, className = '' }) {
   // A unique id for the clipPath: there can be more than one box on a page (e.g. the /design gallery).
   const clipId = `jar-window-${useId()}`
   const level = jarLevel(amount)
@@ -291,26 +296,24 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
     : 'Stan skarbonki jest ukryty'
 
   return (
-    <figure className="money-jar">
-      <svg
-        // key: a new skin is a new element, so the "pop" animation plays again
-        key={visible ? level.skin.id : 'hidden'}
-        className={`money-jar__art${celebrate ? ' money-jar__art--celebrate' : ''}`}
-        viewBox="0 0 120 140"
-        role="img"
-        aria-label={description}
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <path d={skin.window} />
-          </clipPath>
-        </defs>
+    <svg
+      ref={artRef}
+      className={`money-jar__art ${className}`}
+      viewBox="0 0 120 140"
+      role="img"
+      aria-label={description}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={skin.window} />
+        </clipPath>
+      </defs>
 
-        {/* the box: grows with the stage (CSS transition, so a new stage grows smoothly) */}
-        <g
-          className="money-jar__box"
-          style={{ transform: `scale(${scale})`, transformOrigin: `${ORIGIN.x}px ${ORIGIN.y}px` }}
-        >
+      {/* the box: grows with the stage (CSS transition, so a new stage grows smoothly) */}
+      <g
+        className="money-jar__box"
+        style={{ transform: `scale(${scale})`, transformOrigin: `${ORIGIN.x}px ${ORIGIN.y}px` }}
+      >
         {skin.back}
         {!skin.open && (
           <path d={skin.window} className={visible ? 'money-jar__glass' : 'money-jar__frost-glass'} />
@@ -360,27 +363,97 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
           <path d={skin.window} className="money-jar__outline" style={skin.rim ? { stroke: skin.rim } : undefined} />
         )}
         {skin.front}
-        {visible && skin.accent(TRIM[stageIndex])}
+        {/* the trim changes its color smoothly (CSS transition on fill) */}
+        {visible && <g className="money-jar__trim">{skin.accent(TRIM[stageIndex])}</g>}
         {visible && skin.spill?.(level.stage)}
-        </g>
+      </g>
 
-        {/* the last stage: sparkles around the box (the next one will be a new box) */}
-        {visible && stageIndex === STAGES - 1 && (
-          <g className="money-jar__sparkles">
-            {[[10, 22], [110, 48], [8, 98]].map(([x, y]) => (
-              <path key={`${x}-${y}`} d={`M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6Z`} />
-            ))}
-          </g>
+      {/* the last stage: sparkles around the box (the next one will be a new box) */}
+      {visible && stageIndex === STAGES - 1 && (
+        <g className="money-jar__sparkles">
+          {[[10, 22], [110, 48], [8, 98]].map(([x, y]) => (
+            <path key={`${x}-${y}`} d={`M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6Z`} />
+          ))}
+        </g>
+      )}
+
+      {/* amount (or dots when hidden) in a white pill */}
+      <g className="money-jar__label">
+        <rect x={label.x} y={label.y} width={label.width} height="24" rx="12" />
+        <text x={label.x + label.width / 2} y={label.y + 17} textAnchor="middle">
+          {visible ? `${amount} zł` : '•••'}
+        </text>
+      </g>
+    </svg>
+  )
+}
+
+// Sparkles flying out of the middle when a new box appears: [dx, dy] = where each one flies.
+const BURST = [[0, -60], [42, -42], [60, 0], [42, 42], [0, 60], [-42, 42], [-60, 0], [-42, -42]]
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = null }) {
+  const artRef = useRef(null)
+  const level = jarLevel(amount)
+  // A skin change: the box before the deposit is drawn on top of the new one and shrinks away.
+  const isNewSkin = Boolean(celebrate) && visible && jarLevel(celebrate.fromAmount).skin.id !== level.skin.id
+
+  // Web Animations API (element.animate) instead of a CSS class: it can be started again at any time.
+  // useLayoutEffect runs before the browser paints, so the new box never flashes at full size first.
+  const celebrateId = celebrate?.id
+  useLayoutEffect(() => {
+    if (!celebrateId || !artRef.current || prefersReducedMotion()) return
+    if (isNewSkin) {
+      // waits (scale 0) while the old box leaves, then pops in
+      artRef.current.animate(
+        [
+          { transform: 'scale(0)', opacity: 0 },
+          { transform: 'scale(0)', opacity: 0, offset: 0.3 },
+          { transform: 'scale(1.1)', opacity: 1, offset: 0.75 },
+          { transform: 'scale(1)', opacity: 1 },
+        ],
+        { duration: 1000, easing: 'ease-out' },
+      )
+    } else {
+      artRef.current.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }],
+        { duration: 500, easing: 'ease-out' },
+      )
+    }
+  }, [celebrateId, isNewSkin])
+
+  return (
+    <figure className="money-jar">
+      <div className="money-jar__stage">
+        <JarArt
+          // a new skin is a new element (so its CSS transitions do not start from the old skin's sizes)
+          key={visible ? level.skin.id : 'hidden'}
+          amount={amount}
+          visible={visible}
+          dropKey={dropKey}
+          artRef={artRef}
+        />
+        {isNewSkin && (
+          <>
+            <JarArt
+              key={`leaving-${celebrate.id}`}
+              amount={celebrate.fromAmount}
+              visible
+              className="money-jar__art--leaving"
+            />
+            <svg key={`burst-${celebrate.id}`} className="money-jar__burst" viewBox="0 0 120 140" aria-hidden="true">
+              {BURST.map(([dx, dy]) => (
+                <path
+                  key={`${dx}-${dy}`}
+                  d="M60 62l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+                  style={{ '--dx': `${dx}px`, '--dy': `${dy}px` }}
+                />
+              ))}
+            </svg>
+          </>
         )}
-
-        {/* amount (or dots when hidden) in a white pill */}
-        <g className="money-jar__label">
-          <rect x={label.x} y={label.y} width={label.width} height="24" rx="12" />
-          <text x={label.x + label.width / 2} y={label.y + 17} textAnchor="middle">
-            {visible ? `${amount} zł` : '•••'}
-          </text>
-        </g>
-      </svg>
+      </div>
 
       {visible && (
         <figcaption className="money-jar__caption">
