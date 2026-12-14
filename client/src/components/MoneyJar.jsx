@@ -258,8 +258,9 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
         )}
 
         {visible ? (
-          // the pile moves up and down with a CSS transition when the amount changes
-          <g clipPath={`url(#${clipId})`}>
+          // the pile moves up and down with a CSS transition when the amount changes;
+          // an empty box (0 zł) has no pile at all (the coins on its top would stick out above the bottom)
+          <g clipPath={`url(#${clipId})`} visibility={amount > 0 ? 'visible' : 'hidden'}>
             <g className="money-jar__pile" style={{ transform: `translateY(${surface}px)` }}>
               {skin.heap ? (
                 <path d={HEAP} className="money-jar__coins" />
