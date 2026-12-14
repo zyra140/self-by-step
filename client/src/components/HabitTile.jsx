@@ -1,12 +1,14 @@
-import { dayState, streakLabel } from '../utils/habits.js'
+import { dayState, formatNumber, streakLabel } from '../utils/habits.js'
 import Icon from './Icon.jsx'
 
 // Text with the day's value: "1500 / 2000 ml" for a target, "1 / limit 2 kawy" for a limit.
+// Numbers in the Polish format ("7,5", "1 000 000"), the same as on the Statistics screen.
 function valueText(habit, value) {
+  const target = formatNumber(habit.targetValue)
   if (habit.kind === 'avoid') {
-    return value == null ? `limit ${habit.targetValue} ${habit.unit}` : `${value} / limit ${habit.targetValue} ${habit.unit}`
+    return value == null ? `limit ${target} ${habit.unit}` : `${formatNumber(value)} / limit ${target} ${habit.unit}`
   }
-  return `${value ?? 0} / ${habit.targetValue} ${habit.unit}`
+  return `${formatNumber(value ?? 0)} / ${target} ${habit.unit}`
 }
 
 const STATE_LABELS = { done: 'wykonane', missed: 'niewykonane', skipped: 'pominięte', none: 'nieoznaczone' }

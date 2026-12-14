@@ -5,7 +5,7 @@ import SuccessChart from '../components/charts/SuccessChart.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { localDateString } from '../utils/dates.js'
-import { streakLabel, streakUnitLabel } from '../utils/habits.js'
+import { formatNumber, streakLabel, streakUnitLabel } from '../utils/habits.js'
 
 // Periods of the switcher; `value` is sent to the API as ?days=
 const PERIODS = [
@@ -13,11 +13,6 @@ const PERIODS = [
   { value: '30', label: '30 dni' },
   { value: 'all', label: 'Wszystko' },
 ]
-
-// 1850.5 -> "1850,5" (Polish decimal comma)
-function formatNumber(value) {
-  return value.toLocaleString('pl-PL')
-}
 
 // "Średnio 1850 ml (cel 2000 ml)" for numeric habits, null for yes/no habits.
 function averageLabel(habit) {

@@ -1,5 +1,10 @@
 // Small text helpers for describing a habit in the UI (Polish).
 
+// 1850.5 -> "1850,5", 1000000 -> "1 000 000" (Polish number format: decimal comma, spaces)
+export function formatNumber(value) {
+  return value.toLocaleString('pl-PL')
+}
+
 // 7 -> "Codziennie", 1 -> "1 raz w tygodniu", 4 -> "4 razy w tygodniu"
 export function frequencyLabel(daysPerWeek) {
   if (daysPerWeek === 7) return 'Codziennie'
@@ -10,7 +15,7 @@ export function frequencyLabel(daysPerWeek) {
 export function targetLabel(habit) {
   if (habit.targetValue == null) return null
   const prefix = habit.kind === 'avoid' ? 'Limit' : 'Cel'
-  return `${prefix}: ${habit.targetValue} ${habit.unit}`
+  return `${prefix}: ${formatNumber(habit.targetValue)} ${habit.unit}`
 }
 
 // Polish plural forms: 1 tydzień, 2-4 tygodnie (also 22-24...), 5+ tygodni (also 12-14).

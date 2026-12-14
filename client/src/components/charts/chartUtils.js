@@ -1,5 +1,6 @@
 // Shared helpers for the charts on the Statistics screen (Recharts).
 import { formatDate } from '../../utils/dates.js'
+import { formatNumber } from '../../utils/habits.js'
 
 // Reads a color from the CSS variables in index.css, e.g. cssVar('--color-primary') -> '#1f7a36'.
 // Recharts writes colors into SVG attributes (fill="..."), where var(--...) does not work,
@@ -8,10 +9,8 @@ export function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
-// 1850.5 -> "1850,5" (Polish number format)
-export function formatNumber(value) {
-  return value.toLocaleString('pl-PL')
-}
+// The number format is shared with the habit tiles, so it lives in utils/habits.js.
+export { formatNumber }
 
 // Label of one point on the X axis: a weekday for 7 days ("pn"), a date for 30 days ("9 gru"),
 // the Monday of the week for weekly points ("7 gru").
