@@ -573,11 +573,38 @@ a:hover { text-decoration: underline; }
 @media (min-width: 1024px) {
   .money-jar__art { width: 8.5rem; }
 }
-.money-jar__caption { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.money-jar__caption {
+  display: flex;
+  flex-direction: column;
+  max-width: 9rem;
+  margin: var(--space-1) auto 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+.money-jar__name { font-weight: 600; color: var(--color-text); }
+.money-jar__stars { letter-spacing: 1px; color: var(--color-fill); }
+.money-jar__star--on { color: var(--color-coin-dark); }
+/* after a level-up the box "pops" in (a new skin is a new element, so the animation plays again) */
+.money-jar__art--celebrate { animation: jar-pop 0.6s ease-out; }
+@keyframes jar-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+/* "Skarbonka urosła!" message under the box */
+.jar__level-up {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: center;
+}
+.jar__level-up--big { background: #fff4d6; color: #7a5200; }
 .money-jar__glass { fill: #f7f9fb; }
 .money-jar__outline { fill: none; stroke: #b8c2cc; stroke-width: 3; }
 .money-jar__shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.8; }
-.money-jar__lid { fill: #8e9aa6; }
 .money-jar__slot { fill: #3a434c; }
 .money-jar__pile { transition: transform 0.6s ease-out; }
 .money-jar__coins { fill: var(--color-coin); }
@@ -603,6 +630,7 @@ a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .money-jar__pile { transition: none; }
   .money-jar__drop { animation: none; opacity: 0; }
+  .money-jar__art--celebrate { animation: none; }
 }
 
 /* ===== 10. Empty state (shown e.g. when a new user has no habits yet) ===== */

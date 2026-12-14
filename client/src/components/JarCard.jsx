@@ -4,6 +4,7 @@ import { apiFetch } from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 import { pluralize } from '../utils/habits.js'
+import { jarLevel } from '../utils/jarLevels.js'
 import Icon from './Icon.jsx'
 import MoneyJar from './MoneyJar.jsx'
 
@@ -29,23 +30,39 @@ export default function JarCard({ today }) {
   const [isCustomOpen, setIsCustomOpen] = useState(false)
   const [customAmount, setCustomAmount] = useState('')
   const [dropKey, setDropKey] = useState(0)
+  const [levelUp, setLevelUp] = useState(null) // message after a deposit reached a new level
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const loadJar = useCallback(() => apiFetch(`/jar?date=${today}`).then(setJar), [today])
+  // Returns the new data too, so a deposit can compare the levels before and after.
+  const loadJar = useCallback(
+    () =>
+      apiFetch(`/jar?date=${today}`).then((data) => {
+        setJar(data)
+        return data
+      }),
+    [today],
+  )
 
   useEffect(() => {
     loadJar().catch((err) => setError(err.message))
   }, [loadJar])
 
-  // Runs a change (deposit / undo), then reloads the jar. `afterSave` runs only on success.
+  // The level-up message disappears after a few seconds.
+  useEffect(() => {
+    if (!levelUp) return
+    const timer = setTimeout(() => setLevelUp(null), 6000)
+    return () => clearTimeout(timer) // cleanup: a new message restarts the timer
+  }, [levelUp])
+
+  // Runs a change (deposit / undo), then reloads the jar. `afterSave(newJar)` runs only on success.
   async function change(request, afterSave) {
     setError('')
     setIsBusy(true)
     try {
       await request()
-      afterSave?.()
-      await loadJar()
+      const newJar = await loadJar()
+      afterSave?.(newJar)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -54,12 +71,23 @@ export default function JarCard({ today }) {
   }
 
   function deposit(amount) {
+    const before = jarLevel(jar.deposited)
     change(
       () => apiFetch('/jar/deposits', { method: 'POST', body: { amount } }),
-      () => {
-        setDropKey((key) => key + 1) // a coin falls into the jar
+      (newJar) => {
+        setDropKey((key) => key + 1) // a coin falls into the box
         setIsCustomOpen(false)
         setCustomAmount('')
+        // A new level is announced only when the balance is visible (otherwise it would reveal it).
+        // The wording is neutral on purpose: the money comes from penalties, so failures are not praised.
+        const after = jarLevel(newJar.deposited)
+        if (peek && after.level > before.level) {
+          setLevelUp(
+            after.skinIndex > before.skinIndex
+              ? { big: true, text: `Skarbonka urosła! Teraz: ${after.skin.name}.` }
+              : { big: false, text: `Nowy poziom: ${after.skin.name} ${'★'.repeat(after.stage)}` },
+          )
+        }
       },
     )
   }
@@ -71,6 +99,7 @@ export default function JarCard({ today }) {
 
   function undoDeposit(item) {
     if (window.confirm(`Usunąć wpłatę z ${depositDate(item.createdAt)}?`)) {
+      setLevelUp(null) // the level reached by this deposit no longer holds
       change(() => apiFetch(`/jar/deposits/${item.id}`, { method: 'DELETE' }))
     }
   }
@@ -92,7 +121,7 @@ export default function JarCard({ today }) {
       </div>
 
       <div className="jar__body">
-        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} />
+        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={Boolean(levelUp)} />
 
         <div className="jar__info">
           <span className="jar__label">Do wrzucenia</span>
@@ -126,6 +155,12 @@ export default function JarCard({ today }) {
           )}
         </div>
       </div>
+
+      {levelUp && (
+        <p className={`jar__level-up${levelUp.big ? ' jar__level-up--big' : ''}`} role="status">
+          {levelUp.text}
+        </p>
+      )}
 
       {isCustomOpen && (
         <form className="jar__custom" onSubmit={handleCustomSubmit}>

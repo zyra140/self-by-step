@@ -78,3 +78,6 @@
 .mock-chart__label { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .mock-rate { flex-wrap: wrap; }
 .mock-rate__bar { flex-basis: 100%; }
+
+/* Money box gallery (step 10b) */
+.design__jars { display: flex; flex-wrap: wrap; gap: var(--space-5); }

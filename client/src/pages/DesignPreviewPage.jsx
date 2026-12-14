@@ -2,9 +2,11 @@ import EmptyState, { FirstHabitState } from '../components/EmptyState.jsx'
 import HabitTile from '../components/HabitTile.jsx'
 import Icon from '../components/Icon.jsx'
 import Logo from '../components/Logo.jsx'
+import MoneyJar from '../components/MoneyJar.jsx'
 import { TabBar, TopBar } from '../components/Navigation.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import ProgressCard from '../components/ProgressCard.jsx'
+import { JAR_SKINS } from '../utils/jarLevels.js'
 import './DesignPreviewPage.css'
 
 // Design preview (available only in development mode, see App.jsx).
@@ -423,6 +425,17 @@ export default function DesignPreviewPage() {
           </div>
           <figcaption>Dzisiaj (szerokość od 768 px: górny pasek zamiast dolnego)</figcaption>
         </figure>
+      </section>
+
+      {/* step 10b: every money box skin at its 3rd stage, plus the hidden (frosted) state */}
+      <section className="design__section">
+        <h2 className="design__heading">6. Skarbonki (poziomy)</h2>
+        <div className="design__jars">
+          {JAR_SKINS.map((skin) => (
+            <MoneyJar key={skin.id} amount={skin.thresholds[2]} visible />
+          ))}
+          <MoneyJar amount={140} visible={false} />
+        </div>
       </section>
     </div>
   )
