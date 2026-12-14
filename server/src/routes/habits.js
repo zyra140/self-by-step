@@ -25,7 +25,8 @@ import { requireAuth } from '../middleware/auth.js'
 const router = Router()
 router.use(requireAuth)
 
-const MAX_NAME_LENGTH = 100
+// A habit name is a short label (e.g. "Czytanie 20 minut"); 40 characters fit in two lines on a phone.
+const MAX_NAME_LENGTH = 40
 const MAX_UNIT_LENGTH = 20
 // Upper bound for targets and logged values. It also rejects Infinity (e.g. 1e400 in JSON),
 // which PostgreSQL NUMERIC would store, but JSON cannot send back.

@@ -156,7 +156,7 @@ export default function HabitFormPage() {
             type="text"
             value={form.name}
             onChange={(e) => updateField('name', e.target.value)}
-            maxLength={100}
+            maxLength={40} // the same limit as on the server (routes/habits.js)
             placeholder={isAvoid ? 'np. Słodycze' : 'np. Siłownia'}
             required
           />
