@@ -4,7 +4,7 @@ import { STAGES, jarLevel } from '../utils/jarLevels.js'
 // Drawing of the money box (step 10b), inline SVG like the other illustrations.
 //   amount    - money in the box (zł); it decides the skin and the stage (utils/jarLevels.js)
 //   visible   - false: always the frosted level-1 jar, without the amount or the level (the skin alone
-//               would tell the range of the amount, e.g. a safe = 1000-2499 zł)
+//               would tell the range of the amount, e.g. a safe = from 2500 zł)
 //   dropKey   - changes after every deposit, so a new coin falls in (CSS animation)
 //   celebrate - true right after a level-up: the box "pops" in (CSS animation)
 //
@@ -105,7 +105,7 @@ const SKINS = {
         <rect key={`${x}-${y}`} x={x} y={y} width="12" height="12" rx="2" fill={color ?? '#6b7280'} stroke="#4b5563" />
       )),
   },
-  // 4. steel safe with its door open: coins fill the dark inside
+  // 5. (last level) steel safe with its door open: coins fill the dark inside
   safe: {
     open: true,
     window: 'M18 26H80V114H18Z',
@@ -142,7 +142,7 @@ const SKINS = {
       </>
     ),
   },
-  // 5. golden treasure chest with the lid open and a heap of gold inside
+  // 4. golden treasure chest with the lid open and a heap of gold inside
   treasure: {
     open: true,
     heap: true,

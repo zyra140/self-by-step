@@ -1,16 +1,17 @@
 // Money jar levels (step 10b). The jar "grows" with the money deposited into the real jar:
 // 5 kinds of money box (skins), each with 5 stages (shown as stars), so 25 levels in total.
-// The gaps between thresholds grow from skin to skin (20 zł in the jar, 500 zł in the treasury),
+// The gaps between thresholds grow from skin to skin (20 zł in the jar, 500 zł in the safe),
 // so the first upgrades come quickly and the later ones are rarer.
 //
 // thresholds = the amount (zł) at which each stage starts. A skin ends where the next one starts;
-// the last one ends at MAX_AMOUNT (from there on the treasury stays full: the highest level).
+// the last one ends at MAX_AMOUNT (from there on the safe stays full: the highest level).
+// Order: a plain wooden crate, then its "upgrade", a golden treasure chest, and a safe at the top.
 export const JAR_SKINS = [
   { id: 'jar', name: 'Słoik', thresholds: [0, 20, 40, 60, 80] },
   { id: 'pig', name: 'Świnka', thresholds: [100, 150, 200, 250, 300] },
   { id: 'chest', name: 'Skrzynka', thresholds: [400, 500, 600, 700, 800] },
-  { id: 'safe', name: 'Sejf', thresholds: [1000, 1250, 1500, 1750, 2000] },
-  { id: 'treasure', name: 'Skarbiec', thresholds: [2500, 3000, 3500, 4000, 4500] },
+  { id: 'treasure', name: 'Skrzynia skarbów', thresholds: [1000, 1250, 1500, 1750, 2000] },
+  { id: 'safe', name: 'Sejf', thresholds: [2500, 3000, 3500, 4000, 4500] },
 ]
 export const MAX_AMOUNT = 5000
 export const STAGES = 5
