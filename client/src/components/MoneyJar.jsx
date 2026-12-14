@@ -11,6 +11,17 @@ import { STAGES, jarLevel } from '../utils/jarLevels.js'
 // Every skin is drawn in the same 120 x 140 box and has a window (glass) through which the pile
 // of coins is visible: `window` is its outline, fillTop/fillBottom the height range of the pile,
 // slotX the coin slot (where the falling coin goes) and label the place of the amount.
+//
+// The 5 stages of a skin differ in two ways (one rule for every skin, not 25 drawings):
+//   - trim: accent(color) draws the skin's ornament (jar band, pig collar, box corners, safe dial and
+//     bolts, treasure bands) in the color of the stage: plain -> bronze -> silver -> gold -> gold + sparkles,
+//   - size: the box grows from 80% (stage 1) to 100% (stage 5).
+
+// Trim color of each stage; null = the skin's plain look.
+const TRIM = [null, '#b87333', '#d9dee4', '#f2b705', '#f2b705']
+// Size of the drawing at stage 1-5; it grows from the bottom center, so the box "stands" in place.
+const SCALE = [0.8, 0.85, 0.9, 0.95, 1]
+const ORIGIN = { x: 60, y: 136 }
 
 const JAR_GLASS = 'M34 28h52q16 0 16 16v76q0 14-14 14H32q-14 0-14-14V44q0-16 16-16Z'
 
@@ -30,6 +41,8 @@ const SKINS = {
         <rect x="48" y="14" width="24" height="4" rx="2" className="money-jar__slot" />
       </>
     ),
+    // a band under the lid
+    accent: (color) => color && <rect x="31" y="22" width="58" height="6" rx="3" fill={color} />,
   },
   // 2. ceramic piggy bank with a round window in its belly
   pig: {
@@ -54,6 +67,14 @@ const SKINS = {
     ),
     front: <rect x="42" y="42" width="22" height="4" rx="2" className="money-jar__slot" />,
     rim: '#c9667f',
+    // a collar with a medal
+    accent: (color) =>
+      color && (
+        <>
+          <path d="M82 50Q74 84 84 116" fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" />
+          <circle cx="78" cy="96" r="5" fill={color} stroke="rgba(0, 0, 0, 0.25)" />
+        </>
+      ),
   },
   // 3. wooden box with metal corners and a glass pane
   chest: {
@@ -67,13 +88,15 @@ const SKINS = {
         <rect x="14" y="30" width="92" height="98" rx="6" fill="#c58a4f" stroke="#7a4e24" strokeWidth="3" />
         <path d="M37 44v84M83 44v84" stroke="#a46d36" strokeWidth="2" />
         <rect x="14" y="30" width="92" height="14" rx="6" fill="#a46d36" stroke="#7a4e24" strokeWidth="3" />
-        {[[14, 30], [94, 30], [14, 116], [94, 116]].map(([x, y]) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width="12" height="12" rx="2" fill="#6b7280" />
-        ))}
       </>
     ),
     front: <rect x="49" y="35" width="22" height="4" rx="2" className="money-jar__slot" />,
     rim: '#7a4e24',
+    // metal corners (iron when plain)
+    accent: (color) =>
+      [[14, 30], [94, 30], [14, 116], [94, 116]].map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width="12" height="12" rx="2" fill={color ?? '#6b7280'} />
+      )),
   },
   // 4. steel safe with a dial and a round window
   safe: {
@@ -90,20 +113,21 @@ const SKINS = {
         <rect x="20" y="22" width="80" height="96" rx="6" fill="#b8c1ca" stroke="#7b8590" strokeWidth="2" />
         <rect x="9" y="36" width="6" height="14" rx="2" fill="#5b6570" />
         <rect x="9" y="90" width="6" height="14" rx="2" fill="#5b6570" />
-        <circle cx="88" cy="42" r="8" fill="#6b7280" />
-        <circle cx="88" cy="42" r="3" fill="#d1d5db" />
         <path d="M88 31v3M99 42h-3M88 53v-3M77 42h3" stroke="#4b5563" strokeWidth="1.5" />
       </>
     ),
-    front: (
+    front: <rect x="44" y="26" width="22" height="4" rx="2" className="money-jar__slot" />,
+    rim: '#5b6570',
+    // the dial and the bolts around the window (steel when plain)
+    accent: (color) => (
       <>
-        <rect x="44" y="26" width="22" height="4" rx="2" className="money-jar__slot" />
+        <circle cx="88" cy="42" r="8" fill={color ?? '#6b7280'} stroke="#4b5563" strokeWidth="1" />
+        <circle cx="88" cy="42" r="3" fill="#4b5563" />
         {[[60, 54], [60, 114], [30, 84], [90, 84]].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="#5b6570" />
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="2.5" fill={color ?? '#5b6570'} stroke="#4b5563" strokeWidth="0.8" />
         ))}
       </>
     ),
-    rim: '#5b6570',
   },
   // 5. golden treasure chest with gems
   treasure: {
@@ -116,8 +140,6 @@ const SKINS = {
       <>
         <rect x="10" y="62" width="100" height="64" rx="6" fill="#e6a817" stroke="#8a5d08" strokeWidth="3" />
         <path d="M10 64V52Q10 28 60 28Q110 28 110 52V64Z" fill="#f5c542" stroke="#8a5d08" strokeWidth="3" />
-        <rect x="24" y="31" width="8" height="94" fill="#b7791f" />
-        <rect x="88" y="31" width="8" height="94" fill="#b7791f" />
         <rect x="52" y="60" width="16" height="16" rx="3" fill="#8a5d08" />
         <circle cx="60" cy="66" r="2.5" fill="#f5c542" />
         <path d="M14 54l4-5 4 5-4 5Z" fill="#e11d48" />
@@ -131,6 +153,11 @@ const SKINS = {
       </>
     ),
     rim: '#8a5d08',
+    // two bands over the lid and the body (dark gold when plain)
+    accent: (color) =>
+      [24, 88].map((x) => (
+        <rect key={x} x={x} y="31" width="8" height="94" fill={color ?? '#b7791f'} stroke="#8a5d08" strokeWidth="1" />
+      )),
   },
 }
 
@@ -160,7 +187,17 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
   const level = jarLevel(amount)
   const skin = visible ? SKINS[level.skin.id] : SKINS.jar
   const surface = skin.fillBottom - level.fill * (skin.fillBottom - skin.fillTop)
-  const { label } = skin
+  // Hidden: the plain level-1 jar at full size, so neither the trim nor the size tells anything.
+  const stageIndex = visible ? level.stage - 1 : null
+  const scale = visible ? SCALE[stageIndex] : 1
+  // The amount label is not scaled (the text stays readable), only moved together with the box.
+  const move = (value, origin) => origin + (value - origin) * scale
+  // Only its center moves; width and height stay, so a long amount (e.g. "2500 zł") still fits.
+  const label = {
+    x: move(skin.label.x + skin.label.width / 2, ORIGIN.x) - skin.label.width / 2,
+    y: move(skin.label.y + 12, ORIGIN.y) - 12,
+    width: skin.label.width,
+  }
 
   const description = visible
     ? `${level.skin.name}, poziom ${level.stage} z ${STAGES}. W skarbonce: ${amount} zł`
@@ -182,6 +219,11 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
           </clipPath>
         </defs>
 
+        {/* the box: grows with the stage (CSS transition, so a new stage grows smoothly) */}
+        <g
+          className="money-jar__box"
+          style={{ transform: `scale(${scale})`, transformOrigin: `${ORIGIN.x}px ${ORIGIN.y}px` }}
+        >
         {skin.back}
         <path d={skin.window} className={visible ? 'money-jar__glass' : 'money-jar__frost-glass'} />
 
@@ -214,6 +256,17 @@ export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = fal
 
         <path d={skin.window} className="money-jar__outline" style={skin.rim ? { stroke: skin.rim } : undefined} />
         {skin.front}
+        {visible && skin.accent(TRIM[stageIndex])}
+        </g>
+
+        {/* the last stage: sparkles around the box (the next one will be a new box) */}
+        {visible && stageIndex === STAGES - 1 && (
+          <g className="money-jar__sparkles">
+            {[[10, 22], [110, 48], [8, 98]].map(([x, y]) => (
+              <path key={`${x}-${y}`} d={`M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6Z`} />
+            ))}
+          </g>
+        )}
 
         {/* amount (or dots when hidden) in a white pill */}
         <g className="money-jar__label">

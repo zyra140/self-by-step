@@ -80,4 +80,4 @@
 .mock-rate__bar { flex-basis: 100%; }
 
 /* Money box gallery (step 10b) */
-.design__jars { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.design__jars { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-bottom: var(--space-5); }

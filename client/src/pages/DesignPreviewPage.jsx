@@ -427,13 +427,17 @@ export default function DesignPreviewPage() {
         </figure>
       </section>
 
-      {/* step 10b: every money box skin at its 3rd stage, plus the hidden (frosted) state */}
+      {/* step 10b: every money box skin at every stage (a row per skin), plus the hidden (frosted) state */}
       <section className="design__section">
         <h2 className="design__heading">6. Skarbonki (poziomy)</h2>
+        {JAR_SKINS.map((skin) => (
+          <div key={skin.id} className="design__jars">
+            {skin.thresholds.map((threshold) => (
+              <MoneyJar key={threshold} amount={threshold} visible />
+            ))}
+          </div>
+        ))}
         <div className="design__jars">
-          {JAR_SKINS.map((skin) => (
-            <MoneyJar key={skin.id} amount={skin.thresholds[2]} visible />
-          ))}
           <MoneyJar amount={140} visible={false} />
         </div>
       </section>

@@ -607,6 +607,15 @@ a:hover { text-decoration: underline; }
 .money-jar__shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.8; }
 .money-jar__slot { fill: #3a434c; }
 .money-jar__pile { transition: transform 0.6s ease-out; }
+.money-jar__box { transition: transform 0.6s ease-out; }
+/* last stage of a box: twinkling sparkles */
+.money-jar__sparkles path { fill: var(--color-coin); animation: jar-twinkle 1.8s ease-in-out infinite; }
+.money-jar__sparkles path:nth-child(2) { animation-delay: 0.6s; }
+.money-jar__sparkles path:nth-child(3) { animation-delay: 1.2s; }
+@keyframes jar-twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
 .money-jar__coins { fill: var(--color-coin); }
 .money-jar__coin { fill: var(--color-coin); stroke: var(--color-coin-dark); stroke-width: 1.5; }
 .money-jar__coin-inner { fill: none; stroke: var(--color-coin-dark); stroke-width: 1.2; opacity: 0.45; }
@@ -628,7 +637,8 @@ a:hover { text-decoration: underline; }
   to { transform: translateY(90px); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .money-jar__pile { transition: none; }
+  .money-jar__pile, .money-jar__box { transition: none; }
+  .money-jar__sparkles path { animation: none; }
   .money-jar__drop { animation: none; opacity: 0; }
   .money-jar__art--celebrate { animation: none; }
 }
