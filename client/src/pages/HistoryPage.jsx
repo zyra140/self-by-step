@@ -220,7 +220,8 @@ export default function HistoryPage() {
                   habits={data.habits}
                   date={data.date}
                   editable={data.editable}
-                  showLogStatus
+                  // "Nieudany" only for days that are over: today can still become a success.
+                  showLogStatus={data.date < today}
                   onChange={() => Promise.all([loadDay(), loadCalendar(), loadYear()])}
                 />
               )}
