@@ -73,6 +73,14 @@ h1, h2, h3, p { margin: 0; }
 a { color: var(--color-primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+/* Habit names are typed by the user and can be one very long word (e.g. a pasted link):
+   such a word wraps instead of widening the page or being cut off. */
+.habit-tile__name,
+.list-row__label,
+.chart__title,
+.stat__note,
+.segmented__option span,
+.jar__list li { overflow-wrap: anywhere; }
 
 /* ===== 3. App layout and navigation ===== */
 .layout__content {
@@ -719,6 +727,8 @@ a:hover { text-decoration: underline; }
 
 /* Statistics: one habit row = name + percent, then a full-width bar and a meta line */
 .stats-row { flex-wrap: wrap; }
+/* the name takes the free space, so the percentage stays on the right even next to a long name */
+.stats-row .list-row__label { flex: 1; min-width: 0; }
 .stats-row__bar { flex-basis: 100%; }
 .stats-row__meta { flex-basis: 100%; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .stats-archived > summary { cursor: pointer; }
