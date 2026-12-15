@@ -115,6 +115,42 @@ a:hover { text-decoration: underline; }
 .layout__content > * { max-width: var(--content-width); margin-inline: auto; }
 .layout__content > .page--wide { max-width: none; }
 
+/* "Cofnij" bar after a log change (UndoToast.jsx): dark, above the tab bar on phones,
+   at the bottom of the screen on wider ones (no tab bar there). */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-3));
+  z-index: 20;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-4));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  color: #fff;
+  background: var(--color-text);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+  font-size: var(--font-size-sm);
+}
+.toast__text { min-width: 0; overflow-wrap: anywhere; }
+.toast__action {
+  flex-shrink: 0;
+  min-height: 44px; /* touch target */
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 600;
+  color: #8fe0a3; /* light green, 10:1 contrast on the dark background */
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.toast__action:hover { background: rgba(255, 255, 255, 0.12); }
+.toast__action:focus-visible { outline-color: #8fe0a3; }
+
 /* Mobile: tab bar fixed at the bottom of the screen */
 .tabbar {
   position: fixed;
@@ -149,6 +185,7 @@ a:hover { text-decoration: underline; }
 
 @media (min-width: 768px) {
   .tabbar { display: none; }
+  .toast { bottom: var(--space-5); }
   .topbar {
     position: sticky;
     top: 0;

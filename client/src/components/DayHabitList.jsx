@@ -1,7 +1,21 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { apiFetch } from '../api/client.js'
-import { dayState } from '../utils/habits.js'
+import { dayState, formatNumber } from '../utils/habits.js'
 import HabitTile from './HabitTile.jsx'
+import UndoToast from './UndoToast.jsx'
+
+// Words for the "Cofnij" bar after a status change, e.g. "Siłownia: wykonane".
+const STATUS_TEXTS = { done: 'wykonane', missed: 'niewykonane', skipped: 'pominięte' }
+
+// The request that brings back a habit's previous log (the "Cofnij" button). It uses the same
+// API as a normal change, so undo is no special case for the server: no log -> delete,
+// skipped -> skip again, numeric habit -> the old value, yes/no habit -> done or not done.
+function restoreLog(habit, path, log) {
+  if (!log) return apiFetch(path, { method: 'DELETE' })
+  if (log.skipped) return apiFetch(path, { method: 'PUT', body: { status: 'skipped' } })
+  if (habit.targetValue != null) return apiFetch(path, { method: 'PUT', body: { value: log.value } })
+  return apiFetch(path, { method: 'PUT', body: { status: log.completed ? 'done' : 'missed' } })
+}
 
 // Small form under a numeric habit: enter the day's value, save it or clear it.
 function ValueEditor({ habit, isBusy, onSave, onClear }) {
@@ -108,15 +122,27 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
   // The habit with something open under it: { id, panel: 'value' | 'options' }, or null.
   // 'value' = the form for entering a numeric value, 'options' = "not done / skip" (the "⋯" button).
   const [expanded, setExpanded] = useState(null)
+  // The last change that can still be undone: { key, text, habit, path, previousLog }, or null.
+  // Only the last change can be undone; the next one replaces it.
+  const [undo, setUndo] = useState(null)
+  // useCallback keeps the same function between renders, so the bar's timer is not restarted.
+  const closeUndo = useCallback(() => setUndo(null), [])
+
+  const logPath = (habit) => `/habits/${habit.id}/logs/${date}`
 
   // Sends a change to the server and reloads the data, so streaks and progress update at once.
-  async function saveChange(habit, request) {
+  // undoText: the text of the "Cofnij" bar shown after the change (null = no bar, used by undo itself).
+  // habit.log is the log from before the change, so it is what "Cofnij" brings back.
+  async function saveChange(habit, request, undoText = null) {
     setError('')
     setBusyId(habit.id)
     try {
       await request()
       await onChange()
       setExpanded(null)
+      if (undoText) {
+        setUndo({ key: Date.now(), text: undoText, habit, path: logPath(habit), previousLog: habit.log })
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -124,7 +150,23 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
     }
   }
 
-  const logPath = (habit) => `/habits/${habit.id}/logs/${date}`
+  // The three kinds of change, each with its "Cofnij" text.
+  const setStatus = (habit, status) =>
+    saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status } }), `${habit.name}: ${STATUS_TEXTS[status]}`)
+  const setValue = (habit, value) =>
+    saveChange(
+      habit,
+      () => apiFetch(logPath(habit), { method: 'PUT', body: { value } }),
+      `${habit.name}: zapisano ${formatNumber(value)} ${habit.unit}`,
+    )
+  const clearLog = (habit) =>
+    saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }), `${habit.name}: wyczyszczono`)
+
+  function handleUndo() {
+    const { habit, path, previousLog } = undo
+    setUndo(null)
+    saveChange(habit, () => restoreLog(habit, path, previousLog))
+  }
 
   const isOpen = (habit, panel) => expanded?.id === habit.id && expanded.panel === panel
   const togglePanel = (habit, panel) => setExpanded(isOpen(habit, panel) ? null : { id: habit.id, panel })
@@ -138,8 +180,8 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
     }
     // Yes/no habit: every tap moves to the next state (see nextStatus above).
     const status = nextStatus(habit)
-    if (status) saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status } }))
-    else saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))
+    if (status) setStatus(habit, status)
+    else clearLog(habit)
   }
 
   // The "⋯" button: yes/no habits can be "not done", weekly habits can be skipped.
@@ -164,22 +206,26 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
                 <LogOptions
                   habit={habit}
                   isBusy={busyId === habit.id}
-                  onStatus={(status) => saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { status } }))}
-                  onClear={() => saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))}
+                  onStatus={(status) => setStatus(habit, status)}
+                  onClear={() => clearLog(habit)}
                 />
               )}
               {editable && isOpen(habit, 'value') && (
                 <ValueEditor
                   habit={habit}
                   isBusy={busyId === habit.id}
-                  onSave={(value) => saveChange(habit, () => apiFetch(logPath(habit), { method: 'PUT', body: { value } }))}
-                  onClear={() => saveChange(habit, () => apiFetch(logPath(habit), { method: 'DELETE' }))}
+                  onSave={(value) => setValue(habit, value)}
+                  onClear={() => clearLog(habit)}
                 />
               )}
             </HabitTile>
           </li>
         ))}
       </ul>
+      {/* The live region is always on the page, so screen readers read each new message in it. */}
+      <div className="toast-region" role="status">
+        {undo && <UndoToast key={undo.key} text={undo.text} onUndo={handleUndo} onClose={closeUndo} />}
+      </div>
     </>
   )
 }
