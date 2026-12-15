@@ -4,6 +4,7 @@ import { apiFetch } from '../api/client.js'
 import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
+import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import { localDateString } from '../utils/dates.js'
@@ -37,6 +38,7 @@ export default function HabitDetailsPage() {
   const [today] = useState(localDateString)
   const [data, setData] = useState(null) // null = loading
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // "Spróbuj ponownie" (LoadError) increases it, which loads again
 
   useEffect(() => {
     let ignore = false
@@ -50,7 +52,7 @@ export default function HabitDetailsPage() {
     return () => {
       ignore = true // a late answer for a previous habit must not overwrite this one
     }
-  }, [id, today])
+  }, [id, today, attempt])
 
   const backLink = (
     <Link to="/habits" className="back-link">
@@ -63,7 +65,13 @@ export default function HabitDetailsPage() {
     return (
       <section>
         <PageHeader title="Nawyk" subtitle={backLink} />
-        <p className="form__error" role="alert">{error}</p>
+        <LoadError
+          message={error}
+          onRetry={() => {
+            setError('')
+            setAttempt((count) => count + 1)
+          }}
+        />
       </section>
     )
   }

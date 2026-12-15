@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import { FirstHabitState } from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
+import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { habitColorClass } from '../utils/habitLooks.js'
 import { frequencyLabel, targetLabel } from '../utils/habits.js'
@@ -34,11 +35,22 @@ export default function HabitsPage() {
   const [habits, setHabits] = useState(null) // null = still loading
   const [error, setError] = useState('')
 
+  // Loads the list; on failure LoadError shows the message and calls this again on "Spróbuj ponownie".
+  const load = useCallback(
+    () =>
+      apiFetch('/habits').then(
+        (data) => {
+          setHabits(data.habits)
+          setError('')
+        },
+        (err) => setError(err.message),
+      ),
+    [],
+  )
+
   useEffect(() => {
-    apiFetch('/habits')
-      .then((data) => setHabits(data.habits))
-      .catch((err) => setError(err.message))
-  }, [])
+    load()
+  }, [load])
 
   const header = (
     <PageHeader
@@ -55,7 +67,7 @@ export default function HabitsPage() {
     return (
       <section>
         {header}
-        <p className="form__error" role="alert">{error}</p>
+        <LoadError message={error} onRetry={load} />
       </section>
     )
   }

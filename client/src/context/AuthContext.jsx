@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { TOKEN_KEY, apiFetch } from '../api/client.js'
 
 const AuthContext = createContext(null)
@@ -7,17 +7,37 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   // True while we check a saved token, so protected pages do not redirect too early.
   const [isLoading, setIsLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)))
+  // The message when the session could not be checked because the server did not answer
+  // (no internet, server off); ProtectedRoute then shows it with a retry button.
+  const [sessionError, setSessionError] = useState('')
 
   // Restore the session after a page refresh: the token survives in localStorage,
-  // so ask the server who it belongs to.
-  useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) return
+  // so ask the server who it belongs to. Only a 4xx answer (e.g. 401 = expired or invalid token,
+  // 404 = deleted account) logs the user out; without a connection the token is kept,
+  // so a moment without internet does not log anyone out.
+  // While a retry runs, the old message stays on screen (its button shows "Łączenie…").
+  const restoreSession = useCallback(
+    () =>
+      apiFetch('/auth/me')
+        .then((data) => {
+          setUser(data.user)
+          setSessionError('')
+        })
+        .catch((err) => {
+          if (err.status >= 400 && err.status < 500) {
+            localStorage.removeItem(TOKEN_KEY)
+            setSessionError('')
+          } else {
+            setSessionError(err.message)
+          }
+        })
+        .finally(() => setIsLoading(false)),
+    [],
+  )
 
-    apiFetch('/auth/me')
-      .then((data) => setUser(data.user))
-      .catch(() => localStorage.removeItem(TOKEN_KEY)) // expired or invalid token
-      .finally(() => setIsLoading(false))
-  }, [])
+  useEffect(() => {
+    if (localStorage.getItem(TOKEN_KEY)) restoreSession()
+  }, [restoreSession])
 
   async function login(email, password) {
     const data = await apiFetch('/auth/login', { method: 'POST', body: { email, password } })
@@ -55,7 +75,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateName, updateJarHidden, deleteAccount }}>
+    <AuthContext.Provider value={{ user, isLoading, sessionError, restoreSession, login, register, logout, updateName, updateJarHidden, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   )

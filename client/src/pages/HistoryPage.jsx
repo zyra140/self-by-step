@@ -5,6 +5,7 @@ import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
 import CalendarGrid, { DayMarker } from '../components/CalendarGrid.jsx'
 import DayHabitList from '../components/DayHabitList.jsx'
 import Icon from '../components/Icon.jsx'
+import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { STATUS_LABELS, addMonths, calendarDates, heatmapStart, monthStart } from '../utils/calendar.js'
 import { addDays, formatDate, isValidDate, localDateString, weekStart } from '../utils/dates.js'
@@ -76,6 +77,13 @@ export default function HistoryPage() {
   useEffect(() => {
     loadYear().catch((err) => setLoadError(err.message))
   }, [loadYear])
+
+  // "Spróbuj ponownie" (LoadError): loads the day, the calendar and the tracker again.
+  const retry = () =>
+    Promise.all([loadDay(), loadCalendar(), loadYear()]).then(
+      () => setLoadError(''),
+      (err) => setLoadError(err.message),
+    )
 
   // replace: true - changing the day or the view does not add entries to the browser's "back" history.
   const show = (newDate, newView = view) => {
@@ -204,7 +212,7 @@ export default function HistoryPage() {
         </div>
 
         <div className="history__main">
-          {loadError && <p className="form__error section" role="alert">{loadError}</p>}
+          {loadError && <LoadError message={loadError} onRetry={retry} />}
 
           {data && (
             <div className="section">
@@ -236,10 +244,13 @@ export default function HistoryPage() {
 
       {/* At the very bottom, across the whole width, outside the two columns (on wide screens the sticky
           calendar column would otherwise slide over it) */}
-      <div className="card section history__heatmap">
-        <h2 className="heatmap__title">Aktywność w ostatnim roku</h2>
-        <ActivityHeatmap days={yearDays} selected={date} onSelect={(newDate) => show(newDate)} />
-      </div>
+      {/* hidden until the data arrives (e.g. without a connection there would be an empty card) */}
+      {yearDays.length > 0 && (
+        <div className="card section history__heatmap">
+          <h2 className="heatmap__title">Aktywność w ostatnim roku</h2>
+          <ActivityHeatmap days={yearDays} selected={date} onSelect={(newDate) => show(newDate)} />
+        </div>
+      )}
     </section>
   )
 }

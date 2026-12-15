@@ -827,6 +827,21 @@ a:hover { text-decoration: underline; }
 .empty-state__title { font-size: var(--font-size-lg); font-weight: 700; }
 .empty-state__text { max-width: 22rem; color: var(--color-text-secondary); }
 .empty-state .button { margin-top: var(--space-3); }
+/* LoadError.jsx: the data of a page could not be loaded (e.g. no connection), with a retry button */
+.load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 28rem;
+  margin: 0 auto var(--space-5);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+.load-error svg { color: var(--color-text-secondary); }
+.load-error__title { font-size: var(--font-size-lg); font-weight: 700; }
+.load-error__text { color: var(--color-text-secondary); }
+.load-error .button { margin-top: var(--space-2); }
 
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(12px); }

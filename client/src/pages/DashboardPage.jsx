@@ -6,6 +6,7 @@ import DayHabitList from '../components/DayHabitList.jsx'
 import { FirstHabitState } from '../components/EmptyState.jsx'
 import Icon from '../components/Icon.jsx'
 import JarCard from '../components/JarCard.jsx'
+import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import ProgressCard from '../components/ProgressCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -23,9 +24,15 @@ export default function DashboardPage() {
   // so the effect below runs once, when the page opens.
   const loadHabits = useCallback(() => apiFetch(`/habits/today?date=${today}`).then(setData), [today])
 
+  // Loads the page data; on failure the page shows LoadError, whose button calls this again.
+  const loadPage = useCallback(
+    () => loadHabits().then(() => setLoadError(''), (err) => setLoadError(err.message)),
+    [loadHabits],
+  )
+
   useEffect(() => {
-    loadHabits().catch((err) => setLoadError(err.message))
-  }, [loadHabits])
+    loadPage()
+  }, [loadPage])
 
   const header = (
     <PageHeader
@@ -46,7 +53,7 @@ export default function DashboardPage() {
     return (
       <section className="page--wide">
         {header}
-        <p className="form__error" role="alert">{loadError}</p>
+        <LoadError message={loadError} onRetry={loadPage} />
       </section>
     )
   }

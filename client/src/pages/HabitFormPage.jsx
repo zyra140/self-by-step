@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { HABIT_COLORS, HABIT_ICONS } from '../utils/habitLooks.js'
 import { HABIT_TEMPLATES } from '../utils/habitTemplates.js'
@@ -72,6 +73,7 @@ export default function HabitFormPage() {
   const [isLoading, setIsLoading] = useState(isEditing)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // "Spróbuj ponownie" (LoadError) increases it, which loads again
 
   // In edit mode, load the habit once and fill the form with its values.
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function HabitFormPage() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setIsLoading(false))
-  }, [id, isEditing])
+  }, [id, isEditing, attempt])
 
   // Updates one field of the form, e.g. updateField('name', 'Woda').
   function updateField(field, value) {
@@ -147,7 +149,14 @@ export default function HabitFormPage() {
     return (
       <section>
         <PageHeader title={title} />
-        <p className="form__error" role="alert">{error}</p>
+        <LoadError
+          message={error}
+          onRetry={() => {
+            setError('')
+            setIsLoading(true)
+            setAttempt((count) => count + 1)
+          }}
+        />
       </section>
     )
   }

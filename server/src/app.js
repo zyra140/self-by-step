@@ -27,7 +27,7 @@ app.use('/api/jar', jarRoutes)
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err)
-  res.status(500).json({ error: 'Internal server error' })
+  res.status(500).json({ error: 'Błąd serwera' })
 })
 
 export default app

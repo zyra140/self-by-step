@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
+import LoadError from '../components/LoadError.jsx'
 import SuccessChart from '../components/charts/SuccessChart.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import WeekdayChart from '../components/charts/WeekdayChart.jsx'
@@ -64,6 +65,7 @@ export default function StatsPage() {
   const [data, setData] = useState(null) // the API response for `period`; null = loading
   const [loadError, setLoadError] = useState('')
   const [chartHabitId, setChartHabitId] = useState(null) // numeric habit picked for the value chart
+  const [attempt, setAttempt] = useState(0) // "Spróbuj ponownie" (LoadError) increases it, which loads again
 
   // Reloads the statistics every time the period changes. Until the new data arrives,
   // the previous period stays on screen (no flicker). `ignore` drops a late answer:
@@ -72,7 +74,9 @@ export default function StatsPage() {
     let ignore = false
     apiFetch(`/habits/stats?date=${today}&days=${period}`)
       .then((result) => {
-        if (!ignore) setData(result)
+        if (ignore) return
+        setData(result)
+        setLoadError('')
       })
       .catch((err) => {
         if (!ignore) setLoadError(err.message)
@@ -80,7 +84,7 @@ export default function StatsPage() {
     return () => {
       ignore = true // cleanup: runs before the next request starts
     }
-  }, [today, period])
+  }, [today, period, attempt])
 
   const header = <PageHeader title="Statystyki" />
 
@@ -88,7 +92,13 @@ export default function StatsPage() {
     return (
       <section className="page--wide">
         {header}
-        <p className="form__error" role="alert">{loadError}</p>
+        <LoadError
+          message={loadError}
+          onRetry={() => {
+            setLoadError('')
+            setAttempt((count) => count + 1)
+          }}
+        />
       </section>
     )
   }
