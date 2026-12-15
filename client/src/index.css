@@ -200,6 +200,9 @@ a:hover { text-decoration: underline; }
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
+/* "< Twoje nawyki" above the title of the habit details page */
+.back-link { display: inline-flex; align-items: center; gap: 2px; text-transform: none; letter-spacing: normal; color: var(--color-primary); text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
 .page-header__title {
   font-size: var(--font-size-xl);
   font-weight: 700;
@@ -1073,6 +1076,14 @@ a:hover { text-decoration: underline; }
 .heatmap__legend .heatmap__square { width: 11px; cursor: default; }
 .heatmap__legend .heatmap__square:first-child { margin-left: var(--space-1); }
 .heatmap__legend .heatmap__square:last-of-type { margin-right: var(--space-1); }
+/* The tracker of one habit (habit details page): the habit's color, or the app's green without one.
+   Successful days dark, skipped days (weekly habits) light, the rest gray. */
+.heatmap--habit { --heatmap-strong: var(--color-primary); --heatmap-light: #c2e6cb; }
+.heatmap--habit .heatmap__square--4 { background: var(--heatmap-strong); }
+.heatmap__square--skipped { background: var(--heatmap-light); }
+.heatmap__legend--habit { flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.heatmap__key { display: inline-flex; align-items: center; gap: var(--space-1); }
+.heatmap__legend--habit .heatmap__key .heatmap__square { margin: 0; }
 .history-note {
   display: flex;
   align-items: center;

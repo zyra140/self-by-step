@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { HEATMAP_WEEKS, activityLevel } from '../utils/calendar.js'
+import { HABIT_DAY_LABELS, HEATMAP_WEEKS, activityLevel, habitDayState } from '../utils/calendar.js'
 import { addDays, formatDate } from '../utils/dates.js'
 
 const LEVELS = [0, 1, 2, 3, 4]
@@ -7,9 +7,13 @@ const LEVELS = [0, 1, 2, 3, 4]
 // The empty ones still take their cell, so the column covers the squares scrolling under it.
 const WEEKDAY_LABELS = ['pn', '', 'śr', '', 'pt', '', '']
 
-// e.g. "czwartek, 10 grudnia 2026: 4 z 6 nawyków udanych"
-function squareTitle(day) {
+// One habit (habit details page): CSS class of a day state; gray for missed and empty days.
+const HABIT_LEVELS = { done: 4, skipped: 'skipped', missed: 0, empty: 0 }
+
+// e.g. "czwartek, 10 grudnia 2026: 4 z 6 nawyków udanych", for one habit "...: udany"
+function squareTitle(day, habit) {
   const date = formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  if (habit) return `${date}: ${HABIT_DAY_LABELS[habitDayState(day)]}`
   return `${date}: ${day.successful} z ${day.active} nawyków udanych`
 }
 
@@ -20,8 +24,11 @@ function squareTitle(day) {
 // The squares are not reachable with Tab (370 stops would be too many); keyboard users
 // switch days with the calendar above.
 //   days     - summaries from GET /api/habits/calendar, from heatmapStart(today) to today (utils/calendar.js)
-//   selected - the selected date; onSelect(date) - a square was clicked
-export default function ActivityHeatmap({ days, selected, onSelect }) {
+//   selected - the selected date; onSelect(date) - a square was clicked (optional: without it
+//              the squares cannot be clicked)
+//   habit    - optional: the tracker of this one habit (habit details page) in the habit's color:
+//              successful days dark, skipped days light, the rest gray (habitDayState() in utils/calendar.js)
+export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
   const scrollRef = useRef(null)
   const hasDays = days.length > 0
 
@@ -45,12 +52,19 @@ export default function ActivityHeatmap({ days, selected, onSelect }) {
   // The first label is dropped when the next one comes right after it (they would overlap).
   if (monthLabels.length > 1 && monthLabels[1].week - monthLabels[0].week < 3) monthLabels.shift()
 
+  // The square color of one day: 0-4 / 'skipped', or null = only an outline (no habit yet).
+  const levelOf = (day) => (habit ? HABIT_LEVELS[habitDayState(day)] ?? null : activityLevel(day))
+  // The habit's color for the squares (CSS variables used by .heatmap--habit in index.css).
+  const habitStyle = habit?.color
+    ? { '--heatmap-strong': `var(--habit-${habit.color}-strong)`, '--heatmap-light': `var(--habit-${habit.color})` }
+    : undefined
+
   return (
-    <div className="heatmap">
+    <div className={habit ? 'heatmap heatmap--habit' : 'heatmap'} style={habitStyle}>
       <div className="heatmap__scroll" ref={scrollRef}>
         {/* One grid: column 1 = weekday names, columns 2-54 = weeks; row 1 = month names, rows 2-8 = Mon-Sun.
             The columns share the width of the card, so on a wide screen the whole year is visible. */}
-        <div className="heatmap__grid" role="group" aria-label="Aktywność w ostatnim roku">
+        <div className="heatmap__grid" role="group" aria-label={habit ? `${habit.name}: ostatni rok` : 'Aktywność w ostatnim roku'}>
           {WEEKDAY_LABELS.map((label, index) => (
             <span key={index} className="heatmap__weekday" style={{ gridRow: index + 2 }} aria-hidden="true">
               {label}
@@ -62,7 +76,7 @@ export default function ActivityHeatmap({ days, selected, onSelect }) {
             </span>
           ))}
           {days.map((day, index) => {
-            const level = activityLevel(day)
+            const level = levelOf(day)
             const classes = ['heatmap__square', `heatmap__square--${level ?? 'none'}`]
             if (day.date === selected) classes.push('heatmap__square--selected')
             return (
@@ -72,23 +86,40 @@ export default function ActivityHeatmap({ days, selected, onSelect }) {
                 className={classes.join(' ')}
                 style={{ gridColumn: Math.floor(index / 7) + 2, gridRow: (index % 7) + 2 }}
                 onClick={() => onSelect(day.date)}
-                disabled={level === null}
+                disabled={level === null || !onSelect}
                 tabIndex={-1}
-                title={level === null ? undefined : squareTitle(day)}
-                aria-label={level === null ? undefined : squareTitle(day)}
+                title={level === null ? undefined : squareTitle(day, habit)}
+                aria-label={level === null ? undefined : squareTitle(day, habit)}
               />
             )
           })}
         </div>
       </div>
 
-      <div className="heatmap__legend" aria-hidden="true">
-        mniej
-        {LEVELS.map((level) => (
-          <span key={level} className={`heatmap__square heatmap__square--${level}`} />
-        ))}
-        więcej
-      </div>
+      {habit ? (
+        // Skipped days exist only for weekly habits, so daily ones do not explain them.
+        <div className="heatmap__legend heatmap__legend--habit" aria-hidden="true">
+          <span className="heatmap__key">
+            <span className="heatmap__square heatmap__square--0" /> nieudany lub brak wpisu
+          </span>
+          {habit.daysPerWeek < 7 && (
+            <span className="heatmap__key">
+              <span className="heatmap__square heatmap__square--skipped" /> pominięty
+            </span>
+          )}
+          <span className="heatmap__key">
+            <span className="heatmap__square heatmap__square--4" /> udany
+          </span>
+        </div>
+      ) : (
+        <div className="heatmap__legend" aria-hidden="true">
+          mniej
+          {LEVELS.map((level) => (
+            <span key={level} className={`heatmap__square heatmap__square--${level}`} />
+          ))}
+          więcej
+        </div>
+      )}
     </div>
   )
 }

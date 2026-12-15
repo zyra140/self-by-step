@@ -8,11 +8,11 @@ import PageHeader from '../components/PageHeader.jsx'
 import { habitColorClass } from '../utils/habitLooks.js'
 import { frequencyLabel, targetLabel } from '../utils/habits.js'
 
-// One habit as a link to its edit form: name, kind, frequency and target.
+// One habit as a link to its details page (/habits/:id): name, kind, frequency and target.
 function HabitRow({ habit }) {
   return (
     <li>
-      <Link to={`/habits/${habit.id}/edit`} className={`list-row list-row--link${habitColorClass(habit)}`}>
+      <Link to={`/habits/${habit.id}`} className={`list-row list-row--link${habitColorClass(habit)}`}>
         <span className="habit-tile__body">
           <span className="habit-tile__name">
             <HabitBadge habit={habit} />

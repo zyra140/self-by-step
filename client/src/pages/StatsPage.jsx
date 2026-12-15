@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
@@ -24,7 +25,8 @@ function averageLabel(habit) {
   return `Średnio ${formatNumber(habit.average.value)} ${habit.unit} (${target})`
 }
 
-// One row of the habit list: name, completion rate with a bar, streaks and average.
+// One row of the habit list: name, completion rate with a bar, streaks and average;
+// a link to the habit details page.
 function HabitStatsRow({ habit }) {
   const { percent } = habit.rate
   const streaks = [
@@ -34,20 +36,23 @@ function HabitStatsRow({ habit }) {
   const average = averageLabel(habit)
 
   return (
-    <li className="list-row stats-row">
-      <span className="list-row__label">
-        <HabitBadge habit={habit} />
-        {habit.name}
-      </span>
-      <span className="list-row__value">{percent === null ? '–' : `${percent}%`}</span>
-      <span className="progress stats-row__bar">
-        <span className="progress__bar" style={{ width: `${percent ?? 0}%` }} />
-      </span>
-      <span className="stats-row__meta">
-        {streaks.filter(Boolean).join(' · ')}
-        {average && <br />}
-        {average}
-      </span>
+    <li>
+      {/* the whole row opens the habit details page */}
+      <Link to={`/habits/${habit.id}`} className="list-row list-row--link stats-row">
+        <span className="list-row__label">
+          <HabitBadge habit={habit} />
+          {habit.name}
+        </span>
+        <span className="list-row__value">{percent === null ? '–' : `${percent}%`}</span>
+        <span className="progress stats-row__bar">
+          <span className="progress__bar" style={{ width: `${percent ?? 0}%` }} />
+        </span>
+        <span className="stats-row__meta">
+          {streaks.filter(Boolean).join(' · ')}
+          {average && <br />}
+          {average}
+        </span>
+      </Link>
     </li>
   )
 }

@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { apiFetch } from '../api/client.js'
+import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
+import HabitBadge from '../components/HabitBadge.jsx'
+import Icon from '../components/Icon.jsx'
+import PageHeader from '../components/PageHeader.jsx'
+import ValueChart from '../components/charts/ValueChart.jsx'
+import { localDateString } from '../utils/dates.js'
+import { formatNumber, frequencyLabel, streakUnitLabel, targetLabel } from '../utils/habits.js'
+
+// One stat tile: a label, a big value with a unit and an optional note below.
+function StatTile({ label, value, unit, note }) {
+  return (
+    <div className="card stat">
+      <span className="stat__label">{label}</span>
+      <span className="stat__value">
+        {value ?? '–'}
+        {value != null && unit && <span className="stat__unit"> {unit}</span>}
+      </span>
+      {note && <span className="stat__note">{note}</span>}
+    </div>
+  )
+}
+
+// "88%", or "–" when no day counts yet.
+function percentText(rate) {
+  return rate.percent === null ? '–' : `${rate.percent}%`
+}
+
+// Habit details (/habits/:id): streaks, completion rate, average, the habit's own activity tracker
+// and its value chart. Opened from the habit list and from the Statistics screen.
+// All numbers come from GET /api/habits/:id/details (the same rules as the Statistics screen).
+export default function HabitDetailsPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [today] = useState(localDateString)
+  const [data, setData] = useState(null) // null = loading
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+    apiFetch(`/habits/${id}/details?date=${today}`)
+      .then((result) => {
+        if (!ignore) setData(result)
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message)
+      })
+    return () => {
+      ignore = true // a late answer for a previous habit must not overwrite this one
+    }
+  }, [id, today])
+
+  const backLink = (
+    <Link to="/habits" className="back-link">
+      <Icon name="chevronLeft" size={16} />
+      Twoje nawyki
+    </Link>
+  )
+
+  if (error) {
+    return (
+      <section>
+        <PageHeader title="Nawyk" subtitle={backLink} />
+        <p className="form__error" role="alert">{error}</p>
+      </section>
+    )
+  }
+  if (!data) return <PageHeader title="Nawyk" subtitle={backLink} />
+
+  const { habit, currentStreak, longestStreak, rate, average } = data
+  // "Unikaj · 4 razy w tygodniu · Limit: 2 kawy · Kara: 5 zł"
+  const rules = [
+    habit.kind === 'avoid' && 'Unikaj',
+    frequencyLabel(habit.daysPerWeek),
+    targetLabel(habit),
+    habit.penaltyAmount && `Kara: ${habit.penaltyAmount} zł`,
+  ].filter(Boolean)
+  const hasValues = data.values?.some((point) => point.value !== null)
+
+  return (
+    <section className="page--wide">
+      <PageHeader
+        subtitle={backLink}
+        title={
+          <>
+            <HabitBadge habit={habit} />
+            {habit.name}
+          </>
+        }
+        note={(habit.archived ? ['Zarchiwizowany', ...rules] : rules).join(' · ')}
+        action={
+          <Link to={`/habits/${habit.id}/edit`} className="button button--icon" aria-label="Edytuj nawyk">
+            <Icon name="pencil" />
+          </Link>
+        }
+      />
+
+      <div className="stat-grid section">
+        {currentStreak && (
+          <StatTile label="Obecna seria" value={currentStreak.count} unit={streakUnitLabel(currentStreak)} />
+        )}
+        <StatTile label="Rekord" value={longestStreak.count} unit={streakUnitLabel(longestStreak)} />
+        <StatTile
+          label="Skuteczność (30 dni)"
+          value={percentText(rate.month)}
+          note={`Od początku: ${percentText(rate.all)}`}
+        />
+        {average && (
+          <StatTile
+            label="Średnio (30 dni)"
+            value={average.month.value === null ? null : formatNumber(average.month.value)}
+            unit={habit.unit}
+            note={
+              average.all.value === null ? null : `Od początku: ${formatNumber(average.all.value)} ${habit.unit}`
+            }
+          />
+        )}
+      </div>
+
+      {data.days.length > 0 && (
+        <div className="card section">
+          <h2 className="heatmap__title">Ostatni rok</h2>
+          {/* A square opens that day in History (only active habits are shown there). */}
+          <ActivityHeatmap
+            days={data.days}
+            habit={habit}
+            onSelect={habit.archived ? undefined : (date) => navigate(`/history?date=${date}`)}
+          />
+        </div>
+      )}
+
+      {hasValues && (
+        <div className="section">
+          <ValueChart habit={habit} points={data.values} unit="day" />
+        </div>
+      )}
+    </section>
+  )
+}

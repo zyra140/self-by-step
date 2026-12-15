@@ -412,6 +412,51 @@ router.get('/history', async (req, res) => {
   res.json({ date, today, editable: isInEditWindow(date, today), habits: dayHabits })
 })
 
+// How many weeks the activity tracker of one habit covers (the same as the History tracker).
+const HEATMAP_WEEKS = 53
+
+// GET /api/habits/:id/details?date=YYYY-MM-DD - the habit details page (/habits/:id).
+// Everything is calculated by the same functions as on the other screens (no new rules):
+//   currentStreak / longestStreak - streaks (currentStreak is null for an archived habit)
+//   rate    - completion rate of the last 30 days (`month`) and of the whole history (`all`)
+//   average - the same two periods for numeric habits (null for yes/no habits)
+//   days    - calendarDays() of this one habit for its activity tracker (the last 53 weeks)
+//   values  - valueSeries() of the last 30 days for numeric habits (null for yes/no habits)
+// For an archived habit every period ends on the archive day (lastStatsDay), like in the statistics.
+router.get('/:id/details', async (req, res) => {
+  const id = parseId(req.params.id)
+  if (!id) return res.status(404).json(NOT_FOUND)
+  const today = parseDate(req.query.date)
+  if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
+
+  const habit = await findHabit(id, req)
+  if (!habit) return res.status(404).json(NOT_FOUND)
+  const logsResult = await pool.query(
+    `SELECT log_date::text AS log_date, completed, value, skipped
+     FROM habit_logs WHERE habit_id = $1 AND log_date <= $2`,
+    [id, today],
+  )
+  const logs = logsResult.rows.map(toLog)
+
+  const end = lastStatsDay(habit, logs, today)
+  const monthFrom = addDays(end, -29)
+  const withLogs = { ...habit, logs }
+
+  res.json({
+    habit,
+    today,
+    currentStreak: habit.archived ? null : currentStreak(habit, logs, today),
+    longestStreak: longestStreak(habit, logs, end),
+    rate: { month: completionRate(habit, logs, monthFrom, end), all: completionRate(habit, logs, null, end) },
+    average:
+      habit.targetValue == null
+        ? null
+        : { month: averageValue(habit, logs, monthFrom, end), all: averageValue(habit, logs, null, end) },
+    days: calendarDays([withLogs], addDays(weekStart(today), -(HEATMAP_WEEKS - 1) * 7), end, today),
+    values: habit.targetValue == null ? null : valueSeries(withLogs, monthFrom, end),
+  })
+})
+
 // GET /api/habits/:id - one habit (used by the edit form).
 router.get('/:id', async (req, res) => {
   const id = parseId(req.params.id)

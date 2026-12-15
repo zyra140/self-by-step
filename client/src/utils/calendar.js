@@ -46,6 +46,23 @@ export function activityLevel(day) {
   return 3
 }
 
+// Activity tracker of ONE habit (habit details page): the API counts for a single habit are 0 or 1,
+// so a day is one of: 'done' (a success), 'skipped' (a planned rest day), 'missed' (logged, but not
+// a success), 'empty' (no log), or null (before the habit was added, or a future day).
+export function habitDayState(day) {
+  if (!day || day.active + day.skipped === 0) return null
+  if (day.skipped > 0) return 'skipped'
+  if (day.successful > 0) return 'done'
+  return day.logged > 0 ? 'missed' : 'empty'
+}
+
+export const HABIT_DAY_LABELS = {
+  done: 'udany',
+  skipped: 'pominięty',
+  missed: 'nieudany',
+  empty: 'brak wpisu',
+}
+
 // How many weeks the activity tracker shows: the current week and the 52 before it (about a year).
 export const HEATMAP_WEEKS = 53
 
