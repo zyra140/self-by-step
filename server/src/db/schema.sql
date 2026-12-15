@@ -64,6 +64,11 @@ ALTER TABLE habit_logs ADD CONSTRAINT habit_logs_skipped_not_completed CHECK (NO
 -- Penalties are calculated from the logs (lib/streaks.js penalties()); only deposits are stored.
 ALTER TABLE habits ADD COLUMN IF NOT EXISTS penalty_amount INTEGER CHECK (penalty_amount BETWEEN 1 AND 10000);
 
+-- Step 10: the look of a habit, chosen by the user (NULL = none). icon = an emoji, color = a palette key
+-- (e.g. 'blue'). Both come from fixed lists checked in routes/habits.js; they never affect streaks or stats.
+ALTER TABLE habits ADD COLUMN IF NOT EXISTS icon TEXT;
+ALTER TABLE habits ADD COLUMN IF NOT EXISTS color TEXT;
+
 -- Whether the money jar balance is hidden (blurred jar on the Today screen). An account setting, changed only
 -- on the Profile page, so it is the same on every device and cannot be revealed by an accidental tap.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS jar_hidden BOOLEAN NOT NULL DEFAULT false;

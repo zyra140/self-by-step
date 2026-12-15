@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
+import HabitBadge from '../components/HabitBadge.jsx'
 import SuccessChart from '../components/charts/SuccessChart.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import WeekdayChart from '../components/charts/WeekdayChart.jsx'
@@ -34,7 +35,10 @@ function HabitStatsRow({ habit }) {
 
   return (
     <li className="list-row stats-row">
-      <span className="list-row__label">{habit.name}</span>
+      <span className="list-row__label">
+        <HabitBadge habit={habit} />
+        {habit.name}
+      </span>
       <span className="list-row__value">{percent === null ? '–' : `${percent}%`}</span>
       <span className="progress stats-row__bar">
         <span className="progress__bar" style={{ width: `${percent ?? 0}%` }} />
@@ -183,7 +187,10 @@ export default function StatsPage() {
                             checked={habit.id === chartHabit.id}
                             onChange={() => setChartHabitId(habit.id)}
                           />
-                          <span>{habit.name}</span>
+                          <span>
+                            <HabitBadge habit={habit} />
+                            {habit.name}
+                          </span>
                         </label>
                       ))}
                     </div>

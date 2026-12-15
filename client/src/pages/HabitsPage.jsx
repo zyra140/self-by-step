@@ -2,17 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import { FirstHabitState } from '../components/EmptyState.jsx'
+import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { habitColorClass } from '../utils/habitLooks.js'
 import { frequencyLabel, targetLabel } from '../utils/habits.js'
 
 // One habit as a link to its edit form: name, kind, frequency and target.
 function HabitRow({ habit }) {
   return (
     <li>
-      <Link to={`/habits/${habit.id}/edit`} className="list-row list-row--link">
+      <Link to={`/habits/${habit.id}/edit`} className={`list-row list-row--link${habitColorClass(habit)}`}>
         <span className="habit-tile__body">
-          <span className="habit-tile__name">{habit.name}</span>
+          <span className="habit-tile__name">
+            <HabitBadge habit={habit} />
+            {habit.name}
+          </span>
           <span className="habit-tile__meta">
             {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
             <span>{[frequencyLabel(habit.daysPerWeek), targetLabel(habit)].filter(Boolean).join(' · ')}</span>

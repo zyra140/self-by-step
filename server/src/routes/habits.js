@@ -33,12 +33,21 @@ const MAX_UNIT_LENGTH = 20
 const MAX_NUMBER = 1_000_000
 // Upper bound for the money jar penalty of a habit (whole zł, step 10b).
 const MAX_PENALTY = 10_000
+// The look of a habit (optional): an emoji icon and a color from fixed lists. The same lists are in
+// client/src/utils/habitLooks.js (the form shows them); the server accepts nothing else, so the
+// database never holds a random text or a color the interface cannot show.
+const HABIT_ICONS = [
+  '💧', '😴', '🚶', '🏃', '🏋️', '🚴', '🧘', '📖', '✍️', '🎯',
+  '🍎', '🥗', '🍬', '☕', '🍺', '🚭', '📱', '💊', '🦷', '🌱',
+]
+const HABIT_COLORS = ['blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple']
 
 // The app is made for users in Poland: this time zone is used when the browser does not send its own.
 const DEFAULT_TIME_ZONE = 'Europe/Warsaw'
 
 // Columns returned to the client, the same for every query.
-const HABIT_COLUMNS = 'id, name, kind, unit, target_value, days_per_week, penalty_amount, archived, archived_at, created_at'
+const HABIT_COLUMNS =
+  'id, name, kind, unit, target_value, days_per_week, penalty_amount, icon, color, archived, archived_at, created_at'
 
 // The user's time zone, sent by the browser in the X-Time-Zone header (see client/src/api/client.js).
 // Without the header, or with an unknown zone, Polish time is used.
@@ -66,6 +75,8 @@ function toHabit(row, timeZone) {
     targetValue: row.target_value === null ? null : Number(row.target_value),
     daysPerWeek: row.days_per_week,
     penaltyAmount: row.penalty_amount,
+    icon: row.icon,
+    color: row.color,
     archived: row.archived,
     createdAt: row.created_at,
     createdDate: dateInTimeZone(timeZone, row.created_at),
@@ -87,7 +98,8 @@ function toLog(row) {
 // Returns { error } with a Polish message, or { habit } with clean values ready for SQL.
 function validateHabit(body) {
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
-  const { kind, targetValue, daysPerWeek = 7, penaltyAmount = null } = body ?? {}
+  const { kind, targetValue, daysPerWeek = 7, penaltyAmount = null, icon = null, color = null } = body ?? {}
+  const look = { icon, color }
 
   if (!name) return { error: 'Podaj nazwę nawyku' }
   if (name.length > MAX_NAME_LENGTH) return { error: `Nazwa może mieć najwyżej ${MAX_NAME_LENGTH} znaków` }
@@ -98,10 +110,12 @@ function validateHabit(body) {
   if (penaltyAmount !== null && (!Number.isInteger(penaltyAmount) || penaltyAmount < 1 || penaltyAmount > MAX_PENALTY)) {
     return { error: `Kara musi być pełną kwotą od 1 do ${MAX_PENALTY} zł` }
   }
+  if (icon !== null && !HABIT_ICONS.includes(icon)) return { error: 'Wybierz ikonę z listy' }
+  if (color !== null && !HABIT_COLORS.includes(color)) return { error: 'Wybierz kolor z listy' }
 
   // No target = a simple yes/no habit, so the unit is not needed either.
   if (targetValue === null || targetValue === undefined) {
-    return { habit: { name, kind, unit: null, targetValue: null, daysPerWeek, penaltyAmount } }
+    return { habit: { name, kind, unit: null, targetValue: null, daysPerWeek, penaltyAmount, ...look } }
   }
 
   const unit = typeof body.unit === 'string' ? body.unit.trim() : ''
@@ -111,7 +125,7 @@ function validateHabit(body) {
   if (!unit) return { error: 'Podaj jednostkę, np. ml lub h' }
   if (unit.length > MAX_UNIT_LENGTH) return { error: `Jednostka może mieć najwyżej ${MAX_UNIT_LENGTH} znaków` }
 
-  return { habit: { name, kind, unit, targetValue, daysPerWeek, penaltyAmount } }
+  return { habit: { name, kind, unit, targetValue, daysPerWeek, penaltyAmount, ...look } }
 }
 
 // The id from the URL must be a positive integer; otherwise the habit cannot exist.
@@ -409,17 +423,24 @@ router.get('/:id', async (req, res) => {
   res.json({ habit: { ...habit, hasLogs: await habitHasLogs(id) } })
 })
 
+// The INSERT shared by "create" and "replace", with its values in the same order.
+const INSERT_HABIT = `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, penalty_amount, icon, color)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  RETURNING ${HABIT_COLUMNS}`
+
+function insertValues(userId, habit) {
+  return [
+    userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, habit.penaltyAmount,
+    habit.icon, habit.color,
+  ]
+}
+
 // POST /api/habits - create a habit.
 router.post('/', async (req, res) => {
   const { error, habit } = validateHabit(req.body)
   if (error) return res.status(400).json({ error })
 
-  const result = await pool.query(
-    `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, penalty_amount)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING ${HABIT_COLUMNS}`,
-    [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, habit.penaltyAmount],
-  )
+  const result = await pool.query(INSERT_HABIT, insertValues(req.userId, habit))
   res.status(201).json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
 })
 
@@ -447,6 +468,7 @@ router.put('/:id', async (req, res) => {
   const result = await pool.query(
     `UPDATE habits
      SET name = $1, kind = $2, unit = $3, target_value = $4, days_per_week = $5, penalty_amount = $9,
+         icon = $10, color = $11,
          archived = COALESCE($6, archived),
          archived_at = CASE WHEN $6 IS NULL THEN archived_at
                             WHEN $6 THEN COALESCE(archived_at, now())
@@ -455,7 +477,7 @@ router.put('/:id', async (req, res) => {
      RETURNING ${HABIT_COLUMNS}`,
     [
       habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek,
-      archived ?? null, id, req.userId, habit.penaltyAmount,
+      archived ?? null, id, req.userId, habit.penaltyAmount, habit.icon, habit.color,
     ],
   )
   if (result.rowCount === 0) return res.status(404).json(NOT_FOUND)
@@ -485,12 +507,7 @@ router.post('/:id/replace', async (req, res) => {
       await client.query('ROLLBACK')
       return res.status(404).json(NOT_FOUND)
     }
-    const created = await client.query(
-      `INSERT INTO habits (user_id, name, kind, unit, target_value, days_per_week, penalty_amount)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING ${HABIT_COLUMNS}`,
-      [req.userId, habit.name, habit.kind, habit.unit, habit.targetValue, habit.daysPerWeek, habit.penaltyAmount],
-    )
+    const created = await client.query(INSERT_HABIT, insertValues(req.userId, habit))
     await client.query('COMMIT')
     res.status(201).json({ habit: toHabit(created.rows[0], userTimeZone(req)) })
   } catch (err) {

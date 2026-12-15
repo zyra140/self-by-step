@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
+import { HABIT_COLORS, HABIT_ICONS } from '../utils/habitLooks.js'
 import { HABIT_TEMPLATES } from '../utils/habitTemplates.js'
 
 const EMPTY_FORM = {
@@ -13,6 +14,8 @@ const EMPTY_FORM = {
   daysPerWeek: 7,
   hasPenalty: false, // money jar (step 10b)
   penaltyAmount: '',
+  icon: null, // the look of the habit (optional): an emoji from HABIT_ICONS and a color key
+  color: null,
 }
 
 // Habit from the API -> form state (inputs always hold strings).
@@ -26,6 +29,8 @@ function habitToForm(habit) {
     daysPerWeek: habit.daysPerWeek,
     hasPenalty: habit.penaltyAmount != null,
     penaltyAmount: habit.penaltyAmount != null ? String(habit.penaltyAmount) : '',
+    icon: habit.icon,
+    color: habit.color,
   }
 }
 
@@ -39,6 +44,9 @@ function formToBody(form) {
     unit: form.hasTarget ? form.unit : null,
     targetValue: form.hasTarget ? Number(form.targetValue) : null,
     penaltyAmount: form.hasPenalty ? Number(form.penaltyAmount) : null,
+    // the color is the background of the icon, so without an icon it is not saved
+    icon: form.icon,
+    color: form.icon ? form.color : null,
   }
 }
 
@@ -164,7 +172,7 @@ export default function HabitFormPage() {
                   className="button button--secondary chip"
                   onClick={() => setForm({ ...EMPTY_FORM, ...template.form })}
                 >
-                  {template.label}
+                  {template.form.icon} {template.label}
                 </button>
               ))}
             </div>
@@ -182,6 +190,64 @@ export default function HabitFormPage() {
             required
           />
         </label>
+
+        {/* Icon and color: only the look, so they can always be changed (also when the habit has logs).
+            Lists: utils/habitLooks.js. Each option is a button; aria-pressed marks the chosen one. */}
+        <div className="form__field">
+          Ikona
+          <div className="look-picker" role="group" aria-label="Ikona">
+            <button
+              type="button"
+              className="look-picker__option look-picker__option--none"
+              aria-pressed={form.icon === null}
+              onClick={() => updateField('icon', null)}
+            >
+              Brak
+            </button>
+            {HABIT_ICONS.map((icon) => (
+              <button
+                key={icon}
+                type="button"
+                className="look-picker__option"
+                aria-pressed={form.icon === icon}
+                onClick={() => updateField('icon', icon)}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* The color is the background of the icon, so it is offered only with an icon;
+            every option shows the chosen icon on that color. */}
+        {form.icon && (
+          <div className="form__field">
+            Kolor
+            <div className="look-picker" role="group" aria-label="Kolor">
+              <button
+                type="button"
+                className="look-picker__option look-picker__option--gray"
+                aria-pressed={form.color === null}
+                aria-label="szary (domyślny)"
+                onClick={() => updateField('color', null)}
+              >
+                {form.icon}
+              </button>
+              {HABIT_COLORS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`look-picker__option habit-badge--${key}`}
+                  aria-pressed={form.color === key}
+                  aria-label={label}
+                  onClick={() => updateField('color', key)}
+                >
+                  {form.icon}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="form__field">
           Rodzaj
@@ -332,7 +398,7 @@ export default function HabitFormPage() {
         {isEditing && savedHabit.hasLogs && (
           <p className="form__hint">
             Nawyk ma już wpisy. Zmiana rodzaju, częstotliwości, celu lub kary utworzy nowy nawyk, a obecny trafi
-            do archiwum razem z historią. Nazwę i jednostkę możesz zmieniać bez tego.
+            do archiwum razem z historią. Nazwę, jednostkę, ikonę i kolor możesz zmieniać bez tego.
           </p>
         )}
 

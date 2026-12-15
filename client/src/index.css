@@ -24,6 +24,26 @@
   --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
   --color-coin: #f2c14e;           /* money jar (step 10b): coins */
   --color-coin-dark: #b7861d;      /* coin outlines */
+  /* Habit colors chosen by the user (background of the habit's emoji icon). Light pastels: they only
+     tell habits apart and never mean success or failure (green / red above keep that meaning). */
+  --habit-blue: #d6e8ff;
+  --habit-teal: #ccf0ec;
+  --habit-green: #d9f2dc;
+  --habit-yellow: #fff0b8;
+  --habit-orange: #ffe0c2;
+  --habit-red: #ffd6d6;
+  --habit-pink: #ffd9ec;
+  --habit-purple: #e6dcff;
+  /* Darker shades of the same colors for thin things (side stripe, progress bar, chart line):
+     at least 3:1 contrast on white, the WCAG minimum for graphics. */
+  --habit-blue-strong: #2f6fd6;
+  --habit-teal-strong: #0f8a80;
+  --habit-green-strong: #2e8b3e;
+  --habit-yellow-strong: #b38600;
+  --habit-orange-strong: #d06a00;
+  --habit-red-strong: #d1344a;
+  --habit-pink-strong: #c83f8a;
+  --habit-purple-strong: #7a52d1;
 
   /* Typography: the system font (San Francisco on Apple devices, Segoe UI on Windows). */
   --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
@@ -79,7 +99,7 @@ a:hover { text-decoration: underline; }
 .list-row__label,
 .chart__title,
 .stat__note,
-.segmented__option span,
+.segmented__option > span,
 .jar__list li { overflow-wrap: anywhere; }
 
 /* ===== 3. App layout and navigation ===== */
@@ -298,7 +318,7 @@ a:hover { text-decoration: underline; }
 }
 .segmented__option { flex: 1; position: relative; }
 .segmented__option input { position: absolute; opacity: 0; pointer-events: none; }
-.segmented__option span {
+.segmented__option > span {
   display: block;
   padding: 6px var(--space-3);
   border-radius: 7px;
@@ -482,6 +502,74 @@ a:hover { text-decoration: underline; }
 .habit-tile__over { color: var(--color-danger); font-weight: 600; }
 .habit-tile__streak { display: inline-flex; align-items: center; gap: 2px; color: var(--color-avoid); }
 .habit-tile .progress { margin-top: var(--space-1); }
+
+/* The habit's emoji icon on a colored circle, before its name (HabitBadge.jsx); gray without a color. */
+.habit-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75em;
+  height: 1.75em;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-fill);
+  font-size: 0.9em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* Habit form: icon and color pickers. Each option is a round button; the chosen one gets a green ring. */
+.look-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.look-picker__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: 1px solid var(--color-separator);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.look-picker__option--none { font-size: var(--font-size-xs); }
+.look-picker__option--gray { background: var(--color-fill); }
+.look-picker__option[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+/* Colors of the badge, also used by the color picker options. They come after .look-picker__option,
+   so they override its white background (the later rule wins at equal specificity). */
+.habit-badge--blue { background: var(--habit-blue); }
+.habit-badge--teal { background: var(--habit-teal); }
+.habit-badge--green { background: var(--habit-green); }
+.habit-badge--yellow { background: var(--habit-yellow); }
+.habit-badge--orange { background: var(--habit-orange); }
+.habit-badge--red { background: var(--habit-red); }
+.habit-badge--pink { background: var(--habit-pink); }
+.habit-badge--purple { background: var(--habit-purple); }
+
+/* A habit row in its color (habitColorClass() in utils/habitLooks.js): a stripe on the left edge,
+   a very light tint of the whole row and the progress bar in the darker shade. Each color class only
+   sets two variables, so the rules below are written once. The stripe is an inset shadow, not a border,
+   so the content does not move compared to rows without a color. */
+.habit-color--blue { --habit: var(--habit-blue); --habit-strong: var(--habit-blue-strong); }
+.habit-color--teal { --habit: var(--habit-teal); --habit-strong: var(--habit-teal-strong); }
+.habit-color--green { --habit: var(--habit-green); --habit-strong: var(--habit-green-strong); }
+.habit-color--yellow { --habit: var(--habit-yellow); --habit-strong: var(--habit-yellow-strong); }
+.habit-color--orange { --habit: var(--habit-orange); --habit-strong: var(--habit-orange-strong); }
+.habit-color--red { --habit: var(--habit-red); --habit-strong: var(--habit-red-strong); }
+.habit-color--pink { --habit: var(--habit-pink); --habit-strong: var(--habit-pink-strong); }
+.habit-color--purple { --habit: var(--habit-purple); --habit-strong: var(--habit-purple-strong); }
+.habit-color {
+  box-shadow: inset 4px 0 0 var(--habit-strong);
+  background: color-mix(in srgb, var(--habit) 35%, var(--color-surface));
+}
+.habit-color .progress__bar { background: var(--habit-strong); }
 
 /* form under a numeric habit for entering today's value; indented to line up with the habit name */
 .value-editor {

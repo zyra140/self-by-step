@@ -1,4 +1,6 @@
+import { habitColorClass } from '../utils/habitLooks.js'
 import { dayState, formatNumber, streakLabel } from '../utils/habits.js'
+import HabitBadge from './HabitBadge.jsx'
 import Icon from './Icon.jsx'
 
 // Text with the day's value: "1500 / 2000 ml" for a target, "1 / limit 2 kawy" for a limit.
@@ -47,7 +49,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
   const buttonLabel = isNumeric ? `${habit.name}: wpisz wartość` : `${habit.name}: ${STATE_LABELS[state]}`
 
   return (
-    <div className={`habit-tile habit-tile--${state}`}>
+    <div className={`habit-tile habit-tile--${state}${habitColorClass(habit)}`}>
       <div className="habit-tile__row">
         <button
           type="button"
@@ -61,7 +63,10 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
         </button>
 
         <div className="habit-tile__body">
-          <span className="habit-tile__name">{habit.name}</span>
+          <span className="habit-tile__name">
+            <HabitBadge habit={habit} />
+            {habit.name}
+          </span>
           <span className="habit-tile__meta">
             {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
             {isSkipped && <span className="badge badge--empty">Pominięty</span>}

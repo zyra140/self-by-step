@@ -1,4 +1,5 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import HabitBadge from '../HabitBadge.jsx'
 import { ChartTable, TooltipBox } from './ChartParts.jsx'
 import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, pointLabel } from './chartUtils.js'
 
@@ -7,7 +8,8 @@ import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, point
 // Days without a value are gaps. points = chart.values[habit.id] from GET /api/habits/stats.
 export default function ValueChart({ habit, points, unit }) {
   const axes = axisProps()
-  const primary = cssVar('--color-primary')
+  // The line in the habit's color (the darker shade, readable on white); the app's green without a color.
+  const lineColor = cssVar(habit.color ? `--habit-${habit.color}-strong` : '--color-primary')
   const isAvoid = habit.kind === 'avoid'
   const targetText = `${isAvoid ? 'Limit' : 'Cel'} ${formatNumber(habit.targetValue)} ${habit.unit}`
   const ticks = niceTicks(Math.max(habit.targetValue, ...points.map((point) => point.value ?? 0)))
@@ -26,6 +28,8 @@ export default function ValueChart({ habit, points, unit }) {
     <figure className="card chart">
       {/* The dashed key explains the dashed target line (a label on the line would cover the data). */}
       <figcaption className="chart__title">
+        {/* the habit's icon (if any) ties the chart to the habit; the chart keeps the app's green */}
+        <HabitBadge habit={habit} />
         {habit.name}{' '}
         <span className="chart__subtitle">
           <span className="chart__key" aria-hidden="true" /> {targetText.toLowerCase()}
@@ -65,13 +69,13 @@ export default function ValueChart({ habit, points, unit }) {
             <Area
               type="monotone"
               dataKey="value"
-              stroke={primary}
+              stroke={lineColor}
               strokeWidth={2}
-              fill={primary}
+              fill={lineColor}
               fillOpacity={0.1}
               connectNulls={false}
-              dot={{ r: 4, fill: primary, stroke: cssVar('--color-surface'), strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: primary, stroke: cssVar('--color-surface'), strokeWidth: 2 }}
+              dot={{ r: 4, fill: lineColor, stroke: cssVar('--color-surface'), strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: lineColor, stroke: cssVar('--color-surface'), strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>
