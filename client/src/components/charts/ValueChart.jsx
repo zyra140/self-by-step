@@ -39,7 +39,7 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
       </figcaption>
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={200}>
-          <AreaChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+          <AreaChart accessibilityLayer={false} data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid {...axes.grid} />
             <XAxis
               dataKey="date"

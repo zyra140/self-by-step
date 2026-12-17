@@ -24,7 +24,7 @@ export default function WeekdayChart({ points }) {
       </figcaption>
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+          <BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid {...axes.grid} />
             <XAxis dataKey="name" {...axes.xAxis} />
             <YAxis

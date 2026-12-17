@@ -1033,6 +1033,8 @@ a:hover { text-decoration: underline; }
 .auth__title { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
 .auth__subtitle { color: var(--color-text-secondary); }
 .auth__footer { text-align: center; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+/* underlined, so the link differs from the text around it not only by color (WCAG 1.4.1) */
+.auth__footer a { color: var(--color-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ===== 12. Statistics ===== */
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
@@ -1174,7 +1176,13 @@ a:hover { text-decoration: underline; }
 /* the selected day: a green frame and a light green background, so the colored marker stays visible */
 .calendar__day--selected,
 .calendar__day--selected:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-primary-soft); }
-.calendar__day--outside { opacity: 0.4; } /* month view: days of the previous / next month */
+/* month view: days of the previous / next month. The number stays readable (contrast 4.5:1, they can
+   still be selected) and differs by its gray color and normal weight; only the markers are faded. */
+.calendar__day--outside .calendar__number { color: var(--color-text-secondary); font-weight: 400; }
+.calendar__day--outside .day-marker,
+.calendar__day--outside .calendar__badge { opacity: 0.45; }
+/* a future day of the next month cannot be selected (disabled, no contrast requirement): faded as a whole */
+.calendar__day--outside:disabled { opacity: 0.4; }
 .calendar__day:disabled { color: var(--color-text-secondary); cursor: default; } /* future days */
 
 /* Status markers: different colors AND shapes (check, half circle, cross, dashed ring) */

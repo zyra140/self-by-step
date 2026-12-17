@@ -52,7 +52,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
   // The first label is dropped when the next one comes right after it (they would overlap).
   if (monthLabels.length > 1 && monthLabels[1].week - monthLabels[0].week < 3) monthLabels.shift()
 
-  // The square color of one day: 0-4 / 'skipped', or null = only an outline (no habit yet).
+  // The square color of one day: 0-4 / 'skipped', or null = only an outline (no habit yet, not a button).
   const levelOf = (day) => (habit ? HABIT_LEVELS[habitDayState(day)] ?? null : activityLevel(day))
   // The habit's color for the squares (CSS variables used by .heatmap--habit in index.css).
   const habitStyle = habit?.color
@@ -79,17 +79,23 @@ export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
             const level = levelOf(day)
             const classes = ['heatmap__square', `heatmap__square--${level ?? 'none'}`]
             if (day.date === selected) classes.push('heatmap__square--selected')
+            const style = { gridColumn: Math.floor(index / 7) + 2, gridRow: (index % 7) + 2 }
+            // A day before the first habit has nothing to show or select: a plain square, not a
+            // button (a button without a name would be read out by screen readers).
+            if (level === null) {
+              return <span key={day.date} className={classes.join(' ')} style={style} aria-hidden="true" />
+            }
             return (
               <button
                 key={day.date}
                 type="button"
                 className={classes.join(' ')}
-                style={{ gridColumn: Math.floor(index / 7) + 2, gridRow: (index % 7) + 2 }}
+                style={style}
                 onClick={() => onSelect(day.date)}
-                disabled={level === null || !onSelect}
+                disabled={!onSelect}
                 tabIndex={-1}
-                title={level === null ? undefined : squareTitle(day, habit)}
-                aria-label={level === null ? undefined : squareTitle(day, habit)}
+                title={squareTitle(day, habit)}
+                aria-label={squareTitle(day, habit)}
               />
             )
           })}
