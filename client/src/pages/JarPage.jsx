@@ -126,7 +126,13 @@ export default function JarPage() {
         <p className="jar__note">Do wrzucenia</p>
         <p className="jar-due__amount">{toDeposit} zł</p>
         {toDeposit === 0 && <p className="jar__note">Wszystko wrzucone. Tak trzymaj!</p>}
-        {mayCost > 0 && <p className="jar__note">Oczekujące: + {mayCost} zł, jeśli nie uzupełnisz ostatnich dni.</p>}
+        {/* pending = unsuccessful days of the last 7 days, logged or not: they can still be corrected */}
+        {mayCost > 0 && (
+          <p className="jar__note">
+            Oczekujące: + {mayCost} zł za nieudane dni z ostatniego tygodnia. Możesz je jeszcze poprawić, a do
+            wrzucenia dojdą po 7 dniach.
+          </p>
+        )}
         <JarDeposit toDeposit={toDeposit} isBusy={isBusy} deposit={deposit} />
         {error && <p className="form__error" role="alert">{error}</p>}
       </div>

@@ -20,10 +20,8 @@ const RECENT_DEPOSITS = 5
 //   deposited - money in the jar (sum of deposits)
 //   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed }]
 //   deposits  - the latest deposits, newest first
-router.get('/', async (req, res) => {
-  const today = parseDate(req.query.date)
-  if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
-
+// The jar settled up to `today`: the penalties of every habit and the balance (used by GET and POST).
+async function loadJar(req, today) {
   const habits = await loadActiveHabits(req, today, true)
   let penaltyTotal = 0
   let pendingTotal = 0
@@ -50,24 +48,42 @@ router.get('/', async (req, res) => {
     'SELECT COALESCE(SUM(amount), 0)::int AS total FROM jar_deposits WHERE user_id = $1',
     [req.userId],
   )
+  return {
+    enabled: habitPenalties.length > 0,
+    ...jarBalance(penaltyTotal, pendingTotal, sumResult.rows[0].total),
+    habits: habitPenalties,
+  }
+}
+
+router.get('/', async (req, res) => {
+  const today = parseDate(req.query.date)
+  if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
+
+  const jar = await loadJar(req, today)
   const recent = await pool.query(
     'SELECT id, amount, created_at FROM jar_deposits WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2',
     [req.userId, RECENT_DEPOSITS],
   )
-
   res.json({
-    enabled: habitPenalties.length > 0,
-    ...jarBalance(penaltyTotal, pendingTotal, sumResult.rows[0].total),
-    habits: habitPenalties,
+    ...jar,
     deposits: recent.rows.map((row) => ({ id: row.id, amount: row.amount, createdAt: row.created_at })),
   })
 })
 
-// POST /api/jar/deposits - "Wrzuciłem": body { amount: 30 } (whole zł).
+// POST /api/jar/deposits - "Wrzuciłem": body { amount: 30, date: 'YYYY-MM-DD' } (whole zł, the user's today).
+// At most the final penalties not paid yet (toDeposit), else 409: pending penalties cannot be paid in
+// advance and nothing can be paid when nothing is due (decided 2026-12-17).
 router.post('/deposits', async (req, res) => {
   const amount = req.body?.amount
   if (!Number.isInteger(amount) || amount < 1 || amount > MAX_DEPOSIT) {
     return res.status(400).json({ error: `Kwota musi być pełną liczbą złotych od 1 do ${MAX_DEPOSIT}` })
+  }
+  const today = parseDate(req.body?.date)
+  if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
+  const { toDeposit } = await loadJar(req, today)
+  if (amount > toDeposit) {
+    const error = toDeposit === 0 ? 'Nie masz nic do wrzucenia' : `Możesz wrzucić najwyżej ${toDeposit} zł`
+    return res.status(409).json({ error })
   }
   const result = await pool.query(
     'INSERT INTO jar_deposits (user_id, amount) VALUES ($1, $2) RETURNING id, amount, created_at',

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
-// "Wrzuć X zł" and "Inna kwota" buttons of the money jar, with the form for another amount.
-// Used by the small card on Today and by the /jar page. deposit(amount) comes from useJar
-// and resolves to true when the deposit was saved.
+// "Wrzuć X zł" and "Inna kwota" buttons of the money jar, with the form for another amount
+// (a part of toDeposit, at most toDeposit: the server refuses more with 409). Nothing is shown when
+// nothing is due. Used by the small card on Today and by the /jar page. deposit(amount) comes from
+// useJar and resolves to true when the deposit was saved.
 export default function JarDeposit({ toDeposit, isBusy, deposit }) {
   const [isCustomOpen, setIsCustomOpen] = useState(false)
   const [customAmount, setCustomAmount] = useState('')
@@ -19,16 +20,16 @@ export default function JarDeposit({ toDeposit, isBusy, deposit }) {
     return (
       <form className="jar__custom" onSubmit={handleCustomSubmit}>
         <label className="form__field">
-          Kwota wpłaty (zł)
+          Kwota wpłaty (zł, najwyżej {toDeposit})
           <input
             type="number"
             inputMode="numeric"
             min="1"
-            max="100000"
+            max={toDeposit}
             step="1"
             value={customAmount}
             onChange={(e) => setCustomAmount(e.target.value)}
-            placeholder="np. 20"
+            placeholder={`od 1 do ${toDeposit}`}
             required
             autoFocus
           />
@@ -41,19 +42,19 @@ export default function JarDeposit({ toDeposit, isBusy, deposit }) {
     )
   }
 
+  if (toDeposit === 0) return null
+
   return (
     <div className="jar__actions">
-      {toDeposit > 0 && (
-        <button
-          type="button"
-          className="button jar__button"
-          onClick={() => deposit(toDeposit)}
-          disabled={isBusy}
-          aria-label={`Wrzuć ${toDeposit} zł do skarbonki`}
-        >
-          Wrzuć {toDeposit} zł
-        </button>
-      )}
+      <button
+        type="button"
+        className="button jar__button"
+        onClick={() => deposit(toDeposit)}
+        disabled={isBusy}
+        aria-label={`Wrzuć ${toDeposit} zł do skarbonki`}
+      >
+        Wrzuć {toDeposit} zł
+      </button>
       <button type="button" className="button button--outline jar__button" onClick={() => setIsCustomOpen(true)}>
         Inna kwota
       </button>

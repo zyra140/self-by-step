@@ -58,7 +58,7 @@ export function useJar(today, peek) {
   function deposit(amount) {
     const before = jarLevel(jar.deposited)
     return change(
-      () => apiFetch('/jar/deposits', { method: 'POST', body: { amount } }),
+      () => apiFetch('/jar/deposits', { method: 'POST', body: { amount, date: today } }),
       (newJar) => {
         setDropKey((key) => key + 1)
         // The wording is neutral on purpose: the money comes from penalties, so failures are not praised.

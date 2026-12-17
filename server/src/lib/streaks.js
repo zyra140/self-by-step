@@ -327,7 +327,8 @@ export function penalties(habit, logs, today, end = today) {
 // Money jar balance (step 10b). penaltyTotal = all final penalties, pendingTotal = penalties that may
 // still disappear, deposited = what the user confirmed putting into the real jar.
 //   toDeposit = final penalties not paid yet,
-//   mayCost   = pending penalties not covered by money already deposited (paying in advance is allowed).
+//   mayCost   = pending penalties not covered by money already deposited (deposits above toDeposit
+//               are refused since 2026-12-17, but older ones may still cover pending penalties).
 export function jarBalance(penaltyTotal, pendingTotal, deposited) {
   const toDeposit = Math.max(0, penaltyTotal - deposited)
   const mayCost = Math.max(0, penaltyTotal + pendingTotal - deposited) - toDeposit
