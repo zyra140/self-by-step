@@ -7,7 +7,9 @@ import LoadError from '../components/LoadError.jsx'
 import SuccessChart from '../components/charts/SuccessChart.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import WeekdayChart from '../components/charts/WeekdayChart.jsx'
+import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { localDateString } from '../utils/dates.js'
 import { formatNumber, streakLabel, streakUnitLabel } from '../utils/habits.js'
 
@@ -59,6 +61,7 @@ function HabitStatsRow({ habit }) {
 }
 
 export default function StatsPage() {
+  const { user } = useAuth()
   // The date is taken once, when the page opens (like on the "Today" screen).
   const [today] = useState(localDateString)
   const [period, setPeriod] = useState('30')
@@ -169,8 +172,19 @@ export default function StatsPage() {
                 <span className="stat__value">–</span>
               )}
             </div>
-            {/* money jar (step 10b): shown only when some habit has a penalty */}
-            {data.penalties && (
+            {/* money jar (step 10b): shown only when some habit has a penalty; with the jar's balance
+                hidden (Profile setting) no amounts, like on the /jar page */}
+            {data.penalties && user.jar_hidden && (
+              <div className="card stat">
+                <span className="stat__label">Kary do skarbonki</span>
+                <span className="stat__value stat__value--hidden">
+                  <Icon name="eyeOff" size={22} />
+                  ukryte
+                </span>
+                <span className="stat__note">Pokażesz je w Profilu</span>
+              </div>
+            )}
+            {data.penalties && !user.jar_hidden && (
               <div className="card stat">
                 <span className="stat__label">Kary do skarbonki</span>
                 <span className="stat__value">

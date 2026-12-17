@@ -6,6 +6,7 @@ import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import { localDateString } from '../utils/dates.js'
 import { formatNumber, frequencyLabel, streakUnitLabel, targetLabel } from '../utils/habits.js'
@@ -35,6 +36,7 @@ function percentText(rate) {
 export default function HabitDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [today] = useState(localDateString)
   const [data, setData] = useState(null) // null = loading
   const [error, setError] = useState('')
@@ -83,7 +85,8 @@ export default function HabitDetailsPage() {
     habit.kind === 'avoid' && 'Unikaj',
     frequencyLabel(habit.daysPerWeek),
     targetLabel(habit),
-    habit.penaltyAmount && `Kara: ${habit.penaltyAmount} zł`,
+    // with the jar's balance hidden (Profile setting) the amount is not shown, like on the /jar page
+    habit.penaltyAmount && (user.jar_hidden ? 'Kara: ukryta' : `Kara: ${habit.penaltyAmount} zł`),
   ].filter(Boolean)
   const hasValues = data.values?.some((point) => point.value !== null)
 

@@ -846,6 +846,8 @@ a:hover { text-decoration: underline; }
 .jar__title { font-size: 1.125rem; font-weight: 700; }
 .jar__title-row .money-jar__stars { font-size: 0.8125rem; color: #c4ccd8; }
 /* hidden balance: a small note that links to the setting on the Profile page */
+/* "Kary do skarbonki" on /stats with the jar's balance hidden: an icon and a word instead of the amount */
+.stat__value--hidden { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-secondary); }
 .jar__hidden-note {
   display: inline-flex;
   align-items: center;
