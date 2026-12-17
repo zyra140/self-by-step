@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
@@ -12,17 +12,54 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 
-// Statistics page, loaded on demand: it uses the chart library (Recharts), which is large,
-// so it is downloaded only when the user opens /stats, not on every start of the app.
-const StatsPage = lazy(() => import('./pages/StatsPage.jsx'))
-// Habit details page: also has a Recharts chart, so it is loaded on demand too.
-const HabitDetailsPage = lazy(() => import('./pages/HabitDetailsPage.jsx'))
+// A page loaded on demand (React.lazy) that can also be downloaded in advance with .preload().
+// After the preload the page is rendered directly. React.lazy alone would still "suspend" on the
+// first render even with the code already downloaded, and React shows a suspended page only after
+// at least 300 ms (to avoid flicker), so "Statystyki" opened noticeably slower than other tabs.
+function lazyWithPreload(load) {
+  let Loaded = null // the page component, once downloaded
+  const LazyPage = lazy(load)
+  function Page(props) {
+    return Loaded ? <Loaded {...props} /> : <LazyPage {...props} />
+  }
+  Page.preload = () =>
+    load().then((module) => {
+      Loaded = module.default
+    })
+  return Page
+}
+
+// Statistics page: it uses the chart library (Recharts), which is large, so it is not part of the
+// first download of the app.
+const StatsPage = lazyWithPreload(() => import('./pages/StatsPage.jsx'))
+// Habit details page: also has a Recharts chart.
+const HabitDetailsPage = lazyWithPreload(() => import('./pages/HabitDetailsPage.jsx'))
+
+// Downloads both chart pages in the background once the app has started and the browser is idle,
+// so opening "Statystyki" does not wait for the chart code. The first screen still loads without it.
+function usePreloadChartPages() {
+  useEffect(() => {
+    const preload = () => {
+      StatsPage.preload()
+      HabitDetailsPage.preload()
+    }
+    // requestIdleCallback is missing in some browsers (Safari), then a short timeout is used
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 3000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = setTimeout(preload, 1500)
+    return () => clearTimeout(timer)
+  }, [])
+}
 
 // Design preview page, loaded on demand and only in development mode.
 // In the production build this import is removed, so its code and CSS are not shipped.
 const DesignPreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/DesignPreviewPage.jsx')) : null
 
 export default function App() {
+  usePreloadChartPages()
+
   return (
     <Routes>
       {/* Public routes */}
