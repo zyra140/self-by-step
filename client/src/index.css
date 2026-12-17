@@ -743,7 +743,8 @@ a:hover { text-decoration: underline; }
 .day-stairs__step--done .day-stairs__tread { fill: var(--color-success-dark); }
 .day-stairs__flag { stroke: var(--color-text); stroke-width: 2.5; stroke-linecap: round; }
 .day-stairs__flag-cloth { fill: var(--color-text); }
-.day-stairs__dot { fill: var(--color-text); stroke: #fff; stroke-width: 2.5; transition: cx 0.3s, cy 0.3s; }
+/* the dot's jump is animated in DayStairs.jsx (an arc, Web Animations API) */
+.day-stairs__dot { fill: var(--color-text); stroke: #fff; stroke-width: 2.5; }
 .day-stairs__text {
   flex-shrink: 0;
   display: flex;
