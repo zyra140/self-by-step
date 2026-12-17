@@ -28,7 +28,14 @@ const PATHS = {
   minus: <path d="M7 12h10" />,
   skip: <path d="M6 6l6 6-6 6M13 6l6 6-6 6" />, // "skipped" (a planned rest day)
   trash: <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" />, // "Wyczyść" (delete the log)
-  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />, // three dots, drawn with a thick round line
+  // three dots as filled circles (zero-length round lines rendered unevenly and looked crooked)
+  more: (
+    <g fill="currentColor" stroke="none">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </g>
+  ),
   // History calendar: a day that can no longer be edited / a day that can still be filled in
   lock: (
     <>

@@ -104,7 +104,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             aria-expanded={isMenuOpen}
             aria-label={`${habit.name}: więcej opcji`}
           >
-            <Icon name="more" strokeWidth={3} />
+            <Icon name="more" />
           </button>
         )}
 
