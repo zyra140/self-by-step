@@ -2,7 +2,7 @@
 import { formatDate } from '../../utils/dates.js'
 import { formatNumber } from '../../utils/habits.js'
 
-// Reads a color from the CSS variables in index.css, e.g. cssVar('--color-primary') -> '#1f7a36'.
+// Reads a color from the CSS variables in index.css, e.g. cssVar('--color-success') -> '#12805c'.
 // Recharts writes colors into SVG attributes (fill="..."), where var(--...) does not work,
 // so the charts get the real value. One source of colors: the design tokens.
 export function cssVar(name) {

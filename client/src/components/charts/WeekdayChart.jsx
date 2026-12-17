@@ -45,7 +45,7 @@ export default function WeekdayChart({ points }) {
                 ) : null
               }
             />
-            <Bar dataKey="rate" fill={cssVar('--color-primary')} radius={[4, 4, 0, 0]} maxBarSize={32} />
+            <Bar dataKey="rate" fill={cssVar('--color-success')} radius={[4, 4, 0, 0]} maxBarSize={32} />
           </BarChart>
         </ResponsiveContainer>
       </div>

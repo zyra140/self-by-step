@@ -14,9 +14,15 @@ const NAV_ITEMS = [
 // `mockActive` is used only by the design preview: it renders a plain element
 // with a fixed active item instead of a real link.
 function NavItem({ item, className, mockActive }) {
+  const isTabBar = className === 'tabbar__link'
   const content = (
     <>
-      <Icon name={item.icon} size={className === 'tabbar__link' ? 26 : 20} />
+      {/* on the tab bar the icon sits in a pill that is filled on the active tab */}
+      {isTabBar ? (
+        <span className="tabbar__icon"><Icon name={item.icon} size={22} /></span>
+      ) : (
+        <Icon name={item.icon} size={18} />
+      )}
       {item.label}
     </>
   )
@@ -49,7 +55,7 @@ export function TopBar({ mockActive }) {
   return (
     <header className="topbar">
       <span className="topbar__brand">
-        <Logo size={28} />
+        <Logo size={34} />
         Self by Step
       </span>
       <nav className="topbar__nav" aria-label="Nawigacja główna">

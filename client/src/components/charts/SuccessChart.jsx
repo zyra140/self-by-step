@@ -40,7 +40,7 @@ export default function SuccessChart({ points, unit }) {
                 ) : null
               }
             />
-            <Bar dataKey="successful" fill={cssVar('--color-primary')} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar dataKey="successful" fill={cssVar('--color-success')} radius={[4, 4, 0, 0]} maxBarSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </div>

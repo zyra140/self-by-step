@@ -9,7 +9,7 @@ import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, point
 export default function ValueChart({ habit, points, unit }) {
   const axes = axisProps()
   // The line in the habit's color (the darker shade, readable on white); the app's green without a color.
-  const lineColor = cssVar(habit.color ? `--habit-${habit.color}-strong` : '--color-primary')
+  const lineColor = cssVar(habit.color ? `--habit-${habit.color}-strong` : '--color-success')
   const isAvoid = habit.kind === 'avoid'
   const targetText = `${isAvoid ? 'Limit' : 'Cel'} ${formatNumber(habit.targetValue)} ${habit.unit}`
   const ticks = niceTicks(Math.max(habit.targetValue, ...points.map((point) => point.value ?? 0)))

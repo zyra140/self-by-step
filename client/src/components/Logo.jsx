@@ -1,6 +1,6 @@
 import Icon from './Icon.jsx'
 
-// App logo: stairs in a green rounded square, like an iOS app icon.
+// App logo: stairs in a navy rounded square.
 export default function Logo({ size = 32 }) {
   return (
     <span className="logo" style={{ width: size, height: size }}>

@@ -2,23 +2,30 @@
  * Self by Step - design system.
  * Mobile-first: base rules target phones, @media (min-width: 768px) adds desktop rules
  * (top bar instead of the tab bar), @media (min-width: 1024px) adds multi-column layouts for wide screens.
- * Visual style inspired by iOS: grey grouped background, white rounded lists,
- * large page titles, translucent tab bar, segmented controls and switches.
+ * Visual style "Schodki" (redesign 2026-12-17, replaced the first iOS-like design from step 2):
+ * cool light ground, flat white sheets with hairline rows, navy for text and actions,
+ * green only for success, Bricolage Grotesque headings over Atkinson Hyperlegible body text.
  */
 
 /* ===== 1. Design tokens (visual decisions) ===== */
 :root {
   /* Colors. Text colors keep at least 4.5:1 contrast (WCAG AA) on white and on --color-bg. */
-  --color-bg: #f2f2f7;             /* page background (iOS grouped background) */
+  --color-bg: #f1f4f8;             /* page background (cool light ground) */
   --color-surface: #ffffff;        /* cards, lists, inputs */
-  --color-text: #1c1c1e;           /* main text */
-  --color-text-secondary: #636366; /* hints, dates, meta info */
-  --color-separator: #e5e5ea;      /* thin lines between list rows */
-  --color-fill: #e9e9ee;           /* segmented control background, empty progress bar */
-  --color-primary: #1f7a36;        /* brand green: buttons, links, completed habits */
-  --color-primary-soft: #e3f3e7;   /* light green background */
-  --color-avoid: #b35500;          /* marker of "avoid" habits */
-  --color-avoid-soft: #fff1e0;
+  --color-text: #16213a;           /* main text (navy) */
+  --color-text-secondary: #566176; /* hints, dates, meta info (5.9:1 on the ground) */
+  --color-separator: #edf0f5;      /* hairlines between list rows */
+  --color-border: #dce3ec;         /* input outlines, bar borders */
+  --color-fill: #e3e8ef;           /* segmented control background, empty progress bar */
+  --color-primary: #16213a;        /* actions: main buttons, links, active navigation (navy) */
+  --color-primary-hover: #2b3a5c;
+  --color-primary-soft: #e3e9f5;   /* light navy background (secondary buttons, active tab) */
+  --color-success: #12805c;        /* ONLY success: completed habits, done days, charts (5.1:1 on white) */
+  --color-success-dark: #0b5e43;   /* text on the light success background, step treads */
+  --color-success-soft: #e1f2ea;
+  --color-focus: #2b50d6;          /* keyboard focus ring (blue, differs from navy and green) */
+  --color-avoid: #9a4a00;          /* marker of "avoid" habits */
+  --color-avoid-soft: #fdf0e3;
   --color-danger: #d70015;         /* errors, deleting */
   --color-danger-soft: #ffe9eb;
   --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
@@ -45,13 +52,16 @@
   --habit-pink-strong: #c83f8a;
   --habit-purple-strong: #7a52d1;
 
-  /* Typography: the system font (San Francisco on Apple devices, Segoe UI on Windows). */
-  --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+  /* Typography: two self-hosted fonts (imported in main.jsx from the @fontsource packages, so no request
+     goes to Google). Atkinson Hyperlegible was designed for low-vision readers (body text);
+     Bricolage Grotesque gives the headings and big numbers their character. */
+  --font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-size-xs: 0.8125rem;  /* 13px - captions */
   --font-size-sm: 0.9375rem;  /* 15px - secondary text */
   --font-size-md: 1.0625rem;  /* 17px - body text (iOS default) */
   --font-size-lg: 1.375rem;   /* 22px - section and card titles */
-  --font-size-xl: 2.125rem;   /* 34px - large page title */
+  --font-size-xl: 2.5rem;     /* 40px - large page title */
 
   /* Spacing: a 4px based scale. */
   --space-1: 0.25rem;  /* 4px */
@@ -64,15 +74,15 @@
 
   /* Rounded corners and shadows. */
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: 14px;
   --radius-lg: 20px;
   --radius-full: 999px;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-card: none;  /* flat sheets: white on the ground is enough */
+  --shadow-float: 0 8px 24px rgba(22, 33, 58, 0.14);
 
   /* Sizes */
   --tap-size: 44px;        /* minimum touch target (Apple Human Interface Guidelines) */
-  --tabbar-height: 60px;
+  --tabbar-height: 64px;
   --content-width: 42rem;       /* forms and simple lists: a comfortable reading width (~670px) */
   --content-width-wide: 75rem;  /* wide screens: Today, History, Statistics grow up to ~1200px */
   --sticky-top: 5rem;           /* side columns stick below the desktop top bar */
@@ -90,9 +100,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-size: var(--font-size-md); }
 h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); }
 a { color: var(--color-primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
-:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 /* Habit names are typed by the user and can be one very long word (e.g. a pasted link):
    such a word wraps instead of widening the page or being cut off. */
 .habit-tile__name,
@@ -159,11 +170,9 @@ a:hover { text-decoration: underline; }
   bottom: 0;
   z-index: 10;
   display: flex;
-  padding-bottom: env(safe-area-inset-bottom); /* space for the iPhone home indicator */
-  background: rgba(249, 249, 249, 0.94);
-  backdrop-filter: saturate(180%) blur(20px); /* frosted glass effect */
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-top: 1px solid var(--color-separator);
+  padding: var(--space-1) var(--space-2) env(safe-area-inset-bottom); /* space for the iPhone home indicator */
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-fill);
 }
 .tabbar__link {
   flex: 1;
@@ -173,12 +182,21 @@ a:hover { text-decoration: underline; }
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: #8e8e93;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
 }
 .tabbar__link:hover { text-decoration: none; }
-.tabbar__link.active { color: var(--color-primary); }
+/* the icon sits in a pill that is filled on the active tab */
+.tabbar__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--radius-full);
+}
+.tabbar__link.active { color: var(--color-text); font-weight: 700; }
+.tabbar__link.active .tabbar__icon { background: var(--color-primary-soft); }
 
 /* Desktop: top bar instead of the tab bar */
 .topbar { display: none; }
@@ -193,17 +211,19 @@ a:hover { text-decoration: underline; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-3) var(--space-5);
-    background: rgba(249, 249, 249, 0.94);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border-bottom: 1px solid var(--color-separator);
+    min-height: 68px;
+    padding: var(--space-2) var(--space-6);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-fill);
   }
   .topbar__brand {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    font-weight: 700;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
     color: var(--color-text);
   }
   .topbar__nav { display: flex; gap: var(--space-1); }
@@ -211,18 +231,18 @@ a:hover { text-decoration: underline; }
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-full);
+    min-height: var(--tap-size);
+    padding: 0 var(--space-4);
+    border-radius: 12px;
     font-size: var(--font-size-sm);
-    font-weight: 500;
     color: var(--color-text-secondary);
   }
-  .topbar__link:hover { background: var(--color-fill); text-decoration: none; }
-  .topbar__link.active { background: var(--color-primary-soft); color: var(--color-primary); }
+  .topbar__link:hover { background: var(--color-bg); color: var(--color-text); text-decoration: none; }
+  .topbar__link.active { background: var(--color-primary); color: #fff; font-weight: 700; }
   .layout__content { padding: var(--space-6) var(--space-5); }
 }
 
-/* ===== 4. Page header (large title like in iOS) ===== */
+/* ===== 4. Page header (large title) ===== */
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -232,19 +252,16 @@ a:hover { text-decoration: underline; }
 }
 .page-header__subtitle {
   font-size: var(--font-size-sm);
-  font-weight: 600;
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 /* "< Twoje nawyki" above the title of the habit details page */
 .back-link { display: inline-flex; align-items: center; gap: 2px; text-transform: none; letter-spacing: normal; color: var(--color-primary); text-decoration: none; }
 .back-link:hover { text-decoration: underline; }
 .page-header__title {
   font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.05;
 }
 .page-header__note {
   margin-top: var(--space-1);
@@ -257,8 +274,8 @@ a:hover { text-decoration: underline; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 28%; /* iOS app icon shape */
-  background: linear-gradient(135deg, #2e9a4a, var(--color-primary));
+  border-radius: 30%;
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -275,16 +292,19 @@ a:hover { text-decoration: underline; }
   background: var(--color-primary);
   color: #fff;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: transform 0.1s, opacity 0.15s;
+  transition: transform 0.1s, background 0.15s;
 }
-.button:hover { text-decoration: none; opacity: 0.9; }
+.button:hover { text-decoration: none; background: var(--color-primary-hover); }
 .button:active { transform: scale(0.97); }
 .button:disabled { opacity: 0.5; cursor: default; transform: none; }
 .button--secondary { background: var(--color-primary-soft); color: var(--color-primary); }
+.button--secondary:hover { background: #d3dcee; }
 .button--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.button--danger:hover { background: #ffd9dd; }
 .button--ghost { background: transparent; color: var(--color-primary); }
+.button--ghost:hover { background: var(--color-primary-soft); }
 .button--block { width: 100%; }
 /* small rounded buttons in a wrapping row, e.g. the habit templates in the add habit form */
 .chip-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -295,9 +315,10 @@ a:hover { text-decoration: underline; }
 }
 /* round icon button, e.g. "+" next to the page title */
 .button--icon {
-  width: var(--tap-size);
+  width: 48px;
+  min-height: 48px;
   padding: 0;
-  border-radius: var(--radius-full);
+  border-radius: 16px;
 }
 
 /* ===== 7. Forms ===== */
@@ -307,8 +328,8 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font-weight: 700;
+  color: var(--color-text);
 }
 .form__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .input,
@@ -317,7 +338,7 @@ a:hover { text-decoration: underline; }
   width: 100%;
   min-height: var(--tap-size);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -327,7 +348,7 @@ a:hover { text-decoration: underline; }
 }
 .input:focus,
 .form__field input:focus,
-.form__field select:focus { outline: none; border-color: var(--color-primary); }
+.form__field select:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
 .form__hint {
   margin: 0;
   color: var(--color-text-secondary);
@@ -344,16 +365,16 @@ a:hover { text-decoration: underline; }
 .form__success {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: var(--color-success-soft);
+  color: var(--color-success-dark);
   font-size: var(--font-size-sm);
 }
 
 /* Segmented control (e.g. "Wykonuj / Unikaj", "7 dni / 30 dni"), built from radio inputs */
 .segmented {
   display: flex;
-  padding: 2px;
-  border-radius: 9px;
+  padding: 3px;
+  border-radius: 12px;
   background: var(--color-fill);
 }
 .segmented__option { flex: 1; position: relative; }
@@ -361,21 +382,20 @@ a:hover { text-decoration: underline; }
 .segmented__option > span {
   display: block;
   padding: 6px var(--space-3);
-  border-radius: 7px;
+  border-radius: 9px;
   text-align: center;
   font-size: var(--font-size-sm);
-  font-weight: 500;
   color: var(--color-text);
   cursor: pointer;
 }
 .segmented__option input:checked + span {
   background: var(--color-surface);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(22, 33, 58, 0.12);
 }
-.segmented__option input:focus-visible + span { outline: 3px solid var(--color-primary); }
+.segmented__option input:focus-visible + span { outline: 3px solid var(--color-focus); }
 
-/* iOS-style switch, built from a checkbox */
+/* On/off switch, built from a checkbox */
 .switch {
   appearance: none;
   -webkit-appearance: none;
@@ -414,14 +434,13 @@ a:hover { text-decoration: underline; }
 .section { margin-bottom: var(--space-5); }
 .page-link { margin-top: var(--space-3); text-align: center; font-size: var(--font-size-sm); }
 .section__title {
-  margin: 0 var(--space-4) var(--space-2);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  margin: 0 var(--space-1) var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
 }
-/* white rounded group of rows, separated by thin lines (iOS "inset grouped" list) */
+/* white sheet of rows, separated by hairlines */
 .list {
   margin: 0;
   padding: 0;
@@ -450,10 +469,10 @@ a:hover { text-decoration: underline; }
 /* Badges, progress bar */
 .badge {
   display: inline-block;
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 .badge--do { background: var(--color-primary-soft); color: var(--color-primary); }
 .badge--avoid { background: var(--color-avoid-soft); color: var(--color-avoid); }
@@ -471,7 +490,7 @@ a:hover { text-decoration: underline; }
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-primary);
+  background: var(--color-success);
   transition: width 0.3s;
 }
 
@@ -505,7 +524,7 @@ a:hover { text-decoration: underline; }
 }
 .habit-tile__check svg { position: relative; }
 .habit-tile__check:disabled { cursor: default; }
-.habit-tile--done .habit-tile__check::before { border-color: var(--color-primary); background: var(--color-primary); }
+.habit-tile--done .habit-tile__check::before { border-color: var(--color-success); background: var(--color-success); }
 /* step 10a: "not done" = red circle with a cross, skipped = gray circle with a dash and a dimmed name */
 .habit-tile--missed .habit-tile__check::before { border-color: var(--color-danger); background: var(--color-danger); }
 .habit-tile--skipped .habit-tile__check { color: var(--color-text-secondary); }
@@ -940,8 +959,8 @@ a:hover { text-decoration: underline; }
 .week-strip__weekday { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .week-strip__number { font-weight: 600; }
 .week-strip__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-fill); }
-.week-strip__dot--full { background: var(--color-primary); }
-.week-strip__dot--partial { background: #8fcf9f; }
+.week-strip__dot--full { background: var(--color-success); }
+.week-strip__dot--partial { background: #8ccbb0; }
 .week-strip__dot--failed { background: var(--color-danger); }
 /* no logs: a hollow gray ring, so it is clearly different from "logged, but failed" */
 .week-strip__dot--empty { background: none; box-shadow: inset 0 0 0 1.5px #aeaeb2; }
@@ -1019,7 +1038,7 @@ a:hover { text-decoration: underline; }
   border-radius: 50%;
   color: #fff;
 }
-.day-marker--full { background: var(--color-primary); }
+.day-marker--full { background: var(--color-success); }
 /* the lower half filled: "half done" */
 .day-marker--partial {
   border: 2px solid var(--color-partial);
@@ -1111,10 +1130,10 @@ a:hover { text-decoration: underline; }
 .heatmap__square:disabled { cursor: default; }
 .heatmap__square--none { background: none; box-shadow: inset 0 0 0 1px var(--color-separator); } /* no habits yet: only an outline */
 .heatmap__square--0 { background: var(--color-fill); }
-.heatmap__square--1 { background: #c2e6cb; }
-.heatmap__square--2 { background: #86c999; }
-.heatmap__square--3 { background: #46a05f; }
-.heatmap__square--4 { background: var(--color-primary); }
+.heatmap__square--1 { background: #c6e6d8; }
+.heatmap__square--2 { background: #8ccbb0; }
+.heatmap__square--3 { background: #46a582; }
+.heatmap__square--4 { background: var(--color-success); }
 .heatmap__square--selected { outline: 2px solid var(--color-text); outline-offset: 0; }
 .heatmap__legend {
   display: flex;
@@ -1130,7 +1149,7 @@ a:hover { text-decoration: underline; }
 .heatmap__legend .heatmap__square:last-of-type { margin-right: var(--space-1); }
 /* The tracker of one habit (habit details page): the habit's color, or the app's green without one.
    Successful days dark, skipped days (weekly habits) light, the rest gray. */
-.heatmap--habit { --heatmap-strong: var(--color-primary); --heatmap-light: #c2e6cb; }
+.heatmap--habit { --heatmap-strong: var(--color-success); --heatmap-light: #c6e6d8; }
 .heatmap--habit .heatmap__square--4 { background: var(--heatmap-strong); }
 .heatmap__square--skipped { background: var(--heatmap-light); }
 .heatmap__legend--habit { flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
