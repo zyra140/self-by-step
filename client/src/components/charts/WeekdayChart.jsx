@@ -8,8 +8,20 @@ const TICKS = [0, 25, 50, 75, 100]
 
 // "Dni tygodnia" chart: one bar per weekday with the share of successful habits on that weekday
 // in the chosen period, e.g. "w niedziele idzie mi najgorzej".
-// points = [{ weekday: 1-7, active, successful, rate }] from GET /api/habits/stats (chart.weekdays).
+// points = [{ weekday: 1-7, active, successful, rate }] from GET /api/habits/stats (chart.weekdays),
+// or null for "7 dni" (every weekday only once, nothing to compare): then the card stays with a short
+// note instead of the chart, at the same height, so the page does not jump when the period changes.
 export default function WeekdayChart({ points }) {
+  if (!points) {
+    return (
+      <figure className="card chart">
+        <figcaption className="chart__title">
+          Dni tygodnia <span className="chart__subtitle">% udanych nawyków</span>
+        </figcaption>
+        <p className="chart__empty">Wybierz 30 dni albo Wszystko, żeby porównać dni tygodnia.</p>
+      </figure>
+    )
+  }
   const axes = axisProps()
   const data = points.map((point) => ({ ...point, name: SHORT_NAMES[point.weekday - 1] }))
 

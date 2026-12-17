@@ -1123,6 +1123,17 @@ a:hover { text-decoration: underline; }
 .chart-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .chart__picker { margin-bottom: var(--space-3); }
 .chart { margin: 0; }
+/* "Dni tygodnia" for 7 days: a note in place of the chart, as tall as the chart (200 px) */
+.chart__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  padding: 0 var(--space-4);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
 .chart__title { margin-bottom: var(--space-2); font-weight: 600; }
 .chart__subtitle { font-weight: 400; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 /* Key of the dashed target line: a short dashed line in the same color as on the chart */

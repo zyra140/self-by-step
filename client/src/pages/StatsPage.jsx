@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
@@ -78,8 +78,12 @@ export default function StatsPage() {
     apiFetch(`/habits/stats?date=${today}&days=${period}`)
       .then((result) => {
         if (ignore) return
-        setData(result)
-        setLoadError('')
+        // Drawing the charts takes a moment (about 0.1-0.2 s). As a transition React may pause it
+        // when the user does something more urgent, e.g. taps another tab, so the app keeps responding.
+        startTransition(() => {
+          setData(result)
+          setLoadError('')
+        })
       })
       .catch((err) => {
         if (!ignore) setLoadError(err.message)
@@ -232,8 +236,8 @@ export default function StatsPage() {
                 />
               )}
 
-              {/* only for 30 days and "Wszystko" (null for 7 days) */}
-              {data.chart.weekdays && <WeekdayChart points={data.chart.weekdays} />}
+              {/* a chart for 30 days and "Wszystko"; for 7 days (null) a note in the same card */}
+              <WeekdayChart points={data.chart.weekdays} />
             </div>
           )}
 
