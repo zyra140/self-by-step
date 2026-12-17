@@ -1,6 +1,7 @@
 import { dayState, formatNumber, streakLabel } from '../utils/habits.js'
 import HabitBadge from './HabitBadge.jsx'
 import Icon from './Icon.jsx'
+import StreakFlame from './StreakFlame.jsx'
 
 // Text with the day's value: "1500 / 2000 ml" for a target, "1 / limit 2 kawy" for a limit.
 // Numbers in the Polish format ("7,5", "1 000 000"), the same as on the Statistics screen.
@@ -83,7 +84,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             )}
             {habit.streak?.count > 0 && (
               <span className="habit-tile__streak">
-                <Icon name="flame" size={14} />
+                <StreakFlame />
                 {streakLabel(habit.streak)}
               </span>
             )}

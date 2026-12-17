@@ -561,8 +561,26 @@ a:hover { text-decoration: underline; }
   color: var(--color-text-secondary);
 }
 .habit-tile__over { color: var(--color-danger); font-weight: 700; }
-/* the streak is gray: orange would look like the "Unikaj" badge */
+/* the streak text stays gray; only the flame is colored (StreakFlame.jsx: orange with a yellow core,
+   so it does not look like the orange "Unikaj" badge) */
 .habit-tile__streak { display: inline-flex; align-items: center; gap: 3px; }
+.streak-flame { flex-shrink: 0; overflow: visible; }
+.streak-flame__outer { fill: #f2600c; }
+.streak-flame__core { fill: #ffc21a; }
+/* a gentle flicker: the flame stretches up from its base, the core flickers out of step */
+.streak-flame__outer,
+.streak-flame__core { transform-box: fill-box; transform-origin: 50% 100%; }
+.streak-flame__outer { animation: flame-flicker 1.8s ease-in-out infinite; }
+.streak-flame__core { animation: flame-flicker 1.3s ease-in-out infinite reverse; }
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  30% { transform: scale(0.96, 1.07) skewX(-3deg); }
+  60% { transform: scale(1.03, 0.95) skewX(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame__outer,
+  .streak-flame__core { animation: none; }
+}
 .habit-tile .progress { height: 4px; margin-top: 3px; }
 /* a habit in the list on "Twoje nawyki": icon + name like on Today, chevron instead of buttons */
 .habit-row { justify-content: flex-start; padding: 10px var(--space-4) 10px 14px; }
