@@ -262,9 +262,10 @@ export default function ProfilePage() {
 
       <div className="profile-summary">
         <Avatar name={user.name} email={user.email} />
+        {/* without a name the e-mail is the main line (no "Bez imienia" placeholder) */}
         <div>
-          <p className="profile-summary__name">{user.name || 'Bez imienia'}</p>
-          <p className="profile-summary__email">{user.email}</p>
+          <p className="profile-summary__name">{user.name || user.email}</p>
+          {user.name && <p className="profile-summary__email">{user.email}</p>}
         </div>
       </div>
 
@@ -275,6 +276,18 @@ export default function ProfilePage() {
               <span className="list-row__label">Twoje nawyki</span>
               <Icon name="chevronRight" size={20} />
             </Link>
+          </li>
+          <li>
+            <Link to="/jar" className="list-row list-row--link">
+              <span className="list-row__label">Skarbonka</span>
+              <Icon name="chevronRight" size={20} />
+            </Link>
+          </li>
+          <li>
+            {/* logging out is a plain row, not a big button: it is used rarely */}
+            <button type="button" className="list-row list-row--link list-row--button" onClick={logout}>
+              <span className="list-row__label">Wyloguj się</span>
+            </button>
           </li>
         </ul>
       </div>
@@ -295,9 +308,6 @@ export default function ProfilePage() {
       </div>
 
       <div className="section profile-actions">
-        <button type="button" className="button button--secondary button--block" onClick={logout}>
-          Wyloguj się
-        </button>
         <DeleteAccount />
       </div>
     </section>

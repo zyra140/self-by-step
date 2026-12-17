@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
@@ -62,6 +62,26 @@ function rulesChanged(savedHabit, body) {
   )
 }
 
+// Messages shown under a field that the browser found invalid (required, min, max, step).
+// The browser's own bubbles are turned off, because their text depends on the browser's language.
+const FIELD_ERRORS = {
+  name: 'Podaj nazwę nawyku.',
+  unit: 'Podaj jednostkę, np. ml.',
+  targetValue: 'Podaj liczbę od 0 do 1 000 000.',
+  penaltyAmount: 'Podaj pełną kwotę od 1 do 10 000 zł.',
+}
+
+// Message under one field (empty when the field is fine). The id links it to the input (aria-describedby),
+// so a screen reader reads it together with the field.
+function FieldError({ name, errors }) {
+  if (!errors[name]) return null
+  return (
+    <span id={`${name}-error`} className="form__field-error">
+      {errors[name]}
+    </span>
+  )
+}
+
 // One page for both adding (/habits/new) and editing (/habits/:id/edit) a habit.
 export default function HabitFormPage() {
   const { id } = useParams() // undefined when adding a new habit
@@ -73,6 +93,8 @@ export default function HabitFormPage() {
   const [isLoading, setIsLoading] = useState(isEditing)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({}) // { fieldName: message } for invalid fields
+  const firstInvalid = useRef(null) // the first wrong field of one submit attempt
   const [attempt, setAttempt] = useState(0) // "Spróbuj ponownie" (LoadError) increases it, which loads again
 
   // In edit mode, load the habit once and fill the form with its values.
@@ -90,7 +112,30 @@ export default function HabitFormPage() {
   // Updates one field of the form, e.g. updateField('name', 'Woda').
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
+    setFieldErrors((current) => ({ ...current, [field]: undefined })) // a change hides the field's message
   }
+
+  // The browser checks the fields (required, min, max) before submitting and fires "invalid" on each
+  // wrong one. preventDefault() hides its bubble; our message is shown under the field instead.
+  function handleInvalid(event) {
+    event.preventDefault()
+    const field = event.target
+    setFieldErrors((current) => ({ ...current, [field.name]: FIELD_ERRORS[field.name] }))
+    // The events of one attempt come one after another; the first wrong field gets the focus,
+    // so the user sees what to fix. setTimeout clears the ref after all of them.
+    if (!firstInvalid.current) {
+      firstInvalid.current = field
+      field.focus()
+      setTimeout(() => (firstInvalid.current = null))
+    }
+  }
+
+  // Props of a checked input: its name and the link to its message.
+  const fieldProps = (name) => ({
+    name,
+    'aria-invalid': Boolean(fieldErrors[name]),
+    'aria-describedby': fieldErrors[name] ? `${name}-error` : undefined,
+  })
 
   // Runs a request, then goes to `nextPage`; on error shows the message and stays on the form.
   async function submit(request, nextPage) {
@@ -167,7 +212,7 @@ export default function HabitFormPage() {
   return (
     <section>
       <PageHeader title={title} />
-      <form className="form" onSubmit={handleSubmit}>
+      <form className="form" onSubmit={handleSubmit} onInvalidCapture={handleInvalid}>
         {/* Templates only when adding: a click fills in the form (the penalty stays off), the user can still
             change everything before saving. List: utils/habitTemplates.js */}
         {!isEditing && (
@@ -197,7 +242,9 @@ export default function HabitFormPage() {
             maxLength={40} // the same limit as on the server (routes/habits.js)
             placeholder={isAvoid ? 'np. Słodycze' : 'np. Siłownia'}
             required
+            {...fieldProps('name')}
           />
+          <FieldError name="name" errors={fieldErrors} />
         </label>
 
         {/* Icon and color: only the look, so they can always be changed (also when the habit has logs).
@@ -301,14 +348,14 @@ export default function HabitFormPage() {
                 checked={!isDaily}
                 onChange={() => updateField('daysPerWeek', 3)}
               />
-              <span>Kilka razy w tygodniu</span>
+              <span>W tygodniu</span>
             </label>
           </div>
         </div>
 
         {!isDaily && (
           <label className="form__field">
-            Ile dni w tygodniu
+            Ile razy w tygodniu
             <select
               value={form.daysPerWeek}
               onChange={(e) => updateField('daysPerWeek', Number(e.target.value))}
@@ -347,7 +394,9 @@ export default function HabitFormPage() {
                 maxLength={20}
                 placeholder={isAvoid ? 'np. kawy' : 'np. ml'}
                 required
+                {...fieldProps('unit')}
               />
+              <FieldError name="unit" errors={fieldErrors} />
             </label>
             <label className="form__field">
               {isAvoid ? 'Limit dzienny' : 'Cel dzienny'}
@@ -355,12 +404,15 @@ export default function HabitFormPage() {
                 type="number"
                 inputMode="decimal"
                 min="0"
+                max="1000000"
                 step="any"
                 value={form.targetValue}
                 onChange={(e) => updateField('targetValue', e.target.value)}
                 placeholder={isAvoid ? 'np. 2' : 'np. 2000'}
                 required
+                {...fieldProps('targetValue')}
               />
+              <FieldError name="targetValue" errors={fieldErrors} />
             </label>
           </div>
         )}
@@ -393,7 +445,9 @@ export default function HabitFormPage() {
                 onChange={(e) => updateField('penaltyAmount', e.target.value)}
                 placeholder="np. 10"
                 required
+                {...fieldProps('penaltyAmount')}
               />
+              <FieldError name="penaltyAmount" errors={fieldErrors} />
             </label>
             <p className="form__hint">
               {isDaily

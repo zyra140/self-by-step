@@ -189,29 +189,33 @@ export default function StatsPage() {
             <div className="section chart-list">
               <SuccessChart points={data.chart.success} unit={data.chart.unit} />
 
-              {/* one grid cell: the habit picker stays above its chart when the charts are side by side */}
+              {/* the habit picker is inside the chart's card, above the chart */}
               {chartHabit && (
-                <div className="chart-list__item">
-                  {numericHabits.length > 1 && (
-                    <div className="segmented" role="radiogroup" aria-label="Nawyk na wykresie">
-                      {numericHabits.map((habit) => (
-                        <label key={habit.id} className="segmented__option">
-                          <input
-                            type="radio"
-                            name="chart-habit"
-                            checked={habit.id === chartHabit.id}
-                            onChange={() => setChartHabitId(habit.id)}
-                          />
-                          <span>
-                            <HabitBadge habit={habit} />
-                            {habit.name}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  <ValueChart habit={chartHabit} points={data.chart.values[chartHabit.id]} unit={data.chart.unit} />
-                </div>
+                <ValueChart
+                  habit={chartHabit}
+                  points={data.chart.values[chartHabit.id]}
+                  unit={data.chart.unit}
+                  picker={
+                    numericHabits.length > 1 && (
+                      <div className="segmented chart__picker" role="radiogroup" aria-label="Nawyk na wykresie">
+                        {numericHabits.map((habit) => (
+                          <label key={habit.id} className="segmented__option">
+                            <input
+                              type="radio"
+                              name="chart-habit"
+                              checked={habit.id === chartHabit.id}
+                              onChange={() => setChartHabitId(habit.id)}
+                            />
+                            <span>
+                              <HabitBadge habit={habit} />
+                              {habit.name}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )
+                  }
+                />
               )}
 
               {/* only for 30 days and "Wszystko" (null for 7 days) */}

@@ -6,7 +6,8 @@ import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, point
 // Chart of one numeric habit (e.g. water in ml): the value per day (or the weekly average
 // for "Wszystko") as an area, with a dashed line at the target ("do") or limit ("avoid").
 // Days without a value are gaps. points = chart.values[habit.id] from GET /api/habits/stats.
-export default function ValueChart({ habit, points, unit }) {
+// picker: optional habit switcher shown at the top of the card (Statistics, more numeric habits).
+export default function ValueChart({ habit, points, unit, picker = null }) {
   const axes = axisProps()
   // The line in the habit's color (the darker shade, readable on white); the app's green without a color.
   const lineColor = cssVar(habit.color ? `--habit-${habit.color}-strong` : '--color-success')
@@ -26,6 +27,7 @@ export default function ValueChart({ habit, points, unit }) {
 
   return (
     <figure className="card chart">
+      {picker}
       {/* The dashed key explains the dashed target line (a label on the line would cover the data). */}
       <figcaption className="chart__title">
         {/* the habit's icon (if any) ties the chart to the habit; the chart keeps the app's green */}
