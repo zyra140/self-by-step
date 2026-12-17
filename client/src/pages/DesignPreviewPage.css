@@ -81,3 +81,6 @@
 
 /* Money box gallery (step 10b) */
 .design__jars { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-bottom: var(--space-5); }
+
+/* DayStairs examples side by side */
+.design__stairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-3); }

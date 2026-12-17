@@ -13,28 +13,31 @@ import './DesignPreviewPage.css'
 // Shows the visual decisions and mockups of the main screens built from the same
 // components and CSS classes as the real app, with made-up sample data.
 
+// Redesign "Schodki" (2026-12-17): navy for text and actions, green only for success.
 const COLORS = [
-  { token: '--color-bg', hex: '#f2f2f7', use: 'Tło strony' },
+  { token: '--color-bg', hex: '#f1f4f8', use: 'Tło strony' },
   { token: '--color-surface', hex: '#ffffff', use: 'Karty, listy, pola' },
-  { token: '--color-text', hex: '#1c1c1e', use: 'Tekst' },
-  { token: '--color-text-secondary', hex: '#636366', use: 'Tekst pomocniczy' },
-  { token: '--color-primary', hex: '#1f7a36', use: 'Akcja, wykonane' },
-  { token: '--color-primary-soft', hex: '#e3f3e7', use: 'Tło akcentu' },
-  { token: '--color-avoid', hex: '#b35500', use: 'Nawyki „unikaj”, serie' },
-  { token: '--color-danger', hex: '#d70015', use: 'Błędy, usuwanie' },
+  { token: '--color-text', hex: '#16213a', use: 'Tekst' },
+  { token: '--color-text-secondary', hex: '#566176', use: 'Tekst pomocniczy' },
+  { token: '--color-primary', hex: '#16213a', use: 'Akcja: przyciski, linki' },
+  { token: '--color-primary-soft', hex: '#e3e9f5', use: 'Tło akcji drugorzędnej' },
+  { token: '--color-success', hex: '#12805c', use: 'Tylko sukces: wykonane' },
+  { token: '--color-avoid', hex: '#9a4a00', use: 'Nawyki „unikaj”' },
+  { token: '--color-danger', hex: '#d70015', use: 'Błędy, niewykonane' },
+  { token: '--color-focus', hex: '#2b50d6', use: 'Obwódka fokusu' },
 ]
 
 // Same shape as the habits returned by GET /api/habits/today.
 const days = (count) => ({ count, unit: 'day' })
 const SAMPLE_HABITS = [
   {
-    id: 1, name: 'Siłownia', kind: 'do', success: true, log: {}, streak: { count: 3, unit: 'week' },
+    id: 1, name: 'Siłownia', icon: '🏋️', color: 'red', kind: 'do', success: true, log: {}, streak: { count: 3, unit: 'week' },
     weekProgress: { done: 3, required: 4, isFirstWeek: false },
   },
-  { id: 2, name: 'Woda', kind: 'do', unit: 'ml', targetValue: 2000, success: false, log: { value: 1500 }, streak: days(9) },
-  { id: 3, name: 'Bez słodyczy', kind: 'avoid', success: true, log: {}, streak: days(12) },
-  { id: 4, name: 'Sen', kind: 'do', unit: 'h', targetValue: 8, success: false, log: null, streak: days(0) },
-  { id: 5, name: 'Czytanie 20 minut', kind: 'do', success: false, log: null, streak: days(1) },
+  { id: 2, name: 'Woda', icon: '💧', color: 'blue', kind: 'do', unit: 'ml', targetValue: 2000, success: false, log: { value: 1500 }, streak: days(9) },
+  { id: 3, name: 'Bez słodyczy', icon: '🍬', color: 'pink', kind: 'avoid', success: true, log: {}, streak: days(12) },
+  { id: 4, name: 'Sen', icon: '😴', color: 'purple', kind: 'do', unit: 'h', targetValue: 8, success: false, log: null, streak: days(0) },
+  { id: 5, name: 'Czytanie 20 minut', icon: '📖', color: 'yellow', kind: 'do', success: false, log: null, streak: days(1) },
 ]
 
 const SAMPLE_MEALS = [
@@ -347,9 +350,15 @@ export default function DesignPreviewPage() {
       <section className="design__section">
         <h2 className="design__heading">2. Typografia</h2>
         <div className="card design__type">
-          <p style={{ fontSize: 'var(--font-size-xl)', fontWeight: 700 }}>Tytuł strony 34 px</p>
-          <p style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>Nagłówek sekcji 22 px</p>
-          <p style={{ fontSize: 'var(--font-size-md)' }}>Tekst podstawowy 17 px: Każdy dzień to nowy krok.</p>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--font-size-xl)', fontWeight: 800 }}>
+            Tytuł strony 40 px (Bricolage Grotesque)
+          </p>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
+            Nagłówek sekcji 22 px
+          </p>
+          <p style={{ fontSize: 'var(--font-size-md)' }}>
+            Tekst podstawowy 17 px (Atkinson Hyperlegible): Każdy dzień to nowy krok.
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
             Tekst pomocniczy 15 px
           </p>
@@ -364,6 +373,7 @@ export default function DesignPreviewPage() {
             <button type="button" className="button">Główny</button>
             <button type="button" className="button button--secondary">Drugorzędny</button>
             <button type="button" className="button button--danger">Usuń</button>
+            <button type="button" className="button button--outline">Inna kwota</button>
             <button type="button" className="button button--ghost">Anuluj</button>
             <button type="button" className="button button--icon" aria-label="Dodaj"><Icon name="plus" /></button>
           </div>
@@ -372,6 +382,7 @@ export default function DesignPreviewPage() {
             <input type="checkbox" className="switch" defaultChecked aria-label="Przełącznik" />
             <span className="badge badge--do">Wykonuj</span>
             <span className="badge badge--avoid">Unikaj</span>
+            <span className="badge badge--success">Cel tygodnia osiągnięty</span>
           </div>
           <HabitList habits={SAMPLE_HABITS.slice(0, 3)} />
         </div>
@@ -427,9 +438,22 @@ export default function DesignPreviewPage() {
         </figure>
       </section>
 
+      {/* Day progress stairs (DayStairs.jsx) in edge cases: none done, all done, many habits, all skipped */}
+      <section className="design__section">
+        <h2 className="design__heading">6. Schodki postępu dnia</h2>
+        <div className="design__stairs">
+          <DayStairs done={0} total={4} />
+          <DayStairs done={2} total={6} skipped={1} />
+          <DayStairs done={3} total={3} />
+          <DayStairs done={1} total={1} />
+          <DayStairs done={5} total={12} />
+          <DayStairs done={0} total={0} skipped={2} />
+        </div>
+      </section>
+
       {/* step 10b: every money box skin at every stage (a row per skin), plus the hidden (frosted) state */}
       <section className="design__section">
-        <h2 className="design__heading">6. Skarbonki (poziomy)</h2>
+        <h2 className="design__heading">7. Skarbonki (poziomy)</h2>
         {JAR_SKINS.map((skin) => (
           <div key={skin.id} className="design__jars">
             {skin.thresholds.map((threshold) => (
