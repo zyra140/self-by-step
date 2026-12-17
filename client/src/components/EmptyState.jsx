@@ -37,12 +37,13 @@ function StepsIllustration() {
 
 // Friendly screen shown when there is nothing to display yet,
 // e.g. a new user without habits. `action` is usually a button or a link;
-// `art` replaces the default footprints drawing (e.g. the money box on /jar).
+// `art` replaces the default footprints drawing (e.g. the money box on /jar); `title` is optional
+// (left out when the page heading already says it).
 export default function EmptyState({ title, text, action, art }) {
   return (
     <div className="empty-state">
       {art ?? <StepsIllustration />}
-      <h2 className="empty-state__title">{title}</h2>
+      {title && <h2 className="empty-state__title">{title}</h2>}
       <p className="empty-state__text">{text}</p>
       {action}
     </div>

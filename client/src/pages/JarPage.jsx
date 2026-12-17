@@ -57,7 +57,6 @@ export default function JarPage() {
               <MoneyJar amount={0} visible showNext={false} />
             </span>
           }
-          title="Skarbonka"
           text="Ustaw w nawyku karę, np. 5 zł. Za każdy opuszczony zaplanowany dzień tyle wrzucasz do skarbonki. Karę ustawisz przy dodawaniu nawyku."
           action={
             <Link to="/habits/new" className="button">
