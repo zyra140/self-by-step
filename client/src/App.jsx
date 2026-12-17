@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage.jsx'
 import HabitFormPage from './pages/HabitFormPage.jsx'
 import HabitsPage from './pages/HabitsPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
+import JarPage from './pages/JarPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
@@ -64,6 +65,7 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="/jar" element={<JarPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>

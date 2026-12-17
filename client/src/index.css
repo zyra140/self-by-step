@@ -762,7 +762,10 @@ a:hover { text-decoration: underline; }
 
 /* "Skarbonka" card (step 10b): a small box with its stars, what is left to put in, two buttons */
 .jar { display: flex; flex-direction: column; gap: 14px; padding: 14px 14px var(--space-4); }
-.jar__summary { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; }
+.jar__summary { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; color: var(--color-text); }
+.jar__summary:hover { text-decoration: none; }
+.jar__summary:hover .jar__title { text-decoration: underline; }
+.jar__summary > svg { flex-shrink: 0; color: var(--color-text-secondary); }
 /* the box drawing (MoneyJar.jsx) made small: no caption and no amount label inside */
 .jar__thumb {
   flex-shrink: 0;
@@ -796,32 +799,71 @@ a:hover { text-decoration: underline; }
 .jar__button { min-height: 46px; padding: 0 var(--space-4); font-size: var(--font-size-sm); }
 .jar__custom { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--space-2); }
 .jar__custom .form__field { flex: 1 1 8rem; }
-.jar__details > summary { cursor: pointer; font-size: var(--font-size-sm); color: var(--color-primary); font-weight: 600; }
-.jar__details-note { margin-top: var(--space-2); }
-.jar__subtitle {
-  margin-top: var(--space-3);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+/* /jar page (JarPage.jsx) */
+.jar-page__title { margin-bottom: var(--space-2); font-size: 1.25rem; font-weight: 700; }
+.jar-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: var(--space-5) 20px 20px; text-align: center; }
+.jar-hero .money-jar__art { width: 9.5rem; }
+.jar-hero .money-jar__caption,
+.jar-skins .money-jar__caption { display: none; }
+.jar-hero__name { font-size: 1.625rem; font-weight: 800; }
+.jar-hero__stars .money-jar__stars { font-size: 1.5rem; letter-spacing: 4px; color: #c4ccd8; }
+.jar-hero__note { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.jar-hero__note a { text-decoration: underline; } /* a link inside a sentence must not differ by color alone */
+.jar-hero__progress { width: 100%; height: 10px; margin-top: var(--space-2); }
+.jar-hero__progress .progress__bar { background: #d99a00; } /* gold: progress of the jar, not success */
+.jar-due { display: flex; flex-direction: column; gap: var(--space-3); padding: 20px; }
+.jar-due__amount { font-family: var(--font-display); font-size: 2.75rem; font-weight: 800; line-height: 1; }
+/* the 5 boxes in one row: reached ones on a light green tile, the current one with a navy ring,
+   the next ones grayed out */
+.jar-skins {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+.jar-skins__item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.jar-skins__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--color-bg);
+}
+.jar-skins__art .money-jar { width: 78%; } /* the figure gets the width, the drawing fills it */
+.jar-skins__art .money-jar__art { width: 100%; }
+.jar-skins__art .money-jar__label { display: none; }
+.jar-skins__item--done .jar-skins__art { background: var(--color-success-soft); }
+.jar-skins__item--now .jar-skins__art { box-shadow: inset 0 0 0 2px var(--color-primary); background: var(--color-surface); }
+.jar-skins__item--next .jar-skins__art .money-jar__art { filter: grayscale(1); opacity: 0.45; }
+.jar-skins__name { font-size: 0.75rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.jar-skins__note { font-size: 0.75rem; color: var(--color-text-secondary); line-height: 1.2; }
+.jar__item-text { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 0; }
+.jar__item-text .jar__muted { font-size: 0.875rem; }
 .jar__list { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--font-size-sm); }
 .jar__list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 36px;
+  min-height: 56px;
 }
 .jar__list li + li { border-top: 1px solid var(--color-separator); }
 .jar__muted { color: var(--color-text-secondary); }
 .jar__deposit { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .jar__undo {
   display: inline-flex;
-  padding: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: 12px;
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -889,9 +931,9 @@ a:hover { text-decoration: underline; }
 }
 .jar__level-up--big { background: #fff4d6; color: #7a5200; }
 .money-jar__glass { fill: #f7f9fb; }
-.money-jar__outline { fill: none; stroke: #b8c2cc; stroke-width: 3; }
+.money-jar__outline { fill: none; stroke: var(--color-text); stroke-width: 3; }
 .money-jar__shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.8; }
-.money-jar__slot { fill: #3a434c; }
+.money-jar__slot { fill: var(--color-text); }
 .money-jar__pile { transition: transform 0.6s ease-out; }
 .money-jar__box { transition: transform 0.6s ease-out; }
 /* last stage of a box: twinkling sparkles */

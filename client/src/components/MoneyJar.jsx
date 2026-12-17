@@ -23,7 +23,11 @@ import { STAGES, jarLevel } from '../utils/jarLevels.js'
 //   - trim: accent(color) draws the skin's ornament (jar band, pig collar, box corners, safe dial and
 //     bolts, treasure bands) in the color of the stage: plain -> bronze -> silver -> gold -> gold + sparkles,
 //   - size: the box grows from 80% (stage 1) to 100% (stage 5).
+// Flat style (redesign "Schodki"): every skin has the same navy outline (LINE, the app's text color)
+// and plain fills, like the rest of the interface.
 
+// Outline of every skin: the navy text color of the app (--color-text in index.css).
+const LINE = '#16213a'
 // Trim color of each stage; null = the skin's plain look.
 const TRIM = [null, '#b87333', '#d9dee4', '#f2b705', '#f2b705']
 // Size of the drawing at stage 1-5; it grows from the bottom center, so the box "stands" in place.
@@ -44,7 +48,7 @@ const SKINS = {
     front: (
       <>
         <path d="M27 50v54" className="money-jar__shine" />
-        <rect x="30" y="8" width="60" height="16" rx="5" fill="#8e9aa6" />
+        <rect x="30" y="8" width="60" height="16" rx="5" fill="#3e4a61" />
         <rect x="48" y="14" width="24" height="4" rx="2" className="money-jar__slot" />
       </>
     ),
@@ -60,21 +64,21 @@ const SKINS = {
     slotX: 53,
     label: { x: 18, y: 48, width: 62 },
     back: (
-      <g stroke="#c9667f" strokeWidth="2.5">
+      <g stroke={LINE} strokeWidth="2.5">
         <path d="M14 78q-9-2-7-9t8-1" fill="none" strokeLinecap="round" />
         {[28, 44, 66, 82].map((x) => (
-          <rect key={x} x={x} y="104" width="12" height="24" rx="4" fill="#f29bb1" />
+          <rect key={x} x={x} y="104" width="12" height="24" rx="4" fill="#ffc2dd" />
         ))}
-        <ellipse cx="58" cy="82" rx="46" ry="38" fill="#f7b3c4" />
-        <path d="M76 50 88 30 94 54Z" fill="#f29bb1" strokeLinejoin="round" />
-        <ellipse cx="104" cy="86" rx="9" ry="12" fill="#f29bb1" />
-        <circle cx="105" cy="82" r="1.8" fill="#c9667f" stroke="none" />
-        <circle cx="105" cy="90" r="1.8" fill="#c9667f" stroke="none" />
-        <circle cx="88" cy="68" r="3" fill="#3a2a30" stroke="none" />
+        <ellipse cx="58" cy="82" rx="46" ry="38" fill="#ffd9ec" />
+        <path d="M76 50 88 30 94 54Z" fill="#ffc2dd" strokeLinejoin="round" />
+        <ellipse cx="104" cy="86" rx="9" ry="12" fill="#ffc2dd" />
+        <circle cx="105" cy="82" r="1.8" fill={LINE} stroke="none" />
+        <circle cx="105" cy="90" r="1.8" fill={LINE} stroke="none" />
+        <circle cx="88" cy="68" r="3" fill={LINE} stroke="none" />
       </g>
     ),
     front: <rect x="42" y="42" width="22" height="4" rx="2" className="money-jar__slot" />,
-    rim: '#c9667f',
+    rim: LINE,
     // a collar with a medal
     accent: (color) =>
       color && (
@@ -97,15 +101,15 @@ const SKINS = {
     back: <path d="M22 56H98L106 72H14Z" fill="#6b4423" />, // the inside, seen from above
     front: (
       <>
-        <rect x="14" y="70" width="92" height="58" rx="3" fill="#c58a4f" stroke="#7a4e24" strokeWidth="3" />
+        <rect x="14" y="70" width="92" height="58" rx="3" fill="#c58a4f" stroke={LINE} strokeWidth="3" />
         <path d="M16 89H104M16 108H104" stroke="#a46d36" strokeWidth="2" />
-        <rect x="12" y="66" width="96" height="7" rx="2" fill="#a46d36" stroke="#7a4e24" strokeWidth="2" />
+        <rect x="12" y="66" width="96" height="7" rx="2" fill="#a46d36" stroke={LINE} strokeWidth="2" />
       </>
     ),
     // metal corners (iron when plain)
     accent: (color) =>
       [[12, 66], [96, 66], [12, 116], [96, 116]].map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="12" height="12" rx="2" fill={color ?? '#6b7280'} stroke="#4b5563" />
+        <rect key={`${x}-${y}`} x={x} y={y} width="12" height="12" rx="2" fill={color ?? '#6b7280'} stroke={LINE} />
       )),
   },
   // 5. (last level) steel safe with its door open: coins fill the dark inside
@@ -120,15 +124,15 @@ const SKINS = {
       <>
         <rect x="16" y="122" width="14" height="10" rx="2" fill="#4b5563" />
         <rect x="66" y="122" width="14" height="10" rx="2" fill="#4b5563" />
-        <rect x="8" y="16" width="82" height="108" rx="8" fill="#9aa4ae" stroke="#4b5563" strokeWidth="3" />
+        <rect x="8" y="16" width="82" height="108" rx="8" fill="#9aa4ae" stroke={LINE} strokeWidth="3" />
         <rect x="16" y="24" width="66" height="92" rx="3" fill="#2f3742" />
       </>
     ),
     front: (
       <>
-        <rect x="16" y="24" width="66" height="92" rx="3" fill="none" stroke="#4b5563" strokeWidth="2" />
+        <rect x="16" y="24" width="66" height="92" rx="3" fill="none" stroke={LINE} strokeWidth="2" />
         {/* the open door, swung to the right (seen at an angle) */}
-        <path d="M90 18 112 28V112L90 122Z" fill="#b8c1ca" stroke="#4b5563" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M90 18 112 28V112L90 122Z" fill="#b8c1ca" stroke={LINE} strokeWidth="3" strokeLinejoin="round" />
         <rect x="86" y="34" width="6" height="12" rx="2" fill="#4b5563" />
         <rect x="86" y="94" width="6" height="12" rx="2" fill="#4b5563" />
       </>
@@ -136,11 +140,11 @@ const SKINS = {
     // the dial, the handle and the bolts of the door (steel when plain)
     accent: (color) => (
       <>
-        <ellipse cx="101" cy="60" rx="6" ry="8" fill={color ?? '#6b7280'} stroke="#4b5563" strokeWidth="1.5" />
+        <ellipse cx="101" cy="60" rx="6" ry="8" fill={color ?? '#6b7280'} stroke={LINE} strokeWidth="1.5" />
         <ellipse cx="101" cy="60" rx="2" ry="3" fill="#4b5563" />
         <path d="M101 78v14" stroke={color ?? '#6b7280'} strokeWidth="4" strokeLinecap="round" />
         {[40, 104].map((y) => (
-          <circle key={y} cx="107" cy={y} r="2.2" fill={color ?? '#6b7280'} stroke="#4b5563" strokeWidth="0.8" />
+          <circle key={y} cx="107" cy={y} r="2.2" fill={color ?? '#6b7280'} stroke={LINE} strokeWidth="0.8" />
         ))}
       </>
     ),
@@ -158,14 +162,14 @@ const SKINS = {
     back: (
       <>
         {/* the open lid behind the chest and its dark inside */}
-        <path d="M12 64V36Q12 16 60 16Q108 16 108 36V64Z" fill="#d4961a" stroke="#8a5d08" strokeWidth="3" />
+        <path d="M12 64V36Q12 16 60 16Q108 16 108 36V64Z" fill="#d4961a" stroke={LINE} strokeWidth="3" />
         <path d="M20 64V40Q20 24 60 24Q100 24 100 40V64Z" fill="#6b4606" />
       </>
     ),
     front: (
       <>
-        <rect x="10" y="66" width="100" height="62" rx="6" fill="#e6a817" stroke="#8a5d08" strokeWidth="3" />
-        <rect x="7" y="62" width="106" height="10" rx="3" fill="#f5c542" stroke="#8a5d08" strokeWidth="2.5" />
+        <rect x="10" y="66" width="100" height="62" rx="6" fill="#e6a817" stroke={LINE} strokeWidth="3" />
+        <rect x="7" y="62" width="106" height="10" rx="3" fill="#f5c542" stroke={LINE} strokeWidth="2.5" />
         <rect x="52" y="74" width="16" height="18" rx="3" fill="#8a5d08" />
         <circle cx="60" cy="81" r="2.5" fill="#f5c542" />
         <rect x="59" y="82" width="2" height="5" fill="#f5c542" />
@@ -177,7 +181,7 @@ const SKINS = {
     // two bands on the front (dark gold when plain)
     accent: (color) =>
       [26, 86].map((x) => (
-        <rect key={x} x={x} y="72" width="8" height="55" fill={color ?? '#b7791f'} stroke="#8a5d08" strokeWidth="1" />
+        <rect key={x} x={x} y="72" width="8" height="55" fill={color ?? '#b7791f'} stroke={LINE} strokeWidth="1" />
       )),
     // higher stages: more treasure - gems on the heap and coins spilling over the edge
     onHeap: (stage) => (
@@ -235,7 +239,7 @@ function Crown({ x, y }) {
       className="money-jar__gem"
       d={`M${x - 9} ${y + 4}v-9l4.5 4 4.5-7 4.5 7 4.5-4v9Z`}
       fill="#fcd34d"
-      stroke="#8a5d08"
+      stroke={LINE}
       strokeWidth="1.2"
       strokeLinejoin="round"
     />
@@ -393,7 +397,7 @@ const BURST = [[0, -60], [42, -42], [60, 0], [42, 42], [0, 60], [-42, 42], [-60,
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// showNext: the "Następny poziom za X zł" line under the name (the Today card shows it in "Szczegóły" instead).
+// showNext: the "Następny poziom za X zł" line under the name (the /jar page shows its own progress bar instead).
 export default function MoneyJar({ amount, visible, dropKey = 0, celebrate = null, showNext = true }) {
   const artRef = useRef(null)
   const level = jarLevel(amount)

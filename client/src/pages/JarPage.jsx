@@ -1,0 +1,191 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Icon from '../components/Icon.jsx'
+import JarDeposit from '../components/JarDeposit.jsx'
+import MoneyJar, { Stars } from '../components/MoneyJar.jsx'
+import PageHeader from '../components/PageHeader.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import { useJar } from '../hooks/useJar.js'
+import { formatDate, localDateString } from '../utils/dates.js'
+import { pluralize } from '../utils/habits.js'
+import { JAR_SKINS, STAGES, jarLevel } from '../utils/jarLevels.js'
+
+// '2026-12-14T18:00:00Z' -> "14 grudnia" (the day on the user's device)
+function depositDate(createdAt) {
+  return formatDate(localDateString(new Date(createdAt)), { day: 'numeric', month: 'long' })
+}
+
+// "Skarbonka" page (/jar, opened from the card on Today): the box with its level and the progress to
+// the next one, what is left to put in, all 5 boxes, the penalties of each habit and the last deposits.
+// With the balance hidden (Profile setting) nothing here allows calculating it: a frosted jar, no level,
+// no box list, no amounts of penalties or deposits (only the number of missed days).
+export default function JarPage() {
+  const { user } = useAuth()
+  const peek = !user.jar_hidden
+  const [today] = useState(localDateString)
+  const { jar, dropKey, levelUp, isBusy, error, deposit, deleteDeposit } = useJar(today, peek)
+
+  const header = (
+    <PageHeader
+      title="Skarbonka"
+      subtitle={
+        <Link to="/" className="back-link">
+          <Icon name="chevronLeft" size={16} />
+          Dzisiaj
+        </Link>
+      }
+    />
+  )
+
+  if (!jar) {
+    return (
+      <section>
+        {header}
+        {error && <p className="form__error" role="alert">{error}</p>}
+      </section>
+    )
+  }
+  if (!jar.enabled) {
+    return (
+      <section>
+        {header}
+        <p className="card">Żaden nawyk nie ma kary do skarbonki. Kwotę kary ustawisz w formularzu nawyku.</p>
+      </section>
+    )
+  }
+
+  const { toDeposit, mayCost, deposited } = jar
+  const level = jarLevel(deposited)
+  // progress from the start of the current stage to the next level (0-100%)
+  const stageStart = level.skin.thresholds[level.stage - 1]
+  const toNext = level.isMax ? 100 : ((deposited - stageStart) / (level.nextAt - stageStart)) * 100
+
+  function handleDelete(item) {
+    if (window.confirm(`Usunąć wpłatę z ${depositDate(item.createdAt)}?`)) deleteDeposit(item)
+  }
+
+  return (
+    <section className="jar-page">
+      {header}
+
+      {/* the box and its level */}
+      <div className="card section jar-hero">
+        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={levelUp} showNext={false} />
+        {peek ? (
+          <>
+            <h2 className="jar-hero__name">{level.skin.name}</h2>
+            <span className="jar-hero__stars">
+              <Stars stage={level.stage} />
+            </span>
+            <p className="jar-hero__note">
+              Poziom {level.level} z {JAR_SKINS.length * STAGES}. W skarbonce {deposited} zł
+            </p>
+            <span
+              className="progress jar-hero__progress"
+              role="progressbar"
+              aria-label="Postęp do następnego poziomu"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(toNext)}
+            >
+              <span className="progress__bar" style={{ width: `${toNext}%` }} />
+            </span>
+            <p className="jar-hero__note">
+              {level.isMax ? 'Najwyższy poziom skarbonki' : `Następny poziom za ${level.nextAt - deposited} zł`}
+            </p>
+          </>
+        ) : (
+          <p className="jar-hero__note">
+            Zawartość jest ukryta. Możesz ją pokazać w <Link to="/profile">Profilu</Link>.
+          </p>
+        )}
+        {levelUp && (
+          <p className={`jar__level-up${levelUp.big ? ' jar__level-up--big' : ''}`} role="status">
+            {levelUp.text}
+          </p>
+        )}
+      </div>
+
+      {/* what is left to put into the real jar */}
+      <div className="card section jar-due">
+        <p className="jar__note">Do wrzucenia</p>
+        <p className="jar-due__amount">{toDeposit} zł</p>
+        {toDeposit === 0 && <p className="jar__note">Wszystko wrzucone. Tak trzymaj!</p>}
+        {mayCost > 0 && <p className="jar__note">Oczekujące: + {mayCost} zł, jeśli nie uzupełnisz ostatnich dni.</p>}
+        <JarDeposit toDeposit={toDeposit} isBusy={isBusy} deposit={deposit} />
+        {error && <p className="form__error" role="alert">{error}</p>}
+      </div>
+
+      {/* all 5 boxes: reached, current, next ones (hidden mode: not shown, the box tells the amount) */}
+      {peek && (
+        <div className="card section">
+          <h2 className="jar-page__title">Kolejne skarbonki</h2>
+          <ol className="jar-skins">
+            {JAR_SKINS.map((skin, index) => {
+              const state = index < level.skinIndex ? 'done' : index === level.skinIndex ? 'now' : 'next'
+              return (
+                <li key={skin.id} className={`jar-skins__item jar-skins__item--${state}`}>
+                  <span className="jar-skins__art">
+                    {/* the box at the start of its range, drawn small */}
+                    <MoneyJar amount={skin.thresholds[0]} visible showNext={false} />
+                  </span>
+                  <span className="jar-skins__name">{skin.name}</span>
+                  <span className="jar-skins__note">
+                    {state === 'done' ? 'zdobyta' : state === 'now' ? 'teraz' : `od ${skin.thresholds[0]} zł`}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      )}
+
+      <div className="card section">
+        <h2 className="jar-page__title">Kary za nawyki</h2>
+        <ul className="jar__list">
+          {jar.habits.map((habit) => (
+            <li key={habit.id}>
+              <span className="jar__item-text">
+                <strong>
+                  {habit.name}
+                  {habit.archived && <span className="jar__muted"> (archiwum)</span>}
+                </strong>
+                <span className="jar__muted">
+                  {habit.missed} {pluralize(habit.missed, 'nieudany dzień', 'nieudane dni', 'nieudanych dni')}
+                  {peek && ` × ${habit.penaltyAmount} zł`}
+                </span>
+              </span>
+              {peek && <strong>{habit.total} zł</strong>}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {jar.deposits.length > 0 && (
+        <div className="card section">
+          <h2 className="jar-page__title">Ostatnie wpłaty</h2>
+          <ul className="jar__list">
+            {jar.deposits.map((item) => (
+              <li key={item.id}>
+                <span>{depositDate(item.createdAt)}</span>
+                <span className="jar__deposit">
+                  {/* the amount stays hidden together with the jar */}
+                  <strong>{peek ? `${item.amount} zł` : '••• zł'}</strong>
+                  <button
+                    type="button"
+                    className="jar__undo"
+                    onClick={() => handleDelete(item)}
+                    disabled={isBusy}
+                    aria-label={`Usuń wpłatę z ${depositDate(item.createdAt)}`}
+                  >
+                    <Icon name="trash" size={18} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
