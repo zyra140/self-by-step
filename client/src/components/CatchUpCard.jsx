@@ -1,31 +1,28 @@
 import { Link } from 'react-router-dom'
 import { formatDate } from '../utils/dates.js'
-import { pluralize } from '../utils/habits.js'
 import Icon from './Icon.jsx'
 
-// "Uzupełnij poprzednie dni" card on the "Today" screen.
+// "Uzupełnij poprzednie dni" on the "Today" screen: one row per day, e.g. "Uzupełnij poniedziałek, 14 grudnia".
 // days: [{ date: 'YYYY-MM-DD', count }] from the API (/habits/today, missingDays):
 // earlier days of the 7-day edit window with no logs at all. Each day links to History.
-// Kept compact (one row per day, no description) so the habit list starts high on phones.
+// Kept compact (one short row per day) so the habit list starts high on phones.
 export default function CatchUpCard({ days }) {
   if (days.length === 0) return null
 
   return (
-    <div className="card section catch-up">
-      <h2 className="catch-up__title">Uzupełnij poprzednie dni</h2>
+    <nav className="section catch-up" aria-label="Uzupełnij poprzednie dni">
       <ul className="catch-up__days">
         {days.map((day) => (
           <li key={day.date}>
             <Link to={`/history?date=${day.date}`} className="catch-up__day">
-              <span>{formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-              <span className="catch-up__count">
-                {day.count} {pluralize(day.count, 'nawyk', 'nawyki', 'nawyków')}
-                <Icon name="chevronRight" size={16} />
+              <span>
+                Uzupełnij <strong>{formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
               </span>
+              <Icon name="chevronRight" size={18} />
             </Link>
           </li>
         ))}
       </ul>
-    </div>
+    </nav>
   )
 }

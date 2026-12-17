@@ -6,11 +6,11 @@ import { formatDate, localDateString } from '../utils/dates.js'
 import { pluralize } from '../utils/habits.js'
 import { jarLevel } from '../utils/jarLevels.js'
 import Icon from './Icon.jsx'
-import MoneyJar from './MoneyJar.jsx'
+import MoneyJar, { Stars } from './MoneyJar.jsx'
 
 // "Skarbonka" card on the Today screen (step 10b).
 // Penalties are calculated by the server from the logs (GET /api/jar); the user confirms
-// putting money into the real jar with "Potwierdź wpłatę" (POST /api/jar/deposits).
+// putting money into the real jar with "Wrzuć X zł" (POST /api/jar/deposits).
 // Hidden when no habit has a penalty.
 
 // Whether the balance is visible is an account setting (users.jar_hidden), changed only on the
@@ -114,46 +114,52 @@ export default function JarCard({ today }) {
 
   return (
     <div className="card section jar">
-      <div className="jar__header">
-        <h2 className="jar__title">Skarbonka</h2>
-        {!peek && (
-          <Link to="/profile" className="jar__hidden-note">
-            <Icon name="eyeOff" size={16} />
-            Zawartość ukryta
-          </Link>
-        )}
+      {/* summary row: small box, its stars and what is left to put in */}
+      <div className="jar__summary">
+        <span className="jar__thumb">
+          <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={levelUp} showNext={false} />
+        </span>
+        <span className="jar__summary-text">
+          <span className="jar__title-row">
+            <h2 className="jar__title">Skarbonka</h2>
+            {peek && <Stars stage={level.stage} />}
+            {!peek && (
+              <Link to="/profile" className="jar__hidden-note">
+                <Icon name="eyeOff" size={16} />
+                Zawartość ukryta
+              </Link>
+            )}
+          </span>
+          <span className="jar__note">
+            {toDeposit > 0 ? (
+              <>
+                Do wrzucenia <strong className="jar__amount">{toDeposit} zł</strong>
+              </>
+            ) : (
+              'Wszystko wrzucone. Tak trzymaj!'
+            )}
+          </span>
+        </span>
       </div>
 
-      <div className="jar__body">
-        <MoneyJar amount={deposited} visible={peek} dropKey={dropKey} celebrate={levelUp} showNext={false} />
-
-        <div className="jar__info">
-          <span className="jar__label">Do wrzucenia</span>
-          <span className={`jar__amount${toDeposit > 0 ? ' jar__amount--due' : ''}`}>{toDeposit} zł</span>
-          {toDeposit > 0 ? (
+      {!isCustomOpen && (
+        <div className="jar__actions">
+          {toDeposit > 0 && (
             <button
               type="button"
               className="button jar__button"
               onClick={() => deposit(toDeposit)}
               disabled={isBusy}
-              aria-label={`Potwierdź wpłatę ${toDeposit} zł do skarbonki`}
+              aria-label={`Wrzuć ${toDeposit} zł do skarbonki`}
             >
-              Potwierdź {toDeposit} zł
-            </button>
-          ) : (
-            <span className="jar__note">Wszystko wrzucone. Tak trzymaj!</span>
-          )}
-          {!isCustomOpen && (
-            <button
-              type="button"
-              className="button button--ghost jar__button"
-              onClick={() => setIsCustomOpen(true)}
-            >
-              Inna kwota
+              Wrzuć {toDeposit} zł
             </button>
           )}
+          <button type="button" className="button button--outline jar__button" onClick={() => setIsCustomOpen(true)}>
+            Inna kwota
+          </button>
         </div>
-      </div>
+      )}
 
       {levelUp && (
         <p className={`jar__level-up${levelUp.big ? ' jar__level-up--big' : ''}`} role="status">

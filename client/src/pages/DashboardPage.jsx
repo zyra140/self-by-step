@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import CatchUpCard from '../components/CatchUpCard.jsx'
+import DayStairs from '../components/DayStairs.jsx'
 import DayHabitList from '../components/DayHabitList.jsx'
 import { FirstHabitState } from '../components/EmptyState.jsx'
 import Icon from '../components/Icon.jsx'
 import JarCard from '../components/JarCard.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import ProgressCard from '../components/ProgressCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 
@@ -79,7 +79,7 @@ export default function DashboardPage() {
       <div className="today">
         {/* side column: first in HTML, so on phones it stays above the habit list */}
         <div className="today__aside">
-          <ProgressCard done={doneCount} total={counted.length} skipped={habits.length - counted.length} />
+          <DayStairs done={doneCount} total={counted.length} skipped={habits.length - counted.length} />
           <CatchUpCard days={missingDays} />
         </div>
         <div className="section today__main">

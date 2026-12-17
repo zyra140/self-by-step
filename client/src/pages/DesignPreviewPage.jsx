@@ -5,7 +5,7 @@ import Logo from '../components/Logo.jsx'
 import MoneyJar from '../components/MoneyJar.jsx'
 import { TabBar, TopBar } from '../components/Navigation.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import ProgressCard from '../components/ProgressCard.jsx'
+import DayStairs from '../components/DayStairs.jsx'
 import { JAR_SKINS } from '../utils/jarLevels.js'
 import './DesignPreviewPage.css'
 
@@ -132,7 +132,7 @@ function TodayScreen() {
   return (
     <>
       <PageHeader subtitle="sobota, 12 grudnia" title="Dzisiaj" action={<AddButton />} />
-      <ProgressCard done={doneCount} total={SAMPLE_HABITS.length} />
+      <DayStairs done={doneCount} total={SAMPLE_HABITS.length} />
       <div className="section">
         <h2 className="section__title">Nawyki</h2>
         <HabitList habits={SAMPLE_HABITS} />

@@ -256,8 +256,8 @@ function heapY(x) {
 }
 const INNER_COINS = [[28, 18], [62, 24], [92, 16], [44, 36], [78, 42], [30, 54], [64, 60], [96, 58]]
 
-// Stars of the stage, e.g. stage 2: ★★☆☆☆ (gold = reached)
-function Stars({ stage }) {
+// Stars of the stage, e.g. stage 2: ★★☆☆☆ (gold = reached). Also used by the small jar card on Today.
+export function Stars({ stage }) {
   return (
     <span className="money-jar__stars" aria-hidden="true">
       {Array.from({ length: STAGES }, (_, i) => (
