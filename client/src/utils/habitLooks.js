@@ -18,8 +18,3 @@ export const HABIT_COLORS = [
   { key: 'pink', label: 'różowy' },
   { key: 'purple', label: 'fioletowy' },
 ]
-
-// CSS classes for a habit row in its color (side stripe, light tint, progress bar), '' without a color.
-export function habitColorClass(habit) {
-  return habit.color ? ` habit-color habit-color--${habit.color}` : ''
-}

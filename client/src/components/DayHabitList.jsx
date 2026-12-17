@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { apiFetch } from '../api/client.js'
 import { dayState, formatNumber } from '../utils/habits.js'
 import HabitTile from './HabitTile.jsx'
+import LogOptionsSheet from './LogOptionsSheet.jsx'
 import UndoToast from './UndoToast.jsx'
 
 // Words for the "Cofnij" bar after a status change, e.g. "Siłownia: wykonane".
@@ -51,52 +52,6 @@ function ValueEditor({ habit, isBusy, onSave, onClear }) {
   )
 }
 
-// Options under a habit, opened with the "⋯" button (step 10a):
-// "Niewykonane" (yes/no habits), "Pomiń" (weekly habits, limited per week) and "Wyczyść".
-// The option matching the current state is highlighted (aria-pressed).
-function LogOptions({ habit, isBusy, onStatus, onClear }) {
-  const state = dayState(habit)
-  const skips = habit.skips
-  // The current day's skip is already counted in `used`, so a skipped day can always stay skipped.
-  const skipsLeft = skips ? skips.allowed - skips.used : 0
-  const optionClass = (isActive) => `button ${isActive ? 'button--secondary' : 'button--ghost'} log-options__button`
-
-  return (
-    <div className="log-options">
-      {habit.targetValue == null && (
-        <button
-          type="button"
-          className={optionClass(state === 'missed')}
-          aria-pressed={state === 'missed'}
-          onClick={() => onStatus('missed')}
-          disabled={isBusy}
-        >
-          Niewykonane
-        </button>
-      )}
-      {skips && (
-        <button
-          type="button"
-          className={optionClass(state === 'skipped')}
-          aria-pressed={state === 'skipped'}
-          onClick={() => onStatus('skipped')}
-          disabled={isBusy || (skipsLeft <= 0 && state !== 'skipped')}
-        >
-          Pomiń
-          <span className="log-options__hint">
-            {state === 'skipped' ? `${skips.used} z ${skips.allowed} w tym tygodniu` : `zostało ${skipsLeft} z ${skips.allowed}`}
-          </span>
-        </button>
-      )}
-      {habit.log && (
-        <button type="button" className={optionClass(false)} onClick={onClear} disabled={isBusy}>
-          Wyczyść
-        </button>
-      )}
-    </div>
-  )
-}
-
 // Next state of a yes/no habit after a tap on its round button. Repeated taps go round:
 // none -> done -> skipped -> missed -> none. "Skipped" is left out for daily habits and when the
 // week has no skips left. Returns the status for the API, or null = delete the log.
@@ -120,7 +75,7 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null) // habit being saved, to block double clicks
   // The habit with something open under it: { id, panel: 'value' | 'options' }, or null.
-  // 'value' = the form for entering a numeric value, 'options' = "not done / skip" (the "⋯" button).
+  // 'value' = the form for entering a numeric value, 'options' = the "⋯" sheet (LogOptionsSheet).
   const [expanded, setExpanded] = useState(null)
   // The last change that can still be undone: { key, text, habit, path, previousLog }, or null.
   // Only the last change can be undone; the next one replaces it.
@@ -187,6 +142,7 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
   // The "⋯" button: yes/no habits can be "not done", weekly habits can be skipped.
   // A daily numeric habit has nothing to offer here (its value decides), so it gets no button.
   const hasOptions = (habit) => habit.targetValue == null || habit.skips != null
+  const optionsHabit = habits.find((habit) => isOpen(habit, 'options'))
 
   return (
     <>
@@ -198,18 +154,10 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
               habit={habit}
               onToggle={editable ? () => handleToggle(habit) : undefined}
               onMore={editable && hasOptions(habit) ? () => togglePanel(habit, 'options') : undefined}
-              isExpanded={expanded?.id === habit.id}
+              isExpanded={isOpen(habit, 'value')}
               isMenuOpen={isOpen(habit, 'options')}
               showLogStatus={showLogStatus}
             >
-              {editable && isOpen(habit, 'options') && (
-                <LogOptions
-                  habit={habit}
-                  isBusy={busyId === habit.id}
-                  onStatus={(status) => setStatus(habit, status)}
-                  onClear={() => clearLog(habit)}
-                />
-              )}
               {editable && isOpen(habit, 'value') && (
                 <ValueEditor
                   habit={habit}
@@ -222,6 +170,17 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
           </li>
         ))}
       </ul>
+      {/* "⋯" options of the habit whose sheet is open (rendered once, outside the list) */}
+      {editable && optionsHabit && (
+        <LogOptionsSheet
+          habit={optionsHabit}
+          date={date}
+          isBusy={busyId === optionsHabit.id}
+          onStatus={(status) => setStatus(optionsHabit, status)}
+          onClear={() => clearLog(optionsHabit)}
+          onClose={() => setExpanded(null)}
+        />
+      )}
       {/* The live region is always on the page, so screen readers read each new message in it. */}
       <div className="toast-region" role="status">
         {undo && <UndoToast key={undo.key} text={undo.text} onUndo={handleUndo} onClose={closeUndo} />}

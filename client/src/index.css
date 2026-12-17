@@ -145,6 +145,7 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   font-size: var(--font-size-sm);
+  animation: sheet-up 0.2s ease-out;
 }
 .toast__text { min-width: 0; overflow-wrap: anywhere; }
 .toast__action {
@@ -152,15 +153,15 @@ a:hover { text-decoration: underline; }
   min-height: 44px; /* touch target */
   padding: 0 var(--space-3);
   font: inherit;
-  font-weight: 600;
-  color: #8fe0a3; /* light green, 10:1 contrast on the dark background */
-  background: none;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   cursor: pointer;
 }
-.toast__action:hover { background: rgba(255, 255, 255, 0.12); }
-.toast__action:focus-visible { outline-color: #8fe0a3; }
+.toast__action:hover { background: rgba(255, 255, 255, 0.24); }
+.toast__action:focus-visible { outline-color: #fff; }
 
 /* Mobile: tab bar fixed at the bottom of the screen */
 .tabbar {
@@ -305,6 +306,9 @@ a:hover { text-decoration: underline; }
 .button--danger:hover { background: #ffd9dd; }
 .button--ghost { background: transparent; color: var(--color-primary); }
 .button--ghost:hover { background: var(--color-primary-soft); }
+/* white button with an outline, e.g. "Anuluj" in the options sheet */
+.button--outline { background: var(--color-surface); color: var(--color-primary); box-shadow: inset 0 0 0 2px #d5dce6; }
+.button--outline:hover { background: var(--color-bg); }
 .button--block { width: 100%; }
 /* small rounded buttons in a wrapping row, e.g. the habit templates in the add habit form */
 .chip-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -476,6 +480,7 @@ a:hover { text-decoration: underline; }
 }
 .badge--do { background: var(--color-primary-soft); color: var(--color-primary); }
 .badge--avoid { background: var(--color-avoid-soft); color: var(--color-avoid); }
+.badge--success { background: var(--color-success-soft); color: var(--color-success-dark); }
 /* History: a numeric habit without a value ("Brak wpisu") vs one that missed its target ("Nieudany") */
 .badge--empty { background: var(--color-fill); color: var(--color-text-secondary); }
 .badge--failed { background: var(--color-danger-soft); color: var(--color-danger); }
@@ -494,75 +499,69 @@ a:hover { text-decoration: underline; }
   transition: width 0.3s;
 }
 
-/* ===== 9. Habit tile (one habit on the "Today" and "History" screens) ===== */
-.habit-tile { padding: var(--space-3) var(--space-4); }
+/* ===== 9. Habit row (one habit on the "Today" and "History" screens) ===== */
+.habit-tile { padding: 10px var(--space-3) 10px 14px; }
 .habit-tile__row { display: flex; align-items: center; gap: var(--space-3); }
-/* the round check button; 44px tap area around a 28px circle */
+/* the round state button on the right: empty ring = nothing marked, "+" = enter a value */
 .habit-tile__check {
-  position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: var(--tap-size);
   height: var(--tap-size);
-  margin: calc(var(--space-2) * -1);
   padding: 0;
-  border: none;
-  background: none;
-  color: #fff;
-  cursor: pointer;
-}
-.habit-tile__check::before {
-  content: '';
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border: 2px solid #c7c7cc;
+  border: 2px solid #c4ccd8;
   border-radius: 50%;
-  transition: background 0.2s, border-color 0.2s;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.1s;
 }
-.habit-tile__check svg { position: relative; }
+.habit-tile__check:active:not(:disabled) { transform: scale(0.92); }
 .habit-tile__check:disabled { cursor: default; }
-.habit-tile--done .habit-tile__check::before { border-color: var(--color-success); background: var(--color-success); }
-/* step 10a: "not done" = red circle with a cross, skipped = gray circle with a dash and a dimmed name */
-.habit-tile--missed .habit-tile__check::before { border-color: var(--color-danger); background: var(--color-danger); }
-.habit-tile--skipped .habit-tile__check { color: var(--color-text-secondary); }
-.habit-tile--skipped .habit-tile__check::before { background: var(--color-fill); }
+.habit-tile--done .habit-tile__check { border-color: var(--color-success); background: var(--color-success); color: #fff; }
+/* step 10a: "not done" = red circle with a cross, skipped = gray circle with ">>" and a dimmed name */
+.habit-tile--missed .habit-tile__check { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
+.habit-tile--skipped .habit-tile__check { border-color: var(--color-fill); background: var(--color-fill); }
 .habit-tile--skipped .habit-tile__name { color: var(--color-text-secondary); }
-/* "⋯" button at the end of the row: opens the "not done / skip" options */
+/* "⋯" button before the state button: opens the options sheet */
 .habit-tile__more {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--tap-size);
+  width: 36px;
   height: var(--tap-size);
-  margin: calc(var(--space-2) * -1);
+  margin-right: calc(var(--space-2) * -1);
   padding: 0;
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-secondary);
   cursor: pointer;
 }
 .habit-tile__more:hover,
-.habit-tile__more[aria-expanded='true'] { background: var(--color-fill); }
+.habit-tile__more[aria-expanded='true'] { background: var(--color-bg); color: var(--color-text); }
 .habit-tile__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.habit-tile__name { font-weight: 500; }
+.habit-tile__name { font-weight: 700; line-height: 1.2; }
 .habit-tile__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
+  gap: var(--space-1) 10px;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
 }
-.habit-tile__over { color: var(--color-danger); font-weight: 600; }
-.habit-tile__streak { display: inline-flex; align-items: center; gap: 2px; color: var(--color-avoid); }
-.habit-tile .progress { margin-top: var(--space-1); }
+.habit-tile__over { color: var(--color-danger); font-weight: 700; }
+/* the streak is gray: orange would look like the "Unikaj" badge */
+.habit-tile__streak { display: inline-flex; align-items: center; gap: 3px; }
+.habit-tile .progress { height: 4px; margin-top: 3px; }
+/* a habit in the list on "Twoje nawyki": icon + name like on Today, chevron instead of buttons */
+.habit-row { justify-content: flex-start; padding: 10px var(--space-4) 10px 14px; }
 
-/* The habit's emoji icon on a colored circle, before its name (HabitBadge.jsx); gray without a color. */
+/* The habit's emoji icon on its color, before its name (HabitBadge.jsx); gray without a color.
+   The color is only the icon's background: green / red keep their meaning of success / failure. */
 .habit-badge {
   display: inline-flex;
   align-items: center;
@@ -575,6 +574,18 @@ a:hover { text-decoration: underline; }
   font-size: 0.9em;
   line-height: 1;
   vertical-align: middle;
+}
+/* the bigger rounded square at the start of a habit row (variant="tile") */
+.habit-badge--tile {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-right: 0;
+  border-radius: 13px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
 }
 
 /* Habit form: icon and color pickers. Each option is a round button; the chosen one gets a green ring. */
@@ -612,43 +623,91 @@ a:hover { text-decoration: underline; }
 .habit-badge--pink { background: var(--habit-pink); }
 .habit-badge--purple { background: var(--habit-purple); }
 
-/* A habit row in its color (habitColorClass() in utils/habitLooks.js): a stripe on the left edge,
-   a very light tint of the whole row and the progress bar in the darker shade. Each color class only
-   sets two variables, so the rules below are written once. The stripe is an inset shadow, not a border,
-   so the content does not move compared to rows without a color. */
-.habit-color--blue { --habit: var(--habit-blue); --habit-strong: var(--habit-blue-strong); }
-.habit-color--teal { --habit: var(--habit-teal); --habit-strong: var(--habit-teal-strong); }
-.habit-color--green { --habit: var(--habit-green); --habit-strong: var(--habit-green-strong); }
-.habit-color--yellow { --habit: var(--habit-yellow); --habit-strong: var(--habit-yellow-strong); }
-.habit-color--orange { --habit: var(--habit-orange); --habit-strong: var(--habit-orange-strong); }
-.habit-color--red { --habit: var(--habit-red); --habit-strong: var(--habit-red-strong); }
-.habit-color--pink { --habit: var(--habit-pink); --habit-strong: var(--habit-pink-strong); }
-.habit-color--purple { --habit: var(--habit-purple); --habit-strong: var(--habit-purple-strong); }
-.habit-color {
-  box-shadow: inset 4px 0 0 var(--habit-strong);
-  background: color-mix(in srgb, var(--habit) 35%, var(--color-surface));
-}
-.habit-color .progress__bar { background: var(--habit-strong); }
-
-/* form under a numeric habit for entering today's value; indented to line up with the habit name */
+/* form under a numeric habit for entering the day's value; indented to line up with the habit name */
 .value-editor {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
-  padding-left: calc(28px + var(--space-3));
+  padding-left: calc(40px + var(--space-3));
 }
 .value-editor .input { flex: 1; min-width: 0; }
 
-/* "Niewykonane / Pomiń / Wyczyść" under a habit, indented like the value form */
-.log-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-left: calc(28px + var(--space-3));
+/* Options sheet of a habit ("⋯", LogOptionsSheet.jsx): a native <dialog>.
+   Phones: a sheet at the bottom of the screen; from 768px: a small window in the middle. */
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: none;
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  animation: sheet-up 0.25s ease-out;
 }
-.log-options__button { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); }
-.log-options__hint { font-weight: 400; color: var(--color-text-secondary); }
+.sheet::backdrop { background: rgba(22, 33, 58, 0.5); }
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0; }
+}
+.sheet__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 10px var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+.sheet__handle { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #d5dce6; }
+.sheet__header { display: flex; align-items: center; gap: var(--space-3); }
+.sheet__header .habit-badge--tile { width: 44px; height: 44px; border-radius: 14px; }
+.sheet__title { font-size: var(--font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
+.sheet__date { font-size: 0.875rem; color: var(--color-text-secondary); }
+.sheet__options {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-fill);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.sheet__option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px var(--space-4);
+  border: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet__option + .sheet__option { border-top: 1px solid var(--color-separator); }
+.sheet__option:hover:not(:disabled) { background: var(--color-bg); }
+.sheet__option:disabled { cursor: default; }
+.sheet__option:disabled .sheet__label,
+.sheet__option:disabled .sheet__icon { opacity: 0.5; }
+.sheet__option:focus-visible { outline-offset: -3px; }
+.sheet__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #eef1f6;
+  color: #3e4a61;
+}
+.sheet__icon--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.sheet__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.sheet__label { font-weight: 700; }
+.sheet__hint { font-size: 0.875rem; color: var(--color-text-secondary); }
+.sheet__check { flex-shrink: 0; display: flex; color: var(--color-text); }
+@media (min-width: 768px) {
+  .sheet { max-width: 26rem; margin: auto; border-radius: var(--radius-lg); }
+  .sheet__handle { display: none; }
+  .sheet__content { padding: var(--space-5); }
+}
 
 /* card with today's progress ("3 z 5 nawyków wykonanych") */
 .progress-card { display: flex; flex-direction: column; gap: var(--space-2); }

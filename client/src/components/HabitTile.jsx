@@ -1,4 +1,3 @@
-import { habitColorClass } from '../utils/habitLooks.js'
 import { dayState, formatNumber, streakLabel } from '../utils/habits.js'
 import HabitBadge from './HabitBadge.jsx'
 import Icon from './Icon.jsx'
@@ -14,9 +13,10 @@ function valueText(habit, value) {
 }
 
 const STATE_LABELS = { done: 'wykonane', missed: 'niewykonane', skipped: 'pominięte', none: 'nieoznaczone' }
-const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'minus' }
+const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'skip' }
 
-// One habit as a list row: round check button, name, details.
+// One habit as a row of a white sheet: icon, name, details, then the "⋯" button and the round
+// state button on the right (where the thumb reaches on a phone).
 // habit: { name, kind, unit, targetValue, success, log, streak, weekProgress, skips }
 //   success      - whether the day is a success (calculated by the server, lib/streaks.js)
 //   log          - the day's log or null; for numeric habits log.value is the entered value;
@@ -27,7 +27,8 @@ const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'minus' }
 //   skips        - { used, allowed } skipped days in the week, null for daily habits (optional)
 // onToggle: called when the round button is pressed (no onToggle = read-only tile).
 // onMore:   called when the "⋯" button is pressed (no onMore = no button); it opens the
-//   "not done / skip" options, shown as children. isExpanded = the value form or the options are open.
+//   "not done / skip" options sheet (LogOptionsSheet). isExpanded = the value form is open,
+//   isMenuOpen = the options sheet is open.
 // showLogStatus: for numeric habits show "Brak wpisu" (no value entered) or "Nieudany" (value entered,
 //   but the target was missed / the limit exceeded); used in History. Yes/no habits need no label:
 //   the round button already shows done / not done / skipped.
@@ -48,25 +49,17 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
 
   const buttonLabel = isNumeric ? `${habit.name}: wpisz wartość` : `${habit.name}: ${STATE_LABELS[state]}`
 
+  // Icon in the state button: the state's icon, "+" for a numeric habit without success
+  // (tapping it opens the value form), nothing for an unmarked yes/no habit (empty circle).
+  const buttonIcon = STATE_ICONS[state] ?? (isNumeric ? 'plus' : null)
+
   return (
-    <div className={`habit-tile habit-tile--${state}${habitColorClass(habit)}`}>
+    <div className={`habit-tile habit-tile--${state}`}>
       <div className="habit-tile__row">
-        <button
-          type="button"
-          className="habit-tile__check"
-          onClick={onToggle}
-          disabled={!onToggle}
-          aria-label={buttonLabel}
-          {...(isNumeric ? { 'aria-expanded': isExpanded && !isMenuOpen } : { 'aria-pressed': habit.success })}
-        >
-          {STATE_ICONS[state] && <Icon name={STATE_ICONS[state]} size={16} strokeWidth={3} />}
-        </button>
+        <HabitBadge habit={habit} variant="tile" />
 
         <div className="habit-tile__body">
-          <span className="habit-tile__name">
-            <HabitBadge habit={habit} />
-            {habit.name}
-          </span>
+          <span className="habit-tile__name">{habit.name}</span>
           <span className="habit-tile__meta">
             {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
             {isSkipped && <span className="badge badge--empty">Pominięty</span>}
@@ -77,7 +70,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             {isNumeric && !isSkipped && (
               <span className={isOverLimit ? 'habit-tile__over' : undefined}>{valueText(habit, value)}</span>
             )}
-            {isWeekDone && <span className="badge badge--do">Cel tygodnia osiągnięty</span>}
+            {isWeekDone && <span className="badge badge--success">Cel tygodnia osiągnięty</span>}
             {week && !isWeekDone && (
               <span>
                 {week.done}/{week.required} w tym tygodniu{week.isFirstWeek && ' (pierwszy tydzień)'}
@@ -107,12 +100,24 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             type="button"
             className="habit-tile__more"
             onClick={onMore}
+            aria-haspopup="dialog"
             aria-expanded={isMenuOpen}
             aria-label={`${habit.name}: więcej opcji`}
           >
             <Icon name="more" strokeWidth={3} />
           </button>
         )}
+
+        <button
+          type="button"
+          className="habit-tile__check"
+          onClick={onToggle}
+          disabled={!onToggle}
+          aria-label={buttonLabel}
+          {...(isNumeric ? { 'aria-expanded': isExpanded } : { 'aria-pressed': habit.success })}
+        >
+          {buttonIcon && <Icon name={buttonIcon} size={20} strokeWidth={3} />}
+        </button>
       </div>
       {children}
     </div>

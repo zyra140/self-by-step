@@ -6,19 +6,16 @@ import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import { habitColorClass } from '../utils/habitLooks.js'
 import { frequencyLabel, targetLabel } from '../utils/habits.js'
 
 // One habit as a link to its details page (/habits/:id): name, kind, frequency and target.
 function HabitRow({ habit }) {
   return (
     <li>
-      <Link to={`/habits/${habit.id}`} className={`list-row list-row--link${habitColorClass(habit)}`}>
+      <Link to={`/habits/${habit.id}`} className="list-row list-row--link habit-row">
+        <HabitBadge habit={habit} variant="tile" />
         <span className="habit-tile__body">
-          <span className="habit-tile__name">
-            <HabitBadge habit={habit} />
-            {habit.name}
-          </span>
+          <span className="habit-tile__name">{habit.name}</span>
           <span className="habit-tile__meta">
             {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
             <span>{[frequencyLabel(habit.daysPerWeek), targetLabel(habit)].filter(Boolean).join(' · ')}</span>

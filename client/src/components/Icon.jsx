@@ -25,7 +25,9 @@ const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M7 7l10 10M17 7 7 17" />, // "not done" on a habit tile
-  minus: <path d="M7 12h10" />, // "skipped" on a habit tile
+  minus: <path d="M7 12h10" />,
+  skip: <path d="M6 6l6 6-6 6M13 6l6 6-6 6" />, // "skipped" (a planned rest day)
+  trash: <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" />, // "Wyczyść" (delete the log)
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />, // three dots, drawn with a thick round line
   // History calendar: a day that can no longer be edited / a day that can still be filled in
   lock: (
