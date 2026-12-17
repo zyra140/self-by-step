@@ -741,8 +741,28 @@ a:hover { text-decoration: underline; }
 .day-stairs__step .day-stairs__tread { fill: #c4ccd8; }
 .day-stairs__step--done rect { fill: var(--color-success); }
 .day-stairs__step--done .day-stairs__tread { fill: var(--color-success-dark); }
+/* the same colors as the habit's round button: red = missed, pale + dashed = skipped */
+.day-stairs__step--missed rect { fill: var(--color-danger); }
+.day-stairs__step--missed .day-stairs__tread { fill: #a50010; }
+.day-stairs__step--skipped rect:first-child { fill: var(--color-bg); stroke: #8b95a7; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.day-stairs__step--skipped .day-stairs__tread { fill: none; }
 .day-stairs__flag { stroke: var(--color-text); stroke-width: 2.5; stroke-linecap: round; }
-.day-stairs__flag-cloth { fill: var(--color-text); }
+.day-stairs__flag-cloth { fill: var(--color-text); transform-box: fill-box; transform-origin: 0 50%; }
+/* every habit done: the flag turns green and waves; both start after the dot's jump (0.45 s) has landed */
+.day-stairs__flag-cloth--reached {
+  fill: var(--color-success);
+  transition: fill 0.3s 0.45s;
+  animation: flag-wave 1.2s ease-in-out 0.45s infinite;
+}
+@keyframes flag-wave {
+  0%, 100% { transform: scaleX(1) skewY(0deg); }
+  25% { transform: scaleX(0.82) skewY(-8deg); }
+  50% { transform: scaleX(1.04) skewY(3deg); }
+  75% { transform: scaleX(0.9) skewY(-4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-stairs__flag-cloth--reached { animation: none; transition: none; }
+}
 /* the dot's jump is animated in DayStairs.jsx (an arc, Web Animations API) */
 .day-stairs__dot { fill: var(--color-text); stroke: #fff; stroke-width: 2.5; }
 .day-stairs__text {

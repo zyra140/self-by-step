@@ -6,6 +6,7 @@ import MoneyJar from '../components/MoneyJar.jsx'
 import { TabBar, TopBar } from '../components/Navigation.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import DayStairs from '../components/DayStairs.jsx'
+import { dayState } from '../utils/habits.js'
 import { JAR_SKINS } from '../utils/jarLevels.js'
 import './DesignPreviewPage.css'
 
@@ -72,7 +73,8 @@ const HABIT_RATES = [
   { name: 'Czytanie 20 minut', percent: 43 },
 ]
 
-const doneCount = SAMPLE_HABITS.filter((h) => h.success).length
+// stairStates({ done: 2, none: 1 }) -> ['done', 'done', 'none']: day states for the DayStairs examples
+const stairStates = (counts) => Object.entries(counts).flatMap(([state, n]) => Array(n).fill(state))
 
 // ----- Building blocks of the preview -----
 
@@ -135,7 +137,7 @@ function TodayScreen() {
   return (
     <>
       <PageHeader subtitle="sobota, 12 grudnia" title="Dzisiaj" action={<AddButton />} />
-      <DayStairs done={doneCount} total={SAMPLE_HABITS.length} />
+      <DayStairs states={SAMPLE_HABITS.map(dayState)} />
       <div className="section">
         <h2 className="section__title">Nawyki</h2>
         <HabitList habits={SAMPLE_HABITS} />
@@ -438,18 +440,19 @@ export default function DesignPreviewPage() {
         </figure>
       </section>
 
-      {/* Day progress stairs (DayStairs.jsx) in edge cases: none done, all done, 1-2 habits (a new user), many habits, all skipped */}
+      {/* Day progress stairs (DayStairs.jsx) in edge cases: none done, mixed states, all done (also with a skip), 1-2 habits (a new user), many habits, all skipped */}
       <section className="design__section">
         <h2 className="design__heading">6. Schodki postępu dnia</h2>
         <div className="design__stairs">
-          <DayStairs done={0} total={4} />
-          <DayStairs done={2} total={6} skipped={1} />
-          <DayStairs done={3} total={3} />
-          <DayStairs done={0} total={1} />
-          <DayStairs done={1} total={1} />
-          <DayStairs done={1} total={2} />
-          <DayStairs done={5} total={12} />
-          <DayStairs done={0} total={0} skipped={2} />
+          <DayStairs states={stairStates({ none: 4 })} />
+          <DayStairs states={stairStates({ done: 2, missed: 1, none: 3, skipped: 1 })} />
+          <DayStairs states={stairStates({ done: 3 })} />
+          <DayStairs states={stairStates({ done: 2, skipped: 1 })} />
+          <DayStairs states={stairStates({ none: 1 })} />
+          <DayStairs states={stairStates({ done: 1 })} />
+          <DayStairs states={stairStates({ done: 1, none: 1 })} />
+          <DayStairs states={stairStates({ done: 5, missed: 2, none: 5 })} />
+          <DayStairs states={stairStates({ skipped: 2 })} />
         </div>
       </section>
 

@@ -11,6 +11,7 @@ import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
+import { dayState } from '../utils/habits.js'
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -69,9 +70,6 @@ export default function DashboardPage() {
     )
   }
 
-  // A habit skipped today (a planned rest day, step 10a) is left out of the day's progress.
-  const counted = habits.filter((habit) => !habit.log?.skipped)
-  const doneCount = counted.filter((habit) => habit.success).length
 
   return (
     <section className="page--wide">
@@ -79,7 +77,8 @@ export default function DashboardPage() {
       <div className="today">
         {/* side column: first in HTML, so on phones it stays above the habit list */}
         <div className="today__aside">
-          <DayStairs done={doneCount} total={counted.length} skipped={habits.length - counted.length} />
+          {/* one step per habit, colored by its state (skipped ones stay as dashed steps) */}
+          <DayStairs states={habits.map(dayState)} />
           <CatchUpCard days={missingDays} />
         </div>
         <div className="section today__main">
