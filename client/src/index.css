@@ -994,6 +994,8 @@ a:hover { text-decoration: underline; }
 .empty-state__title { font-size: var(--font-size-lg); font-weight: 700; }
 .empty-state__text { max-width: 22rem; color: var(--color-text-secondary); }
 .empty-state .button { margin-top: var(--space-3); }
+.empty-state__jar { width: 120px; margin-bottom: var(--space-2); } /* the money box instead of the footprints (/jar) */
+.empty-state__jar .money-jar__caption { display: none; }
 /* LoadError.jsx: the data of a page could not be loaded (e.g. no connection), with a retry button */
 .load-error {
   display: flex;

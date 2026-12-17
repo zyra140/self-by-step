@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import EmptyState from '../components/EmptyState.jsx'
 import Icon from '../components/Icon.jsx'
 import JarDeposit from '../components/JarDeposit.jsx'
 import MoneyJar, { Stars } from '../components/MoneyJar.jsx'
@@ -49,7 +50,22 @@ export default function JarPage() {
     return (
       <section>
         {header}
-        <p className="card">Żaden nawyk nie ma kary do skarbonki. Kwotę kary ustawisz w formularzu nawyku.</p>
+        {/* explains the jar to a user who has not used it yet (e.g. a new user) */}
+        <EmptyState
+          art={
+            <span className="empty-state__jar">
+              <MoneyJar amount={0} visible showNext={false} />
+            </span>
+          }
+          title="Skarbonka na kary"
+          text="Ustaw w nawyku karę, np. 5 zł. Za każdy opuszczony zaplanowany dzień tyle wrzucasz do skarbonki. Karę ustawisz przy dodawaniu nawyku."
+          action={
+            <Link to="/habits/new" className="button">
+              <Icon name="plus" size={20} />
+              Dodaj nawyk z karą
+            </Link>
+          }
+        />
       </section>
     )
   }
