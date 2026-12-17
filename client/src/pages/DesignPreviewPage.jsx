@@ -438,14 +438,16 @@ export default function DesignPreviewPage() {
         </figure>
       </section>
 
-      {/* Day progress stairs (DayStairs.jsx) in edge cases: none done, all done, many habits, all skipped */}
+      {/* Day progress stairs (DayStairs.jsx) in edge cases: none done, all done, 1-2 habits (a new user), many habits, all skipped */}
       <section className="design__section">
         <h2 className="design__heading">6. Schodki postępu dnia</h2>
         <div className="design__stairs">
           <DayStairs done={0} total={4} />
           <DayStairs done={2} total={6} skipped={1} />
           <DayStairs done={3} total={3} />
+          <DayStairs done={0} total={1} />
           <DayStairs done={1} total={1} />
+          <DayStairs done={1} total={2} />
           <DayStairs done={5} total={12} />
           <DayStairs done={0} total={0} skipped={2} />
         </div>

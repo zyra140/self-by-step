@@ -7,12 +7,14 @@ const HEIGHT = 80
 const MAX_STEP_WIDTH = 30 // with few habits the steps keep this width, so the stairs get shorter
 const TOP = 18 // space above the highest step for the flag
 const TREAD = 4 // the darker top edge of each step
+// with 1 or 2 habits the steps rise as if there were 3: one full-height step would look like a pillar, not stairs
+const MIN_STEPS = 3
 
 export default function DayStairs({ done, total, skipped = 0 }) {
   const stepWidth = Math.min(MAX_STEP_WIDTH, WIDTH / Math.max(total, 1))
   const width = stepWidth * total
-  // the highest step always reaches TOP, the others are spread evenly below it
-  const rise = (HEIGHT - TOP) / Math.max(total, 1)
+  // with 3 or more habits the highest step reaches TOP, the others are spread evenly below it
+  const rise = (HEIGHT - TOP) / Math.max(total, MIN_STEPS)
   const stepTop = (i) => HEIGHT - rise * (i + 1)
   const steps = Array.from({ length: total }, (_, i) => i)
   const last = total - 1
