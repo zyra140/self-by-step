@@ -98,7 +98,22 @@
 
 /* ===== 2. Base ===== */
 * { box-sizing: border-box; }
+/* space for the scrollbar is always kept, so a page does not jump sideways when its content
+   loads and the scrollbar appears (desktop; phones have overlay scrollbars) */
+html { scrollbar-gutter: stable; }
 body { margin: 0; font-size: var(--font-size-md); }
+/* Switching tabs: a page shows its header at once and its cards when the data arrives (a few dozen ms).
+   Cards and sections fade in when they appear, so the content does not pop in. Only opacity, no
+   movement (a transform would change the position of fixed elements inside, e.g. the undo toast). */
+.layout__content .card,
+.layout__content .section { animation: content-in 0.18s ease-out; }
+@keyframes content-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout__content .card,
+  .layout__content .section { animation: none; }
+}
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--font-display); }
 a { color: var(--color-primary); text-decoration: none; }
