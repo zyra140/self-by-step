@@ -17,7 +17,7 @@ function depositDate(createdAt) {
 }
 
 // "Skarbonka" page (/jar, opened from the card on Today): the box with its level and the progress to
-// the next one, what is left to put in, all 5 boxes, the penalties of each habit and the last deposits.
+// the next one, what is left to put in, all 5 boxes (the next ones hidden), the penalties of each habit and the last deposits.
 // With the balance hidden (Profile setting) nothing here allows calculating it: a frosted jar, no level,
 // no box list, no amounts of penalties or deposits (only the number of missed days).
 export default function JarPage() {
@@ -131,7 +131,7 @@ export default function JarPage() {
         {error && <p className="form__error" role="alert">{error}</p>}
       </div>
 
-      {/* all 5 boxes: reached, current, next ones (hidden mode: not shown, the box tells the amount) */}
+      {/* all 5 boxes: reached, current, next ones as a surprise (hidden mode: not shown, the box tells the amount) */}
       {peek && (
         <div className="card section">
           <h2 className="jar-page__title">Kolejne skarbonki</h2>
@@ -140,11 +140,24 @@ export default function JarPage() {
               const state = index < level.skinIndex ? 'done' : index === level.skinIndex ? 'now' : 'next'
               return (
                 <li key={skin.id} className={`jar-skins__item jar-skins__item--${state}`}>
-                  <span className="jar-skins__art">
-                    {/* the box at the start of its range, drawn small */}
-                    <MoneyJar amount={skin.thresholds[0]} visible showNext={false} />
-                  </span>
-                  <span className="jar-skins__name">{skin.name}</span>
+                  {state === 'next' ? (
+                    // a box not reached yet stays a surprise: only a question mark and the amount it starts at
+                    <>
+                      <span className="jar-skins__art jar-skins__art--mystery" aria-hidden="true">?</span>
+                      <span className="jar-skins__name">
+                        <span aria-hidden="true">???</span>
+                        <span className="visually-hidden">Niespodzianka</span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="jar-skins__art">
+                        {/* the box at the start of its range, drawn small */}
+                        <MoneyJar amount={skin.thresholds[0]} visible showNext={false} />
+                      </span>
+                      <span className="jar-skins__name">{skin.name}</span>
+                    </>
+                  )}
                   <span className="jar-skins__note">
                     {state === 'done' ? 'zdobyta' : state === 'now' ? 'teraz' : `od ${skin.thresholds[0]} zł`}
                   </span>
