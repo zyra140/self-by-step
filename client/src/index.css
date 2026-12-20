@@ -704,6 +704,7 @@ a:hover { text-decoration: underline; }
   background: var(--color-surface);
   color: var(--color-text);
   animation: sheet-up 0.25s ease-out;
+  transition: transform 0.2s ease-out; /* after pulling the sheet down (Sheet.jsx) */
   overscroll-behavior: contain; /* scrolling past the end of the window does not move the page */
 }
 /* An open window stops the page behind it from scrolling (Sheet.jsx). Safari on iPhones can still move a page
@@ -720,10 +721,22 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: 10px var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+  padding: 0 var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
 }
 .sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); }
-.sheet__handle { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #d5dce6; }
+.sheet__handle { /* stays at the top when the sheet scrolls, so it can always be pulled down */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  height: 31px;
+  margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
+  padding-top: 10px;
+  background: var(--color-surface);
+}
+.sheet__handle::before { content: ''; display: block; width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: #d5dce6; }
+/* touch-action: a finger here pulls the sheet (Sheet.jsx) instead of scrolling */
+.sheet__handle, .sheet__title, .sheet__header { touch-action: none; }
 .sheet__header { display: flex; align-items: center; gap: var(--space-3); }
 .sheet__header .habit-badge--tile { width: 44px; height: 44px; border-radius: 14px; }
 .sheet__title { font-size: var(--font-size-lg); font-weight: 700; overflow-wrap: anywhere; outline: none; }

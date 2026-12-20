@@ -1,12 +1,18 @@
 import { useLayoutEffect, useRef } from 'react'
 
+// The sheet closes when it was pulled down at least this far (in px); after a shorter pull it goes back.
+const CLOSE_DISTANCE = 80
+// The parts the sheet can be pulled by. The rest of it scrolls (index.css: touch-action).
+const PULL_AREA = '.sheet__handle, .sheet__title, .sheet__header'
+
 // A window over the page: a sheet sliding up from the bottom on phones, a small window on wider screens.
 // It is a native <dialog> opened with showModal(): the browser keeps the keyboard focus inside it,
 // closes it with Esc and gives the focus back to the previous element afterwards.
 // The content must have a title: <h2 id="sheet-title" className="sheet__title" tabIndex={-1}>.
-//   onClose - the user closed the window (Esc or a click outside it)
+//   onClose - the user closed the window (Esc, a click outside it, or pulling it down by its top on a phone)
 export default function Sheet({ onClose, children }) {
   const dialogRef = useRef(null)
+  const pullStart = useRef(null) // where the finger touched the top of the sheet; null = not pulling
 
   // Open the window when the component appears, close it when it disappears (e.g. after saving).
   // useLayoutEffect: the cleanup runs before the element is removed, so the focus goes back properly.
@@ -40,9 +46,43 @@ export default function Sheet({ onClose, children }) {
     if (!dialogRef.current.open) onClose()
   }
 
+  // Pulling the sheet down with a finger: it follows the finger, then closes or goes back.
+  // Only touch: with a mouse there is a button, Esc and a click outside.
+  function handlePointerDown(event) {
+    if (event.pointerType !== 'touch' || !event.isPrimary || !event.target.closest(PULL_AREA)) return
+    pullStart.current = event.clientY
+    event.currentTarget.setPointerCapture(event.pointerId) // keeps the events coming when the finger leaves the sheet
+    dialogRef.current.style.transition = 'none'
+  }
+
+  function handlePointerMove(event) {
+    if (pullStart.current === null) return
+    dialogRef.current.style.transform = `translateY(${Math.max(0, event.clientY - pullStart.current)}px)`
+  }
+
+  function handlePointerEnd(event) {
+    if (pullStart.current === null) return
+    const distance = event.clientY - pullStart.current
+    pullStart.current = null
+    const { style } = dialogRef.current
+    style.transition = '' // the rest of the way is animated (index.css)
+    if (event.type === 'pointerup' && distance >= CLOSE_DISTANCE) {
+      style.transform = 'translateY(100%)'
+      setTimeout(onClose, 200) // after the sheet slid out, the same time as in index.css
+    } else {
+      style.transform = ''
+    }
+  }
+
   return (
     <dialog ref={dialogRef} className="sheet" aria-labelledby="sheet-title" onClose={handleClose} onClick={handleClick}>
-      <div className="sheet__content">
+      <div
+        className="sheet__content"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+      >
         <span className="sheet__handle" aria-hidden="true" />
         {children}
       </div>
