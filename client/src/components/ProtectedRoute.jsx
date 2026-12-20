@@ -5,13 +5,13 @@ import LoadError from './LoadError.jsx'
 export default function ProtectedRoute() {
   const { user, isLoading, sessionError, restoreSession } = useAuth()
 
-  if (isLoading) return <p className="auth auth__subtitle">Ładowanie…</p>
+  if (isLoading) return <main className="auth auth__subtitle">Ładowanie…</main>
   // The saved session could not be checked (no connection): keep it and let the user try again.
   if (sessionError) {
     return (
-      <div className="auth">
+      <main className="auth">
         <LoadError message={sessionError} onRetry={restoreSession} />
-      </div>
+      </main>
     )
   }
   if (!user) return <Navigate to="/login" replace />

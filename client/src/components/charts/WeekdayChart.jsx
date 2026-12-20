@@ -87,7 +87,8 @@ export default function WeekdayChart({ points, period }) {
             {point.rate === null ? (
               point.name
             ) : (
-              <Link to={detailsPath(point)} aria-label={`${FULL_NAMES[point.weekday - 1]}: szczegóły`}>
+              // the name starts with the visible text ("pn"), so voice control can find the link (WCAG 2.5.3)
+              <Link to={detailsPath(point)} aria-label={`${point.name}, ${FULL_NAMES[point.weekday - 1]}: szczegóły`}>
                 {point.name}
               </Link>
             )}

@@ -61,10 +61,17 @@ export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
 
   return (
     <div className={habit ? 'heatmap heatmap--habit' : 'heatmap'} style={habitStyle}>
-      <div className="heatmap__scroll" ref={scrollRef}>
+      {/* tabIndex: on phones the year does not fit, so it must also scroll with the arrow keys (WCAG 2.1.1) */}
+      <div
+        className="heatmap__scroll"
+        ref={scrollRef}
+        tabIndex={0}
+        role="region"
+        aria-label={habit ? `${habit.name}: ostatni rok` : 'Aktywność w ostatnim roku'}
+      >
         {/* One grid: column 1 = weekday names, columns 2-54 = weeks; row 1 = month names, rows 2-8 = Mon-Sun.
             The columns share the width of the card, so on a wide screen the whole year is visible. */}
-        <div className="heatmap__grid" role="group" aria-label={habit ? `${habit.name}: ostatni rok` : 'Aktywność w ostatnim roku'}>
+        <div className="heatmap__grid">
           {WEEKDAY_LABELS.map((label, index) => (
             <span key={index} className="heatmap__weekday" style={{ gridRow: index + 2 }} aria-hidden="true">
               {label}

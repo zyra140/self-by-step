@@ -1,7 +1,12 @@
+import { usePageTitle } from '../hooks/usePageTitle.js'
+
 // Large page title (iOS style), with an optional small line above it
 // (e.g. today's date), an optional line below it (e.g. a greeting)
 // and an optional action on the right (e.g. a "+" button).
-export default function PageHeader({ title, subtitle, note, action }) {
+// The title is also shown in the browser tab; `tabTitle` is needed only when the title is not plain text.
+export default function PageHeader({ title, subtitle, note, action, tabTitle = title }) {
+  usePageTitle(tabTitle)
+
   return (
     <header className="page-header">
       <div>

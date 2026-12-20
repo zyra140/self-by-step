@@ -100,7 +100,15 @@
 * { box-sizing: border-box; }
 /* space for the scrollbar is always kept, so a page does not jump sideways when its content
    loads and the scrollbar appears (desktop; phones have overlay scrollbars) */
-html { scrollbar-gutter: stable; }
+/* scroll-padding: when the keyboard focus moves to an element outside the screen, the browser scrolls it
+   above the tab bar (phones) or below the top bar (computers), not under them */
+html {
+  scrollbar-gutter: stable;
+  scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-3));
+}
+@media (min-width: 768px) {
+  html { scroll-padding: var(--sticky-top) 0 var(--space-3); }
+}
 body { margin: 0; font-size: var(--font-size-md); }
 /* Switching tabs: a page shows its header at once and its cards when the data arrives (a few dozen ms).
    Cards and sections fade in when they appear, so the content does not pop in. Only opacity, no

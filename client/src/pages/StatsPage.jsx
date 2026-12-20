@@ -141,7 +141,7 @@ export default function StatsPage() {
     <section className="page--wide">
       {header}
 
-      <div className="segmented section stats-period">
+      <div className="segmented section stats-period" role="radiogroup" aria-label="Okres">
         {PERIODS.map((option) => (
           <label key={option.value} className="segmented__option">
             <input

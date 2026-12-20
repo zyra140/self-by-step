@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 
 const MIN_PASSWORD_LENGTH = 8
 
 export default function RegisterPage() {
+  usePageTitle('Rejestracja')
   const { user, register } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -42,7 +44,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="auth">
+    <main className="auth">
       <header className="auth__header">
         <Logo size={64} />
         <h1 className="auth__title">Utwórz konto</h1>
@@ -87,6 +89,6 @@ export default function RegisterPage() {
       <p className="auth__footer">
         Masz już konto? <Link to="/login">Zaloguj się</Link>
       </p>
-    </section>
+    </main>
   )
 }

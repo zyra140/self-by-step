@@ -38,12 +38,12 @@ function StepsIllustration() {
 // Friendly screen shown when there is nothing to display yet,
 // e.g. a new user without habits. `action` is usually a button or a link;
 // `art` replaces the default footprints drawing (e.g. the money box on /jar); `title` is optional
-// (left out when the page heading already says it).
-export default function EmptyState({ title, text, action, art }) {
+// (left out when the page heading already says it); `heading` is the title's tag: 'h1' on a page without PageHeader.
+export default function EmptyState({ title, text, action, art, heading: Heading = 'h2' }) {
   return (
     <div className="empty-state">
       {art ?? <StepsIllustration />}
-      {title && <h2 className="empty-state__title">{title}</h2>}
+      {title && <Heading className="empty-state__title">{title}</Heading>}
       <p className="empty-state__text">{text}</p>
       {action}
     </div>

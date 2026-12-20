@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 
 export default function LoginPage() {
+  usePageTitle('Logowanie')
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -28,7 +30,7 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="auth">
+    <main className="auth">
       <header className="auth__header">
         <Logo size={64} />
         <h1 className="auth__title">Witaj ponownie</h1>
@@ -63,6 +65,6 @@ export default function LoginPage() {
       <p className="auth__footer">
         Nie masz konta? <Link to="/register">Zarejestruj się</Link>
       </p>
-    </section>
+    </main>
   )
 }

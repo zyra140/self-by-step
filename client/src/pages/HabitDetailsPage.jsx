@@ -100,6 +100,7 @@ export default function HabitDetailsPage() {
             {habit.name}
           </>
         }
+        tabTitle={habit.name}
         note={(habit.archived ? ['Zarchiwizowany', ...rules] : rules).join(' · ')}
         action={
           <Link to={`/habits/${habit.id}/edit`} className="button button--icon" aria-label="Edytuj nawyk">

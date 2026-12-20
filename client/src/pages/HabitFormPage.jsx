@@ -307,7 +307,7 @@ export default function HabitFormPage() {
 
         <div className="form__field">
           Rodzaj
-          <div className="segmented">
+          <div className="segmented" role="radiogroup" aria-label="Rodzaj">
             <label className="segmented__option">
               <input
                 type="radio"
@@ -331,7 +331,7 @@ export default function HabitFormPage() {
 
         <div className="form__field">
           Jak często
-          <div className="segmented">
+          <div className="segmented" role="radiogroup" aria-label="Jak często">
             <label className="segmented__option">
               <input
                 type="radio"
