@@ -13,10 +13,10 @@ import MoneyJar, { Stars } from './MoneyJar.jsx'
 // Whether the balance is visible is an account setting (users.jar_hidden), changed only on the
 // Profile page: there is no button here, so the balance cannot be revealed by an accidental tap.
 // When hidden, the box is frosted and there are no stars (the level would tell the amount).
-export default function JarCard({ today }) {
+export default function JarCard({ today, refreshKey }) {
   const { user } = useAuth()
   const peek = !user.jar_hidden
-  const { jar, dropKey, levelUp, isBusy, error, deposit } = useJar(today, peek)
+  const { jar, dropKey, levelUp, isBusy, error, deposit } = useJar(today, peek, refreshKey)
 
   if (!jar?.enabled) return error ? <p className="form__error" role="alert">{error}</p> : null
 

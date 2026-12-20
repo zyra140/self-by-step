@@ -91,7 +91,7 @@ export default function DashboardPage() {
         {/* money jar (step 10b): after the habits in HTML, so on phones it does not push the list down;
             on wide screens it goes to the side column, below the progress (index.css, section 15) */}
         <div className="today__jar">
-          <JarCard today={today} />
+          <JarCard today={today} refreshKey={habits} />
         </div>
       </div>
     </section>

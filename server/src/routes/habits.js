@@ -261,7 +261,7 @@ function chartData(habits, from, today, withWeekdays) {
   return { unit, success, values, weekdays }
 }
 
-// Money jar penalties for the stats screen: periods that ended on or after `from` (null = all).
+// Money jar penalties for the stats screen: periods that end on or after `from` (null = all).
 function penaltiesInPeriod(habits, from, today) {
   const withPenalty = habits.filter((habit) => habit.penaltyAmount)
   if (withPenalty.length === 0) return null

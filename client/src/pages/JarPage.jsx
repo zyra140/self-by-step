@@ -126,11 +126,10 @@ export default function JarPage() {
         <p className="jar__note">Do wrzucenia</p>
         <p className="jar-due__amount">{toDeposit} zł</p>
         {toDeposit === 0 && <p className="jar__note">Wszystko wrzucone. Tak trzymaj!</p>}
-        {/* pending = unsuccessful days of the last 7 days, logged or not: they can still be corrected */}
+        {/* pending = days without a log that can still be filled in (days marked as not done are already due) */}
         {mayCost > 0 && (
           <p className="jar__note">
-            Oczekujące: + {mayCost} zł za nieudane dni z ostatniego tygodnia. Możesz je jeszcze poprawić, a do
-            wrzucenia dojdą po 7 dniach.
+            Masz dni bez wpisu. Jeśli ich nie uzupełnisz w ciągu 7 dni, dojdzie kolejne {mayCost} zł.
           </p>
         )}
         <JarDeposit toDeposit={toDeposit} isBusy={isBusy} deposit={deposit} />

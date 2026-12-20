@@ -279,56 +279,72 @@ export function longestStreak(habit, logs, today) {
 // ----- Money jar penalties (step 10b) -----
 // Rules (docs: jak_to_dziala.md, section 12):
 //   - a habit may have a fixed penalty (penaltyAmount, whole zł) for every missed planned day,
-//   - daily habit: every unsuccessful day before `end` costs 1 x penaltyAmount (a missing log too),
-//   - weekly habit: settled after the week (Mon-Sun) ends:
-//       missed = daysPerWeek - successful days, at least 0 (skips cost nothing, but do not count as success),
+//   - daily habit: every unsuccessful day costs 1 x penaltyAmount (a missing log too),
+//   - weekly habit: missed = daysPerWeek - successful days - days left in the week, at least 0
+//       (only days that can no longer be made up; skips cost nothing, but do not count as success);
 //     a partial first week (habit added mid-week) is not settled, like in streaks,
-//   - the current day / week is not settled yet; for an archived habit the route passes the archive day
-//     as `end`, so the day / week of archiving is not settled either,
-//   - final = the period is outside the 7-day edit window (it can no longer change), otherwise it is
-//     "pending": the user can still fill in the missing logs and the penalty may disappear.
-// Returns { due, pending, periods: [{ start, end, missed, amount, final }] } (only periods that cost
-// something), or null when the habit has no penalty.
+//   - today is "left" (still open) until it is done, skipped or marked as not done,
+//   - due     = to put into the jar now: failures confirmed by the user (a day marked as not done, or a value
+//               that missed the target) and everything older than the 7-day edit window,
+//   - pending = days without a log that can still be filled in; they become due when the window closes,
+//   - archived habit: settled only before `end` (the route passes the archive day).
+// The user can still correct a confirmed failure in the edit window; money already paid for it
+// then covers the next penalties (jarBalance).
+// Returns { due, pending, periods: [{ start, end, missed, amount, due, pending }] } (only periods that
+// cost something; amount = due + pending), or null when the habit has no penalty.
 export function penalties(habit, logs, today, end = today) {
   if (!habit.penaltyAmount) return null
 
   const isSuccess = successChecker(habit, logs)
+  const logsByDate = new Map(logs.map((log) => [log.logDate, log]))
+  const isOngoing = end === today && !habit.archived // the current day / week counts too
   const first = firstDate(habit, logs)
   const periods = []
-  const add = (start, last, missed) => {
+
+  // A failure entered by the user. A number entered today may still change during the day (e.g. water).
+  const isConfirmedFailure = (day) => {
+    const log = logsByDate.get(day)
+    if (!log || log.skipped || isSuccess(day)) return false
+    return day < today || habit.targetValue == null
+  }
+  const isLeft = (day) =>
+    day > today || (day === today && !isSuccess(day) && !isConfirmedFailure(day) && !logsByDate.get(day)?.skipped)
+
+  // Settles one day (daily habit) or one week (weekly habit); `required` = successful days it needs.
+  const settle = (start, last, required) => {
+    let possible = 0 // days already done or still left
+    let confirmed = 0
+    for (let day = start; day <= last; day = addDays(day, 1)) {
+      if (isLeft(day) || isSuccess(day)) possible++
+      else if (isConfirmedFailure(day)) confirmed++
+    }
+    const missed = required - possible
     if (missed <= 0) return
-    const final = !isInEditWindow(last, today)
-    periods.push({ start, end: last, missed, amount: missed * habit.penaltyAmount, final })
+    const dueDays = last <= today && !isInEditWindow(last, today) ? missed : Math.min(missed, confirmed)
+    const due = dueDays * habit.penaltyAmount
+    const amount = missed * habit.penaltyAmount
+    periods.push({ start, end: last, missed, amount, due, pending: amount - due })
   }
 
   if (habit.daysPerWeek === 7) {
-    for (let day = first; day < end; day = addDays(day, 1)) {
-      add(day, day, isSuccess(day) ? 0 : 1)
-    }
+    const lastDay = isOngoing ? today : addDays(end, -1)
+    for (let day = first; day <= lastDay; day = addDays(day, 1)) settle(day, day, 1)
   } else {
-    // A week is settled only when it ended before the week of `end` started.
-    const lastMonday = weekStart(end)
+    const lastMonday = isOngoing ? weekStart(today) : addDays(weekStart(end), -7)
     let monday = weekStart(first)
     if (monday !== first) monday = addDays(monday, 7) // partial first week: not settled
-    for (; monday < lastMonday; monday = addDays(monday, 7)) {
-      const sunday = addDays(monday, 6)
-      add(monday, sunday, habit.daysPerWeek - successfulDaysInWeek(isSuccess, monday, sunday))
-    }
+    for (; monday <= lastMonday; monday = addDays(monday, 7)) settle(monday, addDays(monday, 6), habit.daysPerWeek)
   }
 
-  const sum = (list) => list.reduce((total, period) => total + period.amount, 0)
-  return {
-    due: sum(periods.filter((period) => period.final)),
-    pending: sum(periods.filter((period) => !period.final)),
-    periods,
-  }
+  const sum = (key) => periods.reduce((total, period) => total + period[key], 0)
+  return { due: sum('due'), pending: sum('pending'), periods }
 }
 
-// Money jar balance (step 10b). penaltyTotal = all final penalties, pendingTotal = penalties that may
-// still disappear, deposited = what the user confirmed putting into the real jar.
-//   toDeposit = final penalties not paid yet,
-//   mayCost   = pending penalties not covered by money already deposited (deposits above toDeposit
-//               are refused since 2026-12-17, but older ones may still cover pending penalties).
+// Money jar balance (step 10b). penaltyTotal = all due penalties, pendingTotal = penalties of days
+// that can still be filled in, deposited = what the user confirmed putting into the real jar.
+//   toDeposit = due penalties not paid yet,
+//   mayCost   = pending penalties not covered by money already deposited (a deposit can be too
+//               big when a failure was corrected after paying).
 export function jarBalance(penaltyTotal, pendingTotal, deposited) {
   const toDeposit = Math.max(0, penaltyTotal - deposited)
   const mayCost = Math.max(0, penaltyTotal + pendingTotal - deposited) - toDeposit

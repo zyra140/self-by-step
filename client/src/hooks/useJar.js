@@ -8,9 +8,11 @@ import { jarLevel } from '../utils/jarLevels.js'
 //   today - the user's date ('YYYY-MM-DD'), the jar is settled up to this day
 //   peek  - whether the balance is visible (users.jar_hidden = false); a level-up is announced only then,
 //           otherwise the message would reveal the hidden balance
+//   refreshKey - the jar is loaded again when it changes (Today passes the habit list: marking a habit as
+//                not done changes the amount at once)
 // A custom hook is a plain function whose name starts with "use": it keeps state with useState like a
 // component, so two screens can share the same logic without copying it.
-export function useJar(today, peek) {
+export function useJar(today, peek, refreshKey) {
   const [jar, setJar] = useState(null)
   const [dropKey, setDropKey] = useState(0) // changes after every deposit: a coin falls into the box
   const [levelUp, setLevelUp] = useState(null) // message after a deposit reached a new level
@@ -29,7 +31,7 @@ export function useJar(today, peek) {
 
   useEffect(() => {
     loadJar().catch((err) => setError(err.message))
-  }, [loadJar])
+  }, [loadJar, refreshKey])
 
   // The level-up message disappears after a few seconds.
   useEffect(() => {

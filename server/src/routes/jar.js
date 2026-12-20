@@ -15,8 +15,8 @@ const RECENT_DEPOSITS = 5
 
 // GET /api/jar?date=YYYY-MM-DD - the "Skarbonka" card on the Today screen.
 //   enabled   - whether any habit (also archived) has a penalty; without one the card is hidden
-//   toDeposit - final penalties not put into the jar yet
-//   mayCost   - penalties of finished periods that can still be filled in (7-day edit window)
+//   toDeposit - due penalties not put into the jar yet (marked as not done, or older than 7 days)
+//   mayCost   - penalties that will come if the user does not fill in the days without a log
 //   deposited - money in the jar (sum of deposits)
 //   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed }]
 //   deposits  - the latest deposits, newest first
@@ -71,7 +71,7 @@ router.get('/', async (req, res) => {
 })
 
 // POST /api/jar/deposits - "Wrzuciłem": body { amount: 30, date: 'YYYY-MM-DD' } (whole zł, the user's today).
-// At most the final penalties not paid yet (toDeposit), else 409: pending penalties cannot be paid in
+// At most the due penalties not paid yet (toDeposit), else 409: pending penalties cannot be paid in
 // advance and nothing can be paid when nothing is due (decided 2026-12-17).
 router.post('/deposits', async (req, res) => {
   const amount = req.body?.amount
