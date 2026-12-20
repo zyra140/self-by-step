@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import ConfirmSheet from '../components/ConfirmSheet.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { HABIT_COLORS, HABIT_ICONS } from '../utils/habitLooks.js'
@@ -94,6 +95,7 @@ export default function HabitFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({}) // { fieldName: message } for invalid fields
+  const [question, setQuestion] = useState(null) // the open question: 'replace' | 'delete' | null
   const firstInvalid = useRef(null) // the first wrong field of one submit attempt
   const [attempt, setAttempt] = useState(0) // "Spróbuj ponownie" (LoadError) increases it, which loads again
 
@@ -154,13 +156,7 @@ export default function HabitFormPage() {
     event.preventDefault()
     const body = formToBody(form)
     if (isEditing && savedHabit.hasLogs && rulesChanged(savedHabit, body)) {
-      const confirmed = window.confirm(
-        `Zmiana rodzaju, częstotliwości, celu lub kary rozpocznie nowy nawyk od zera. ` +
-          `Obecny nawyk „${savedHabit.name}” zostanie zarchiwizowany razem z historią. Kontynuować?`,
-      )
-      if (confirmed) {
-        submit(() => apiFetch(`/habits/${id}/replace`, { method: 'POST', body }), '/habits')
-      }
+      setQuestion('replace')
     } else if (isEditing) {
       submit(() => apiFetch(`/habits/${id}`, { method: 'PUT', body }), '/habits')
     } else {
@@ -174,13 +170,14 @@ export default function HabitFormPage() {
     submit(() => apiFetch(`/habits/${id}`, { method: 'PUT', body }), '/habits')
   }
 
+  // The answers to the questions shown at the end of the page (ConfirmSheet).
+  function handleReplace() {
+    setQuestion(null)
+    submit(() => apiFetch(`/habits/${id}/replace`, { method: 'POST', body: formToBody(form) }), '/habits')
+  }
   function handleDelete() {
-    const confirmed = window.confirm(
-      `Usunąć nawyk „${savedHabit.name}” razem z całą historią? Tej operacji nie można cofnąć.`,
-    )
-    if (confirmed) {
-      submit(() => apiFetch(`/habits/${id}`, { method: 'DELETE' }), '/habits')
-    }
+    setQuestion(null)
+    submit(() => apiFetch(`/habits/${id}`, { method: 'DELETE' }), '/habits')
   }
 
   const title = isEditing ? 'Edytuj nawyk' : 'Nowy nawyk'
@@ -484,7 +481,7 @@ export default function HabitFormPage() {
             <button
               type="button"
               className="button button--danger button--block"
-              onClick={handleDelete}
+              onClick={() => setQuestion('delete')}
               disabled={isSubmitting}
             >
               Usuń nawyk
@@ -496,6 +493,26 @@ export default function HabitFormPage() {
           Anuluj
         </button>
       </form>
+
+      {question === 'replace' && (
+        <ConfirmSheet
+          title="Zacząć nowy nawyk?"
+          text={`Nowe zasady obowiązują od dziś, więc powstanie nowy nawyk. Obecny „${savedHabit.name}” trafi do archiwum razem z historią.`}
+          confirmLabel="Zapisz jako nowy nawyk"
+          onConfirm={handleReplace}
+          onCancel={() => setQuestion(null)}
+        />
+      )}
+      {question === 'delete' && (
+        <ConfirmSheet
+          title={`Usunąć nawyk „${savedHabit.name}”?`}
+          text="Zniknie razem z całą historią. Tej operacji nie można cofnąć."
+          confirmLabel="Usuń nawyk"
+          isDanger
+          onConfirm={handleDelete}
+          onCancel={() => setQuestion(null)}
+        />
+      )}
     </section>
   )
 }

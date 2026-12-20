@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../components/EmptyState.jsx'
+import ConfirmSheet from '../components/ConfirmSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import JarDeposit from '../components/JarDeposit.jsx'
 import MoneyJar, { Stars } from '../components/MoneyJar.jsx'
@@ -24,6 +25,7 @@ export default function JarPage() {
   const { user } = useAuth()
   const peek = !user.jar_hidden
   const [today] = useState(localDateString)
+  const [toDelete, setToDelete] = useState(null) // the deposit to delete, waiting for confirmation
   const { jar, dropKey, levelUp, isBusy, error, deposit, deleteDeposit } = useJar(today, peek)
 
   const header = (
@@ -75,8 +77,9 @@ export default function JarPage() {
   const stageStart = level.skin.thresholds[level.stage - 1]
   const toNext = level.isMax ? 100 : ((deposited - stageStart) / (level.nextAt - stageStart)) * 100
 
-  function handleDelete(item) {
-    if (window.confirm(`Usunąć wpłatę z ${depositDate(item.createdAt)}?`)) deleteDeposit(item)
+  function handleDelete() {
+    deleteDeposit(toDelete)
+    setToDelete(null)
   }
 
   return (
@@ -203,11 +206,11 @@ export default function JarPage() {
                 <span>{depositDate(item.createdAt)}</span>
                 <span className="jar__deposit">
                   {/* the amount stays hidden together with the jar */}
-                  <strong>{peek ? `${item.amount} zł` : '••• zł'}</strong>
+                  <strong>{peek ? `${item.amount} zł` : <span className="jar__muted">kwota ukryta</span>}</strong>
                   <button
                     type="button"
                     className="jar__undo"
-                    onClick={() => handleDelete(item)}
+                    onClick={() => setToDelete(item)}
                     disabled={isBusy}
                     aria-label={`Usuń wpłatę z ${depositDate(item.createdAt)}`}
                   >
@@ -218,6 +221,17 @@ export default function JarPage() {
             ))}
           </ul>
         </div>
+      )}
+
+      {toDelete && (
+        <ConfirmSheet
+          title={`Usunąć wpłatę z ${depositDate(toDelete.createdAt)}?`}
+          text="Ta kwota wróci do sumy „Do wrzucenia”."
+          confirmLabel="Usuń wpłatę"
+          isDanger
+          onConfirm={handleDelete}
+          onCancel={() => setToDelete(null)}
+        />
       )}
     </section>
   )

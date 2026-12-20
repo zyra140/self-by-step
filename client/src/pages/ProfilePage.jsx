@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import Avatar from '../components/Avatar.jsx'
+import ConfirmSheet from '../components/ConfirmSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -64,11 +65,16 @@ function NameForm() {
 function JarVisibility() {
   const { user, updateJarHidden } = useAuth()
   const [error, setError] = useState('')
+  const [isConfirming, setIsConfirming] = useState(false) // the question before showing
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  async function handleChange(event) {
-    const show = event.target.checked
-    if (show && !window.confirm('Zobaczysz, ile pieniędzy jest w skarbonce. Pokazać zawartość?')) return
+  function handleChange(event) {
+    if (event.target.checked) setIsConfirming(true)
+    else save(false)
+  }
+
+  async function save(show) {
+    setIsConfirming(false)
     setError('')
     setIsSubmitting(true)
     try {
@@ -101,6 +107,15 @@ function JarVisibility() {
         zostaje widoczna. Ustawienie działa na wszystkich Twoich urządzeniach.
       </p>
       {error && <p className="form__error" role="alert">{error}</p>}
+      {isConfirming && (
+        <ConfirmSheet
+          title="Pokazać zawartość skarbonki?"
+          text="Zobaczysz, ile pieniędzy jest w środku."
+          confirmLabel="Pokaż"
+          onConfirm={() => save(true)}
+          onCancel={() => setIsConfirming(false)}
+        />
+      )}
     </>
   )
 }

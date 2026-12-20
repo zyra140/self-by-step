@@ -101,8 +101,8 @@ export default function DayStairs({ states }) {
           {done}
           <span className="day-stairs__total"> z {counted}</span>
         </span>
-        <span>nawyków wykonanych</span>
-        {skipped > 0 && <span>pominięte: {skipped}</span>}
+        {/* one line in both cases, so the list below does not move when a habit is skipped */}
+        <span>{skipped > 0 ? `wykonane, pominięte: ${skipped}` : 'nawyków wykonanych'}</span>
       </p>
     </div>
   )

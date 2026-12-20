@@ -95,6 +95,7 @@ describe('profile', () => {
       request('PUT', '/auth/password', { token, body: { currentPassword, newPassword } })
     assert.equal((await change('wrong-password', 'new-password')).status, 403)
     assert.equal((await change(PASSWORD, 'short')).status, 400)
+    assert.equal((await change(PASSWORD, PASSWORD)).status, 400) // must be a different one
     assert.equal((await change(PASSWORD, 'new-password')).status, 204)
     assert.equal((await login(email)).status, 401)
     assert.equal((await login(email, 'new-password')).status, 200)

@@ -677,7 +677,12 @@ a:hover { text-decoration: underline; }
   margin-top: var(--space-3);
   padding-left: calc(40px + var(--space-3));
 }
-.value-editor .input { flex: 1; min-width: 0; }
+.value-editor .input { flex: 1; min-width: 5.5rem; padding-inline: var(--space-3); }
+/* phones: the form uses the whole width of the row, otherwise the buttons leave no space for the number */
+@media (max-width: 767px) {
+  .value-editor { flex-wrap: wrap; padding-left: 0; }
+  .value-editor .button { padding-inline: var(--space-3); }
+}
 
 /* Options sheet of a habit ("⋯", LogOptionsSheet.jsx): a native <dialog>.
    Phones: a sheet at the bottom of the screen; from 768px: a small window in the middle. */
@@ -703,10 +708,11 @@ a:hover { text-decoration: underline; }
   gap: var(--space-4);
   padding: 10px var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
 }
+.sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); }
 .sheet__handle { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #d5dce6; }
 .sheet__header { display: flex; align-items: center; gap: var(--space-3); }
 .sheet__header .habit-badge--tile { width: 44px; height: 44px; border-radius: 14px; }
-.sheet__title { font-size: var(--font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
+.sheet__title { font-size: var(--font-size-lg); font-weight: 700; overflow-wrap: anywhere; outline: none; }
 .sheet__date { font-size: 0.875rem; color: var(--color-text-secondary); }
 .sheet__options {
   display: flex;
@@ -734,6 +740,10 @@ a:hover { text-decoration: underline; }
 .sheet__option:disabled .sheet__label,
 .sheet__option:disabled .sheet__icon { opacity: 0.5; }
 .sheet__option:focus-visible { outline-offset: -3px; }
+/* the ring follows the rounded corners of the list */
+.sheet__option:first-child { border-radius: 17px 17px 0 0; }
+.sheet__option:last-child { border-radius: 0 0 17px 17px; }
+.sheet__option:only-child { border-radius: 17px; }
 .sheet__icon {
   flex-shrink: 0;
   display: flex;
@@ -789,6 +799,7 @@ a:hover { text-decoration: underline; }
 .day-stairs__dot { fill: var(--color-text); stroke: #fff; stroke-width: 2.5; }
 .day-stairs__text {
   flex-shrink: 0;
+  min-width: 10rem; /* fits "wykonane, pominięte: 1", so the drawing keeps its size when a habit is skipped */
   display: flex;
   flex-direction: column;
   align-items: flex-end;

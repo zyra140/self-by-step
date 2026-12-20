@@ -63,7 +63,12 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
           <span className="habit-tile__name">{habit.name}</span>
           <span className="habit-tile__meta">
             {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
-            {isSkipped && <span className="badge badge--empty">Pominięty</span>}
+            {/* The skip badge replaces the week progress, so the row keeps its height when the state changes. */}
+            {isSkipped && (
+              <span className="badge badge--empty">
+                Pominięto {habit.skips?.used} z {habit.skips?.allowed}
+              </span>
+            )}
             {showLogStatus && isNumeric && !habit.log && <span className="badge badge--empty">Brak wpisu</span>}
             {showLogStatus && isNumeric && habit.log && !isSkipped && !habit.success && (
               <span className="badge badge--failed">Nieudany</span>
@@ -71,15 +76,10 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             {isNumeric && !isSkipped && (
               <span className={isOverLimit ? 'habit-tile__over' : undefined}>{valueText(habit, value)}</span>
             )}
-            {isWeekDone && <span className="badge badge--success">Cel tygodnia osiągnięty</span>}
-            {week && !isWeekDone && (
+            {isWeekDone && !isSkipped && <span className="badge badge--success">Cel tygodnia osiągnięty</span>}
+            {week && !isWeekDone && !isSkipped && (
               <span>
-                {week.done}/{week.required} w tym tygodniu{week.isFirstWeek && ' (pierwszy tydzień)'}
-              </span>
-            )}
-            {habit.skips?.used > 0 && (
-              <span>
-                pominięto {habit.skips.used} z {habit.skips.allowed}
+                {week.done}/{week.required} w {week.isFirstWeek ? 'pierwszym' : 'tym'} tygodniu
               </span>
             )}
             {habit.streak?.count > 0 && (

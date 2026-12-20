@@ -381,11 +381,11 @@ function JarArt({ amount, visible, dropKey = 0, artRef, className = '' }) {
         </g>
       )}
 
-      {/* amount (or dots when hidden) in a white pill */}
+      {/* amount in a white pill (not dots when hidden: they looked like the "⋯" button) */}
       <g className="money-jar__label">
         <rect x={label.x} y={label.y} width={label.width} height="24" rx="12" />
         <text x={label.x + label.width / 2} y={label.y + 17} textAnchor="middle">
-          {visible ? `${amount} zł` : '•••'}
+          {visible ? `${amount} zł` : 'ukryte'}
         </text>
       </g>
     </svg>

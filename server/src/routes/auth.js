@@ -146,6 +146,9 @@ router.put('/password', requireAuth, notForDemo, passwordLimiter, async (req, re
   if (!(await isCurrentPassword(req.userId, currentPassword))) {
     return res.status(403).json({ error: 'Obecne hasło jest nieprawidłowe' })
   }
+  if (newPassword === currentPassword) {
+    return res.status(400).json({ error: 'Nowe hasło musi być inne niż obecne' })
+  }
 
   const passwordHash = await bcrypt.hash(newPassword, 10)
   await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, req.userId])
