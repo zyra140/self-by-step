@@ -473,6 +473,7 @@ a:hover { text-decoration: underline; }
   font-weight: 700;
   color: var(--color-text);
 }
+.section__title[tabindex] { outline: none; } /* gets the focus only from code, see HabitsPage.jsx */
 /* white sheet of rows, separated by hairlines */
 .list {
   margin: 0;
@@ -606,6 +607,10 @@ a:hover { text-decoration: underline; }
 .habit-tile .progress { height: 4px; margin-top: 3px; }
 /* a habit in the list on "Twoje nawyki": icon + name like on Today, chevron instead of buttons */
 .habit-row { justify-content: flex-start; padding: 10px var(--space-4) 10px 14px; }
+/* a row of the "Twoje nawyki" page: the link and, in the archive, the "Przywróć" button next to it */
+.habit-item { display: flex; align-items: center; }
+.habit-item .habit-row { flex: 1; min-width: 0; }
+.habit-item__restore { flex-shrink: 0; margin-right: var(--space-3); padding-inline: var(--space-3); }
 
 /* The habit's emoji icon on its color, before its name (HabitBadge.jsx); gray without a color.
    The color is only the icon's background: green / red keep their meaning of success / failure. */

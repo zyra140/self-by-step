@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api/client.js'
 import { dayState, formatNumber } from '../utils/habits.js'
 import HabitTile from './HabitTile.jsx'
@@ -19,8 +19,22 @@ function restoreLog(habit, path, log) {
 }
 
 // Small form under a numeric habit: enter the day's value, save it or clear it.
-function ValueEditor({ habit, isBusy, onSave, onClear }) {
+// onClose: a click outside the form (closes it without saving)
+function ValueEditor({ habit, isBusy, onSave, onClear, onClose }) {
   const [value, setValue] = useState(habit.log?.value != null ? String(habit.log.value) : '')
+  const formRef = useRef(null)
+
+  useEffect(() => {
+    function handleClick(event) {
+      if (!formRef.current.contains(event.target)) onClose(habit.id)
+    }
+    // setTimeout: start listening after the click that opened the form, otherwise it would close it at once.
+    const timer = setTimeout(() => document.addEventListener('click', handleClick))
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('click', handleClick)
+    }
+  }, [habit.id, onClose])
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -28,7 +42,7 @@ function ValueEditor({ habit, isBusy, onSave, onClear }) {
   }
 
   return (
-    <form className="value-editor" onSubmit={handleSubmit}>
+    <form ref={formRef} className="value-editor" onSubmit={handleSubmit}>
       <input
         type="number"
         className="input"
@@ -82,6 +96,11 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
   const [undo, setUndo] = useState(null)
   // useCallback keeps the same function between renders, so the bar's timer is not restarted.
   const closeUndo = useCallback(() => setUndo(null), [])
+  // Closes only the value form: the same click may have just opened something else (another form or the "⋯" sheet).
+  const closeValueEditor = useCallback(
+    (habitId) => setExpanded((current) => (current?.id === habitId && current.panel === 'value' ? null : current)),
+    [],
+  )
 
   const logPath = (habit) => `/habits/${habit.id}/logs/${date}`
 
@@ -164,6 +183,7 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
                   isBusy={busyId === habit.id}
                   onSave={(value) => setValue(habit, value)}
                   onClear={() => clearLog(habit)}
+                  onClose={closeValueEditor}
                 />
               )}
             </HabitTile>
