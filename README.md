@@ -2,6 +2,10 @@
 
 Habit tracking web app (engineering thesis project, WSB Merito Warszawa).
 
+**Live app:** https://self-by-step.onrender.com (after a break the first visit takes about a minute)
+
+**Demo account:** `demo@example.com` / `demo1234` (shared: everyone sees the same data)
+
 - `client/` – React + Vite frontend
 - `server/` – Node.js + Express + PostgreSQL backend
 

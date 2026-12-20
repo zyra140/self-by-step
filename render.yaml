@@ -17,8 +17,9 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      # with 1 the server saw the changing addresses of the proxies instead of the address of the user
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3"
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL # the Neon connection string, entered in the Render dashboard
