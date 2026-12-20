@@ -12,11 +12,21 @@ export default function Sheet({ onClose, children }) {
   // useLayoutEffect: the cleanup runs before the element is removed, so the focus goes back properly.
   useLayoutEffect(() => {
     const dialog = dialogRef.current
+    // The page behind the window must not scroll (index.css, .has-sheet). On phones it is also pinned in place,
+    // which loses its scroll position, so the position is remembered here and set again after closing.
+    const root = document.documentElement
+    const scrollY = window.scrollY
+    root.style.setProperty('--page-top', `${-scrollY}px`)
+    root.classList.add('has-sheet')
     dialog.showModal()
     // The browser focuses the first button, and Safari then draws a ring around it, as if it was chosen.
     // The title gets the focus instead: it is read out, and Tab goes to the first button.
     dialog.querySelector('#sheet-title').focus()
-    return () => dialog.open && dialog.close()
+    return () => {
+      if (dialog.open) dialog.close()
+      root.classList.remove('has-sheet')
+      window.scrollTo(0, scrollY)
+    }
   }, [])
 
   // A click on the dimmed background (outside the sheet's content) closes the sheet.
