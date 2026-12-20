@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { addDays, formatDate, weekStart } from '../utils/dates.js'
 import { DAY_STATUSES } from '../utils/dayStatuses.js'
-import HabitBadge from './HabitBadge.jsx'
+import Icon from './Icon.jsx'
 import StatusMark from './StatusMark.jsx'
 
 const DAY_NAMES = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'] // the same as on the weekday chart
@@ -21,8 +21,9 @@ function weekResult(habit) {
   return { done, required: habit.daysPerWeek === 7 ? existing : habit.daysPerWeek }
 }
 
-// "Ten tydzień" card on Today: one row per habit with the 7 days of the current week and the result.
-// The day names link to that day in History, where recent logs can be corrected.
+// "Ten tydzień" card on Today: a quick summary of the current week. One thin row per habit: the name,
+// 7 small squares (like the activity tracker) and the result. It must not look like the habit list
+// next to it, so there are no habit icons, big marks or buttons. The top row links to History.
 //   habits - from GET /api/habits/today (habit.week = 7 statuses, Monday first)
 //   today  - 'YYYY-MM-DD'
 export default function WeekCard({ habits, today }) {
@@ -30,61 +31,51 @@ export default function WeekCard({ habits, today }) {
   const dates = [0, 1, 2, 3, 4, 5, 6].map((offset) => addDays(monday, offset))
 
   return (
-    <div className="section">
-      <div className="week-card__header">
-        <h2 className="section__title">Ten tydzień</h2>
+    <div className="card section week-card">
+      <Link to="/history" className="week-card__header">
+        <h2 className="week-card__title">Ten tydzień</h2>
         <span className="week-card__range">{weekLabel(monday, dates[6])}</span>
-      </div>
-      <div className="card week-card">
-        <div className="week-card__row week-card__row--head">
-          <div className="week-card__days">
-            {dates.map((date, index) => {
-              const name = DAY_NAMES[index]
-              if (date > today) return <span key={date}>{name}</span>
-              return (
-                <Link
-                  key={date}
-                  to={`/history?date=${date}`}
-                  className={date === today ? 'week-card__today' : undefined}
-                  aria-label={`${formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}: otwórz w Historii`}
-                >
-                  {name}
-                </Link>
-              )
-            })}
-          </div>
+        <Icon name="chevronRight" size={18} />
+      </Link>
+      <div className="week-card__row week-card__row--head" aria-hidden="true">
+        <span />
+        <div className="week-card__days">
+          {dates.map((date, index) => (
+            <span key={date} className={date === today ? 'week-card__today' : undefined}>
+              {DAY_NAMES[index]}
+            </span>
+          ))}
         </div>
-        <ul className="week-card__list">
-          {habits.map((habit) => {
-            const { done, required } = weekResult(habit)
-            return (
-              <li key={habit.id} className="week-card__row">
-                <span className="week-card__name">
-                  <HabitBadge habit={habit} />
-                  {habit.name}
-                </span>
-                <div className="week-card__days">
-                  {habit.week.map((status, index) => (
-                    <span key={dates[index]}>
-                      {DAY_STATUSES[status] && (
-                        <>
-                          <StatusMark status={status} />
-                          <span className="visually-hidden">
-                            {formatDate(dates[index], { weekday: 'long' })}: {DAY_STATUSES[status].label}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                  ))}
-                </div>
-                <span className={`week-card__result${done >= required ? ' week-card__result--done' : ''}`}>
-                  {done} z {required}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
       </div>
+      <ul className="week-card__list">
+        {habits.map((habit) => {
+          const { done, required } = weekResult(habit)
+          return (
+            <li key={habit.id} className="week-card__row">
+              <span className="week-card__name" title={habit.name}>
+                {habit.name}
+              </span>
+              <div className="week-card__days">
+                {habit.week.map((status, index) => (
+                  <span key={dates[index]}>
+                    {DAY_STATUSES[status] && (
+                      <>
+                        <StatusMark status={status} />
+                        <span className="visually-hidden">
+                          {formatDate(dates[index], { weekday: 'long' })}: {DAY_STATUSES[status].label}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <span className={`week-card__result${done >= required ? ' week-card__result--done' : ''}`}>
+                {done}/{required}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

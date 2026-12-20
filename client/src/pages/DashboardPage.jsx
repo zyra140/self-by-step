@@ -88,11 +88,11 @@ export default function DashboardPage() {
           <p className="page-link">
             <Link to="/habits">Zarządzaj nawykami</Link>
           </p>
-          <WeekCard habits={habits} today={today} />
         </div>
-        {/* money jar (step 10b): after the habits in HTML, so on phones it does not push the list down;
+        {/* week summary and money jar (step 10b): after the habits in HTML, so on phones it does not push the list down;
             on wide screens it goes to the side column, below the progress (index.css, section 15) */}
         <div className="today__jar">
+          <WeekCard habits={habits} today={today} />
           <JarCard today={today} refreshKey={habits} />
         </div>
       </div>
