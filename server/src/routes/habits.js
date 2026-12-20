@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
-import { successSeries, valueSeries, weekdaySeries, weeklyAverages } from '../lib/charts.js'
+import { successSeries, valueSeries, weekdaySeries, weeklyAverages, withRestDays } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
   MAX_CALENDAR_DAYS,
@@ -248,7 +248,9 @@ function chartData(habits, from, today, withWeekdays) {
 
   const dailySuccess = successSeries(withLastDay, start, today)
   const success = unit === 'week' ? weeklyAverages(dailySuccess, ['successful', 'active']) : dailySuccess
-  const weekdays = withWeekdays ? weekdaySeries(dailySuccess, today) : null
+  const weekdays = withWeekdays
+    ? weekdaySeries(successSeries(withLastDay.map(withRestDays), start, today), today)
+    : null
 
   const values = {}
   for (const habit of habits) {

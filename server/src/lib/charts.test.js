@@ -2,7 +2,7 @@
 // Calendar: 2026-12-12 is a Saturday; 2026-12-07 and 2026-11-30 are Mondays.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { successSeries, valueSeries, weekdaySeries, weeklyAverages } from './charts.js'
+import { successSeries, valueSeries, weekdaySeries, weeklyAverages, withRestDays } from './charts.js'
 
 const TODAY = '2026-12-12'
 const done = (...dates) => dates.map((logDate) => ({ logDate, completed: true, value: null }))
@@ -107,6 +107,40 @@ describe('weeklyAverages', () => {
     assert.deepEqual(weeklyAverages(points, ['successful', 'active']), [
       { date: '2026-12-07', days: 3, successful: 1.7, active: 3 },
     ])
+  })
+})
+
+describe('withRestDays', () => {
+  // The full week Monday 2026-11-30 - Sunday 2026-12-06, a habit 4 times a week (3 free days).
+  const weekly = (logs) => habit({ daysPerWeek: 4, createdDate: '2026-11-30', lastDate: '2026-12-06', logs })
+  const restDates = (item) => withRestDays(item).logs.filter((log) => log.skipped).map((log) => log.logDate)
+
+  test('empty days are rest days when the weekly goal is met', () => {
+    const logs = done('2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03')
+    assert.deepEqual(restDates(weekly(logs)), ['2026-12-04', '2026-12-05', '2026-12-06'])
+  })
+
+  test('days marked as not done still count, the empty ones are rest days', () => {
+    const logs = [
+      ...done('2026-11-30', '2026-12-01', '2026-12-02'),
+      { logDate: '2026-12-03', completed: false, value: null },
+    ]
+    assert.deepEqual(restDates(weekly(logs)), ['2026-12-04', '2026-12-05', '2026-12-06'])
+  })
+
+  test('too many empty days: none of them is a rest day', () => {
+    assert.deepEqual(restDates(weekly(done('2026-11-30', '2026-12-01', '2026-12-02'))), [])
+  })
+
+  test('skipped days use up the free days', () => {
+    const skip = { logDate: '2026-12-04', completed: false, value: null, skipped: true }
+    const logs = [...done('2026-11-30', '2026-12-01', '2026-12-02'), skip]
+    assert.deepEqual(restDates(weekly(logs)), ['2026-12-04']) // 3 empty + 1 skipped > 3
+  })
+
+  test('a daily habit has no rest days', () => {
+    const daily = habit({ logs: done('2026-12-01') })
+    assert.equal(withRestDays(daily), daily)
   })
 })
 
