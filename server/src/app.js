@@ -1,6 +1,7 @@
 import cors from 'cors'
 import express from 'express'
 import { pool } from './db/pool.js'
+import { errorHandler, notFound } from './middleware/errors.js'
 import authRoutes from './routes/auth.js'
 import habitRoutes from './routes/habits.js'
 import jarRoutes from './routes/jar.js'
@@ -23,11 +24,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/habits', habitRoutes)
 app.use('/api/jar', jarRoutes)
 
-// Fallback error handler
-// eslint-disable-next-line no-unused-vars
-app.use((err, req, res, next) => {
-  console.error(err)
-  res.status(500).json({ error: 'Błąd serwera' })
-})
+app.use(notFound)
+app.use(errorHandler)
 
 export default app

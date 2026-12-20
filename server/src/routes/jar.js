@@ -3,9 +3,10 @@
 // Docs: jak_to_dziala.md, section 12.
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
+import { withUserLock } from '../db/userLock.js'
 import { jarBalance, penalties } from '../lib/streaks.js'
 import { requireAuth } from '../middleware/auth.js'
-import { lastStatsDay, loadActiveHabits, parseDate } from './habits.js'
+import { lastStatsDay, loadActiveHabits, parseDate, parseId } from './habits.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -21,8 +22,8 @@ const RECENT_DEPOSITS = 5
 //   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed }]
 //   deposits  - the latest deposits, newest first
 // The jar settled up to `today`: the penalties of every habit and the balance (used by GET and POST).
-async function loadJar(req, today) {
-  const habits = await loadActiveHabits(req, today, true)
+async function loadJar(req, today, db = pool) {
+  const habits = await loadActiveHabits(req, today, true, db)
   let penaltyTotal = 0
   let pendingTotal = 0
   const habitPenalties = []
@@ -44,7 +45,7 @@ async function loadJar(req, today) {
   }
   habitPenalties.sort((a, b) => b.total - a.total)
 
-  const sumResult = await pool.query(
+  const sumResult = await db.query(
     'SELECT COALESCE(SUM(amount), 0)::int AS total FROM jar_deposits WHERE user_id = $1',
     [req.userId],
   )
@@ -80,23 +81,27 @@ router.post('/deposits', async (req, res) => {
   }
   const today = parseDate(req.body?.date)
   if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
-  const { toDeposit } = await loadJar(req, today)
-  if (amount > toDeposit) {
-    const error = toDeposit === 0 ? 'Nie masz nic do wrzucenia' : `Możesz wrzucić najwyżej ${toDeposit} zł`
-    return res.status(409).json({ error })
-  }
-  const result = await pool.query(
-    'INSERT INTO jar_deposits (user_id, amount) VALUES ($1, $2) RETURNING id, amount, created_at',
-    [req.userId, amount],
-  )
-  const row = result.rows[0]
+
+  // The check and the saving run under a lock, so the same penalty cannot be paid twice at the same moment.
+  const { error, row } = await withUserLock(req.userId, async (db) => {
+    const { toDeposit } = await loadJar(req, today, db)
+    if (amount > toDeposit) {
+      return { error: toDeposit === 0 ? 'Nie masz nic do wrzucenia' : `Możesz wrzucić najwyżej ${toDeposit} zł` }
+    }
+    const result = await db.query(
+      'INSERT INTO jar_deposits (user_id, amount) VALUES ($1, $2) RETURNING id, amount, created_at',
+      [req.userId, amount],
+    )
+    return { row: result.rows[0] }
+  })
+  if (error) return res.status(409).json({ error })
   res.status(201).json({ deposit: { id: row.id, amount: row.amount, createdAt: row.created_at } })
 })
 
 // DELETE /api/jar/deposits/:id - undo a deposit added by mistake.
 router.delete('/deposits/:id', async (req, res) => {
-  const id = Number(req.params.id)
-  if (!Number.isInteger(id) || id < 1) return res.status(404).json({ error: 'Nie znaleziono wpłaty' })
+  const id = parseId(req.params.id)
+  if (!id) return res.status(404).json({ error: 'Nie znaleziono wpłaty' })
   const result = await pool.query('DELETE FROM jar_deposits WHERE id = $1 AND user_id = $2', [id, req.userId])
   if (result.rowCount === 0) return res.status(404).json({ error: 'Nie znaleziono wpłaty' })
   res.status(204).end()

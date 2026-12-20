@@ -48,16 +48,16 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: `Hasło musi mieć co najmniej ${MIN_PASSWORD_LENGTH} znaków` })
   }
 
-  const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email])
-  if (existing.rowCount > 0) {
-    return res.status(409).json({ error: 'Konto z tym adresem e-mail już istnieje' })
-  }
-
   const passwordHash = await bcrypt.hash(password, 10)
+  // The e-mail is UNIQUE. For a taken one DO NOTHING adds no row, also when two requests come at the same moment.
   const result = await pool.query(
-    `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING ${USER_COLUMNS}`,
+    `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+     ON CONFLICT (email) DO NOTHING RETURNING ${USER_COLUMNS}`,
     [email, passwordHash],
   )
+  if (result.rowCount === 0) {
+    return res.status(409).json({ error: 'Konto z tym adresem e-mail już istnieje' })
+  }
   const user = result.rows[0]
 
   res.status(201).json({ token: createToken(user.id), user })

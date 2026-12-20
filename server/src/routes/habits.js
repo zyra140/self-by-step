@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
+import { withUserLock } from '../db/userLock.js'
 import { successSeries, valueSeries, weekdayDetails, weekdaySeries, weeklyAverages, withRestDays } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
@@ -129,10 +130,11 @@ function validateHabit(body) {
   return { habit: { name, kind, unit, targetValue, daysPerWeek, penaltyAmount, ...look } }
 }
 
-// The id from the URL must be a positive integer; otherwise the habit cannot exist.
-function parseId(value) {
+// The id from the URL must be a positive integer that fits in the INTEGER column; otherwise it cannot exist.
+const MAX_ID = 2_147_483_647
+export function parseId(value) {
   const id = Number(value)
-  return Number.isInteger(id) && id > 0 ? id : null
+  return Number.isInteger(id) && id > 0 && id <= MAX_ID ? id : null
 }
 
 const NOT_FOUND = { error: 'Nie znaleziono nawyku' }
@@ -189,14 +191,15 @@ async function findHabit(id, req) {
 // the statistics also need archived habits (includeArchived = true).
 // All logs are loaded and the results are calculated in JavaScript (lib/streaks.js).
 // For a personal habit tracker this is a small amount of data.
-export async function loadActiveHabits(req, lastDate, includeArchived = false) {
+// db = the connection to use: the pool, or the connection of a transaction (withUserLock).
+export async function loadActiveHabits(req, lastDate, includeArchived = false, db = pool) {
   // $2 = true turns the archived filter off.
-  const habitsResult = await pool.query(
+  const habitsResult = await db.query(
     `SELECT ${HABIT_COLUMNS} FROM habits WHERE user_id = $1 AND ($2 OR NOT archived) ORDER BY created_at, id`,
     [req.userId, includeArchived],
   )
   // log_date::text gives 'YYYY-MM-DD'; without it pg returns a JS Date shifted by the time zone.
-  const logsResult = await pool.query(
+  const logsResult = await db.query(
     `SELECT l.habit_id, l.log_date::text AS log_date, l.completed, l.value, l.skipped
      FROM habit_logs l JOIN habits h ON h.id = l.habit_id
      WHERE h.user_id = $1 AND ($3 OR NOT h.archived) AND l.log_date <= $2`,
@@ -606,6 +609,18 @@ router.delete('/:id', async (req, res) => {
   res.status(204).end()
 })
 
+// Whether the day can still be skipped, given the other logs of its week.
+// The day's own log is left out, so a skipped day can be skipped again.
+async function hasSkipLeft(db, habit, date) {
+  const monday = weekStart(date)
+  const weekLogs = await db.query(
+    `SELECT log_date::text AS log_date, completed, value, skipped FROM habit_logs
+     WHERE habit_id = $1 AND log_date BETWEEN $2 AND $3 AND log_date <> $4`,
+    [habit.id, monday, addDays(monday, 6), date],
+  )
+  return canSkip(habit, weekLogs.rows.map(toLog), date)
+}
+
 // PUT /api/habits/:id/logs/:date - save the log of one day ("insert or update").
 // Yes/no habit: body { status: 'done' | 'missed' | 'skipped' }; no body = 'done'.
 // Numeric habit: body { value: 1500 } or { status: 'skipped' }. Whether the day is a success is
@@ -631,17 +646,6 @@ router.put('/:id/logs/:date', async (req, res) => {
     if (habit.daysPerWeek === 7) {
       return res.status(400).json({ error: 'Pominąć można tylko nawyk, który nie jest codzienny' })
     }
-    // The other logs of that week; the day's own log is left out, so it can be skipped again.
-    const monday = weekStart(date)
-    const weekLogs = await pool.query(
-      `SELECT log_date::text AS log_date, completed, value, skipped FROM habit_logs
-       WHERE habit_id = $1 AND log_date BETWEEN $2 AND $3 AND log_date <> $4`,
-      [habit.id, monday, addDays(monday, 6), date],
-    )
-    if (!canSkip(habit, weekLogs.rows.map(toLog), date)) {
-      const allowed = 7 - habit.daysPerWeek
-      return res.status(409).json({ error: `W tym tygodniu wykorzystano już wszystkie pominięcia (${allowed} z ${allowed})` })
-    }
   } else if (isNumeric) {
     value = req.body?.value
     if (typeof value !== 'number' || !(value >= 0) || value > MAX_NUMBER) {
@@ -656,14 +660,24 @@ router.put('/:id/logs/:date', async (req, res) => {
   const skipped = status === 'skipped'
 
   // UNIQUE (habit_id, log_date) allows one log per day; ON CONFLICT updates the existing one.
-  const result = await pool.query(
-    `INSERT INTO habit_logs (habit_id, log_date, completed, value, skipped)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (habit_id, log_date)
-       DO UPDATE SET completed = EXCLUDED.completed, value = EXCLUDED.value, skipped = EXCLUDED.skipped
-     RETURNING log_date::text AS log_date, completed, value, skipped`,
-    [habit.id, date, completed, value, skipped],
-  )
+  const save = (db) =>
+    db.query(
+      `INSERT INTO habit_logs (habit_id, log_date, completed, value, skipped)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (habit_id, log_date)
+         DO UPDATE SET completed = EXCLUDED.completed, value = EXCLUDED.value, skipped = EXCLUDED.skipped
+       RETURNING log_date::text AS log_date, completed, value, skipped`,
+      [habit.id, date, completed, value, skipped],
+    )
+
+  // A skip counts the other skips of that week first, so the check and the saving run under a lock.
+  const result = skipped
+    ? await withUserLock(req.userId, async (db) => ((await hasSkipLeft(db, habit, date)) ? save(db) : null))
+    : await save(pool)
+  if (!result) {
+    const allowed = 7 - habit.daysPerWeek
+    return res.status(409).json({ error: `W tym tygodniu wykorzystano już wszystkie pominięcia (${allowed} z ${allowed})` })
+  }
   res.json({ log: toLog(result.rows[0]) })
 })
 
