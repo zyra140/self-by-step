@@ -33,3 +33,18 @@ cd client
 npm install
 npm run dev          # http://localhost:5173
 ```
+
+## Tests
+
+```bash
+cd server
+npm test             # unit tests (streaks, statistics, money jar)
+npm run test:api     # API tests: real HTTP requests and a separate test database
+```
+
+The API tests need an empty database, created once by the `postgres` superuser
+(another address can be set in `TEST_DATABASE_URL`; the name must end with `_test`, because all its data is deleted):
+
+```sql
+CREATE DATABASE selfbystep_test OWNER selfbystep;
+```
