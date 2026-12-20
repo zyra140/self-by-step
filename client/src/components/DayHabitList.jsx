@@ -9,10 +9,10 @@ import UndoToast from './UndoToast.jsx'
 const STATUS_TEXTS = { done: 'wykonane', missed: 'niewykonane', skipped: 'pominięte' }
 
 // The request that brings back a habit's previous log (the "Cofnij" button). It uses the same
-// API as a normal change, so undo is no special case for the server: no log -> delete,
+// API as a normal change, so undo is no special case for the server: no log (or an automatic mark) -> delete,
 // skipped -> skip again, numeric habit -> the old value, yes/no habit -> done or not done.
 function restoreLog(habit, path, log) {
-  if (!log) return apiFetch(path, { method: 'DELETE' })
+  if (!log || log.auto) return apiFetch(path, { method: 'DELETE' })
   if (log.skipped) return apiFetch(path, { method: 'PUT', body: { status: 'skipped' } })
   if (habit.targetValue != null) return apiFetch(path, { method: 'PUT', body: { value: log.value } })
   return apiFetch(path, { method: 'PUT', body: { status: log.completed ? 'done' : 'missed' } })
@@ -57,7 +57,7 @@ function ValueEditor({ habit, isBusy, onSave, onClear, onClose }) {
         required
       />
       <button type="submit" className="button" disabled={isBusy}>Zapisz</button>
-      {habit.log && (
+      {habit.log && !habit.log.auto && (
         <button type="button" className="button button--ghost" onClick={onClear} disabled={isBusy}>
           Wyczyść
         </button>
@@ -69,14 +69,16 @@ function ValueEditor({ habit, isBusy, onSave, onClear, onClose }) {
 // Next state of a yes/no habit after a tap on its round button. Repeated taps go round:
 // none -> done -> skipped -> missed -> none. "Skipped" is left out for daily habits and when the
 // week has no skips left. Returns the status for the API, or null = delete the log.
+// A past day is never unmarked, so there it goes from missed straight to done. The first tap on a day
+// marked automatically (log.auto) also means done: the user is filling it in.
 function nextStatus(habit) {
   const state = dayState(habit)
   // When the day is not skipped yet, `used` does not include it, so used < allowed means one is left.
   const canSkipToday = habit.skips != null && habit.skips.used < habit.skips.allowed
-  if (state === 'none') return 'done'
+  if (state === 'none' || habit.log.auto) return 'done'
   if (state === 'done') return canSkipToday ? 'skipped' : 'missed'
   if (state === 'skipped') return 'missed'
-  return null // missed -> back to no log
+  return habit.isPast ? 'done' : null // missed -> back to no log
 }
 
 // List of habits for one day, used by the "Today" and "History" screens.

@@ -70,5 +70,14 @@ export async function createHabit(token, { createdDaysAgo = 0, ...fields } = {})
   return body.habit
 }
 
+// Marks the whole week (Monday-Sunday, up to today) of `date` as not done, also the days outside the edit window.
+export const markWeekMissed = (habitId, date) =>
+  pool.query(
+    `INSERT INTO habit_logs (habit_id, log_date, completed)
+     SELECT $1, day::date, false
+     FROM generate_series(date_trunc('week', $2::date), LEAST(date_trunc('week', $2::date) + interval '6 days', $3::date), interval '1 day') AS day`,
+    [habitId, date, today],
+  )
+
 export const saveLog = (token, habitId, date, body) =>
   request('PUT', `/habits/${habitId}/logs/${date}`, { token, body })

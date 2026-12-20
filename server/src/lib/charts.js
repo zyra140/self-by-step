@@ -72,33 +72,11 @@ export function weeklyAverages(points, keys) {
   })
 }
 
-// For the "Dni tygodnia" chart: a copy of a weekly habit where days without a log become planned rest days
-// (skipped), so e.g. a gym habit done Monday-Thursday does not lower the weekend bars.
-// The empty days of a week are rest only when they fit in what the goal leaves free: empty + skipped days
-// <= 7 - daysPerWeek (4x a week -> at most 3). With more empty days they all stay unsuccessful, so not
-// logging anything never improves the chart. Days marked as "not done" always count. Daily habits have no
-// rest days. Only for this chart: streaks, completion rate and penalties do not use it.
-export function withRestDays(habit) {
-  if (habit.daysPerWeek === 7) return habit
-  const restLogs = []
-  for (let monday = weekStart(habit.createdDate); monday <= habit.lastDate; monday = addDays(monday, 7)) {
-    const days = dateRange(monday, addDays(monday, 6)).filter(
-      (date) => date >= habit.createdDate && date <= habit.lastDate,
-    )
-    const empty = days.filter((date) => !logOn(habit, date))
-    const skipped = days.filter((date) => logOn(habit, date)?.skipped)
-    if (empty.length + skipped.length <= 7 - habit.daysPerWeek) {
-      restLogs.push(...empty.map((logDate) => ({ logDate, completed: false, value: null, skipped: true })))
-    }
-  }
-  return { ...habit, logs: [...habit.logs, ...restLogs] }
-}
-
 // One weekday in detail (a click on a bar of the "Dni tygodnia" chart): which habits were done on which
-// dates, e.g. all Wednesdays of the period. The same rules as the chart (withRestDays(), without today),
+// dates, e.g. all Wednesdays of the period. The same rules as the chart (today left out),
 // so `rate` is always the same as the height of the bar.
 // Returns { dates, habits: [{ id, ..., statuses }], active, successful, rate }; `statuses` has one item per date:
-//   'done', 'failed' (a log, but no success), 'empty' (no log), 'skipped' (skipped or a rest day),
+//   'done', 'failed', 'skipped' (skipped by the user or a rest day),
 //   null (the habit did not exist yet or was already archived).
 // Habits without any day in the period are left out.
 export function weekdayDetails(habits, weekday, from, today) {
@@ -106,12 +84,10 @@ export function weekdayDetails(habits, weekday, from, today) {
     (date) => (new Date(`${date}T00:00:00Z`).getUTCDay() || 7) === weekday, // getUTCDay: 0 = Sunday -> 7
   )
   const rows = habits.map((habit) => {
-    const withRest = withRestDays(habit)
     const statuses = dates.map((date) => {
       if (habit.createdDate > date || habit.lastDate < date) return null
-      const log = logOn(withRest, date)
-      if (!log) return 'empty'
-      if (log.skipped) return 'skipped'
+      const log = logOn(habit, date)
+      if (log?.skipped) return 'skipped'
       return isDaySuccess(habit, log) ? 'done' : 'failed'
     })
     const { id, name, icon, color, archived } = habit
@@ -131,7 +107,7 @@ export function weekdayDetails(habits, weekday, from, today) {
 
 // "Dni tygodnia" chart: the daily points of successSeries() summed per weekday, Monday first.
 // rate = successful / active in percent (null when the weekday had no active habits).
-// The points come from habits after withRestDays(). Today is left out, because the day is still in progress and would lower its weekday.
+// Today is left out, because the day is still in progress and would lower its weekday.
 // e.g. [{ weekday: 1, active: 24, successful: 18, rate: 75 }, ...] (1 = Monday ... 7 = Sunday)
 export function weekdaySeries(successPoints, today) {
   const weekdays = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, active: 0, successful: 0 }))

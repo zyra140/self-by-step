@@ -25,20 +25,21 @@ describe('money jar', () => {
     assert.equal((await jar(token)).enabled, false)
   })
 
-  it('charges days marked as not done at once, days without a log wait', async () => {
+  it('charges failed days, also corrected ones disappear', async () => {
     const { token, habit } = await userWithPenalties()
     let state = await jar(token)
-    assert.deepEqual([state.toDeposit, state.mayCost, state.deposited], [10, 5, 0])
-    await saveLog(token, habit.id, daysAgo(3), { status: 'done' }) // filled in later: no penalty
+    assert.deepEqual([state.toDeposit, state.deposited], [10, 0])
+    await saveLog(token, habit.id, daysAgo(1), { status: 'done' }) // corrected: no penalty
     state = await jar(token)
-    assert.deepEqual([state.toDeposit, state.mayCost], [10, 0])
+    assert.deepEqual([state.toDeposit, state.habits[0].missed], [5, 1])
   })
 
-  it('charges days without a log after they leave the 7-day window', async () => {
+  it('charges unmarked days as failed, except the day the habit was added', async () => {
     const { token } = await createUser()
     await createHabit(token, { penaltyAmount: 5, createdDaysAgo: 8 })
     const state = await jar(token)
-    assert.deepEqual([state.toDeposit, state.mayCost], [10, 30]) // 2 locked days, 6 days still open
+    assert.equal(state.toDeposit, 35) // 8 past days without the first one = 7 x 5 zł
+    assert.equal(state.habits[0].days.at(-1), daysAgo(1))
   })
 
   it('takes at most the amount that is due and lets a deposit be removed', async () => {

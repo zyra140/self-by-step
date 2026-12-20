@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import {
-  addDays, createHabit, createUser, dateInTimeZone, daysAgo, request, saveLog, startServer, stopServer, today,
+  addDays, createHabit, createUser, dateInTimeZone, daysAgo, markWeekMissed, request, saveLog, startServer, stopServer,
+  today,
 } from './helpers.js'
+import { pool } from '../src/db/pool.js'
 
 before(startServer)
 after(stopServer)
@@ -81,6 +83,19 @@ describe('habits', () => {
     assert.equal(await countToday(), 1)
   })
 
+  it('the days spent in the archive are not failures', async () => {
+    const { token } = await createUser()
+    const fields = { name: 'Nawyk', kind: 'do', penaltyAmount: 5 }
+    const habit = await createHabit(token, { ...fields, createdDaysAgo: 5 })
+    for (const day of [5, 4]) await saveLog(token, habit.id, daysAgo(day), { status: 'done' })
+    await request('PUT', `/habits/${habit.id}`, { token, body: { ...fields, archived: true } })
+    await pool.query('UPDATE habits SET archived_at = archived_at - make_interval(days => 3) WHERE id = $1', [habit.id])
+    await request('PUT', `/habits/${habit.id}`, { token, body: { ...fields, archived: false } })
+    const { habits } = (await request('GET', `/jar?date=${today}`, { token })).body
+    assert.equal(habits[0].missed, 0)
+    assert.equal((await request('GET', `/habits/history?date=${daysAgo(2)}`, { token })).body.habits[0].log.skipped, true)
+  })
+
   it('answers 404 for an id that cannot exist', async () => {
     const { token } = await createUser()
     for (const id of ['abc', '0', '-1', '1.5', '99999999999']) {
@@ -156,6 +171,7 @@ describe('logs', () => {
   it('allows at most 7 - days_per_week skips in a week', async () => {
     const { token } = await createUser()
     const habit = await createHabit(token, { daysPerWeek: 4, createdDaysAgo: 30 })
+    await markWeekMissed(habit.id, newest) // otherwise unmarked days would use the free days
     const statuses = []
     for (const day of days) statuses.push((await saveLog(token, habit.id, day, { status: 'skipped' })).status)
     assert.deepEqual(statuses, [200, 200, 200, 409])
@@ -163,10 +179,25 @@ describe('logs', () => {
     assert.equal((await saveLog(token, habit.id, days[0], { status: 'skipped' })).status, 200)
   })
 
+  it('days left unmarked use the free days of the week', async () => {
+    const { token } = await createUser()
+    const habit = await createHabit(token, { daysPerWeek: 6, createdDaysAgo: 30 }) // 1 free day a week
+    await markWeekMissed(habit.id, newest)
+    const [third, second, first] = days
+    for (const day of [first, second]) await request('DELETE', `/habits/${habit.id}/logs/${day}`, { token })
+    const load = async (date) => (await request('GET', `/habits/history?date=${date}`, { token })).body.habits[0].log
+    assert.deepEqual([(await load(first)).skipped, (await load(first)).auto], [true, true]) // a rest day
+    assert.deepEqual([(await load(second)).skipped, (await load(second)).auto], [false, true]) // failed
+    assert.equal((await saveLog(token, habit.id, third, { status: 'skipped' })).status, 409)
+    await saveLog(token, habit.id, first, { status: 'done' }) // now the second day takes the free day
+    assert.equal((await load(second)).skipped, true)
+  })
+
   it('keeps the skip limit when two days are skipped at the same moment', async () => {
     const { token } = await createUser()
     for (let round = 0; round < 10; round++) {
       const habit = await createHabit(token, { daysPerWeek: 6, createdDaysAgo: 30 })
+      await markWeekMissed(habit.id, newest)
       const answers = await Promise.all(days.map((day) => saveLog(token, habit.id, day, { status: 'skipped' })))
       assert.deepEqual(answers.map((answer) => answer.status).sort(), [200, 409, 409, 409])
     }
@@ -195,12 +226,13 @@ describe('screens', () => {
     assert.deepEqual([body.habits[0].success, body.habits[0].streak.count], [true, 1])
   })
 
-  it('Today: lists earlier days without any log', async () => {
+  it('Today: lists earlier days without any marks', async () => {
     const { token } = await createUser()
     const habit = await createHabit(token, { createdDaysAgo: 3 })
     await saveLog(token, habit.id, daysAgo(2))
+    // 3 days ago = the day the habit was added: a rest day, so nothing to fill in
     const { missingDays } = (await request('GET', `/habits/today?date=${today}`, { token })).body
-    assert.deepEqual(missingDays, [{ date: daysAgo(3), count: 1 }, { date: daysAgo(1), count: 1 }])
+    assert.deepEqual(missingDays, [{ date: daysAgo(1), count: 1 }])
   })
 
   it('Statistics: completion rate and record', async () => {

@@ -5,7 +5,8 @@
 // Data shapes:
 //   habit = { kind: 'do' | 'avoid', targetValue: number | null, daysPerWeek: 1-7, createdDate: 'YYYY-MM-DD' }
 //   log   = { logDate: 'YYYY-MM-DD', completed: boolean, value: number | null, skipped?: boolean }
-//           (completed = false: "not done"; skipped = true: a planned rest day, step 10a)
+//           (completed = false: "not done"; skipped = true: a planned rest day, step 10a;
+//           auto = true: a mark added by withAutoMarks() for a day the user left unmarked)
 //   today = 'YYYY-MM-DD' (the user's local date, sent by the browser)
 //
 // Dates are kept as 'YYYY-MM-DD' strings and calculated in UTC,
@@ -86,6 +87,36 @@ function successfulDaysInWeek(isSuccess, monday, today) {
   return count
 }
 
+// ----- Days left unmarked (2026-12-20) -----
+
+// Every past day of a habit has a mark. A day the user left unmarked gets one when it is over:
+//   - daily habit: failed,
+//   - weekly habit: a rest day while the week still has free days (7 - daysPerWeek, the days skipped by the
+//     user use them too), then failed, e.g. gym 4x a week: the first 3 unmarked days are rest, the next one failed,
+//   - the day the habit was added and the whole first week of a weekly habit: rest, never failed.
+// The marks are only calculated, never saved: the user can still mark the day in the 7-day edit window.
+// `end` = today, or the archive day of an archived habit; that day itself gets no mark.
+// Returns the logs together with the added ones ({ ..., auto: true }).
+export function withAutoMarks(habit, logs, end) {
+  const logged = new Set(logs.map((log) => log.logDate))
+  const first = firstDate(habit, logs)
+  const isDaily = habit.daysPerWeek === 7
+  const marks = []
+  for (let monday = weekStart(first); monday < end; monday = addDays(monday, 7)) {
+    const sunday = addDays(monday, 6)
+    const skippedByUser = logs.filter((log) => log.skipped && log.logDate >= monday && log.logDate <= sunday).length
+    let restLeft = 7 - habit.daysPerWeek - skippedByUser
+    for (let date = monday < first ? first : monday; date <= sunday && date < end; date = addDays(date, 1)) {
+      if (logged.has(date)) continue
+      const isStart = date === first || (!isDaily && monday <= first)
+      const skipped = isStart || restLeft > 0
+      restLeft--
+      marks.push({ logDate: date, completed: false, value: null, skipped, auto: true })
+    }
+  }
+  return [...logs, ...marks]
+}
+
 // ----- Streaks -----
 
 // Current streak = number of consecutive successful periods, counted back from today.
@@ -127,7 +158,7 @@ export function currentStreak(habit, logs, today) {
 
 // habits = [{ ...habit, logs: [log, ...] }]
 // Returns how many habits applied on `date` (created on or before it), how many of them
-// have a log for that day and how many were a success, e.g. { active: 3, logged: 2, successful: 1, skipped: 0 }.
+// were marked by the user on that day (logged) and how many were a success, e.g. { active: 3, logged: 2, successful: 1, skipped: 0 }.
 // A skipped habit (a planned rest day, step 10a) is left out of active/logged/successful and only
 // counted in `skipped`: a day where everything else was done is a full day.
 export function daySummary(habits, date) {
@@ -143,7 +174,7 @@ export function daySummary(habits, date) {
       continue
     }
     active++
-    if (log) logged++
+    if (log && !log.auto) logged++
     if (isDaySuccess(habit, log)) successful++
   }
   return { active, logged, successful, skipped }
@@ -155,13 +186,14 @@ export function daySummary(habits, date) {
 export const MAX_CALENDAR_DAYS = 371
 
 // daySummary() for every date from `from` to `to` (inclusive), plus whether the day can still be
-// edited, e.g. [{ date: '2026-12-10', active: 3, logged: 2, successful: 1, skipped: 0, editable: true }, ...].
+// edited and whether it is over, e.g.
+// [{ date: '2026-12-10', active: 3, logged: 2, successful: 1, skipped: 0, editable: true, isPast: true }, ...].
 // Days after today are not returned (they have no logs yet); the client draws them as empty cells.
 export function calendarDays(habits, from, to, today) {
   const days = []
   const last = to < today ? to : today
   for (let date = from; date <= last; date = addDays(date, 1)) {
-    days.push({ date, ...daySummary(habits, date), editable: isInEditWindow(date, today) })
+    days.push({ date, ...daySummary(habits, date), editable: isInEditWindow(date, today), isPast: date < today })
   }
   return days
 }
@@ -171,13 +203,15 @@ export function calendarDays(habits, from, to, today) {
 // A weekly habit may skip the days it does not need: 7 - daysPerWeek per week (Monday-Sunday),
 // e.g. gym 3 times a week -> 4 skips. Daily habits cannot skip (it would quietly lower the goal).
 // Returns { used, allowed } for the week that contains `date`, or null for a daily habit.
-// The first, partial week (habit added mid-week) has the same limit - a simplification.
+// With the logs from withAutoMarks() the rest days added automatically count as used too; a partial first week
+// can have more of them than the limit, so `used` never exceeds it.
 export function skipsInWeek(habit, logs, date) {
   if (habit.daysPerWeek === 7) return null
   const monday = weekStart(date)
   const sunday = addDays(monday, 6)
   const used = logs.filter((log) => log.skipped && log.logDate >= monday && log.logDate <= sunday).length
-  return { used, allowed: 7 - habit.daysPerWeek }
+  const allowed = 7 - habit.daysPerWeek
+  return { used: Math.min(used, allowed), allowed }
 }
 
 // Whether `date` can be marked as skipped. `logs` must not contain the log of `date` itself
@@ -205,7 +239,7 @@ export function weekProgress(habit, logs, today) {
 }
 
 // The current week of a habit for the "Ten tydzień" card on Today: 7 statuses, Monday first:
-//   'done', 'skipped', 'failed' (a log, but no success), 'empty' (a past day without a log),
+//   'done', 'skipped', 'failed' (marked, but no success),
 //   'open' (today, nothing marked yet or a number still below the daily target), 'future',
 //   null (the habit did not exist yet).
 export function weekStatuses(habit, logs, today) {
@@ -222,7 +256,7 @@ export function weekStatuses(habit, logs, today) {
     // e.g. 750 of 2000 ml: the day is not over, so it has not failed yet
     const isInProgress = habit.kind === 'do' && habit.targetValue != null
     if (date === today && (!log || isInProgress)) return 'open'
-    return log ? 'failed' : 'empty'
+    return 'failed'
   })
 }
 
@@ -298,77 +332,30 @@ export function longestStreak(habit, logs, today) {
   return { count: best, unit: 'week' }
 }
 
-// ----- Money jar penalties (step 10b) -----
-// Rules (docs: jak_to_dziala.md, section 12):
-//   - a habit may have a fixed penalty (penaltyAmount, whole zł) for every missed planned day,
-//   - daily habit: every unsuccessful day costs 1 x penaltyAmount (a missing log too),
-//   - weekly habit: missed = daysPerWeek - successful days - days left in the week, at least 0
-//       (only days that can no longer be made up; skips cost nothing, but do not count as success);
-//     a partial first week (habit added mid-week) is not settled, like in streaks,
-//   - today is "left" (still open) until it is done, skipped or marked as not done,
-//   - due     = to put into the jar now: failures confirmed by the user (a day marked as not done, or a value
-//               that missed the target) and everything older than the 7-day edit window,
-//   - pending = days without a log that can still be filled in; they become due when the window closes,
-//   - archived habit: settled only before `end` (the route passes the archive day).
-// The user can still correct a confirmed failure in the edit window; money already paid for it
-// then covers the next penalties (jarBalance).
-// Returns { due, pending, periods: [{ start, end, missed, amount, due, pending }] } (only periods that
-// cost something; amount = due + pending), or null when the habit has no penalty.
+// ----- Money jar penalties (step 10b, simplified 2026-12-20) -----
+// The rule (docs: jak_to_dziala.md, section 12): one failed (red) day = one penaltyAmount (whole zł).
+//   - failed = a mark that is not a success: a day marked as not done (by the user or by withAutoMarks()),
+//     or a number that missed the target,
+//   - skipped and rest days cost nothing, daily and weekly habits work the same,
+//   - a number entered today for a "do" habit may still grow (e.g. water), so it is charged from tomorrow;
+//     an exceeded limit is a failure at once,
+//   - archived habit: only days before `end` (the route passes the archive day).
+// Returns { total, days: ['YYYY-MM-DD', ...] } with the charged days, or null when the habit has no penalty.
 export function penalties(habit, logs, today, end = today) {
   if (!habit.penaltyAmount) return null
 
-  const isSuccess = successChecker(habit, logs)
-  const logsByDate = new Map(logs.map((log) => [log.logDate, log]))
-  const isOngoing = end === today && !habit.archived // the current day / week counts too
-  const first = firstDate(habit, logs)
-  const periods = []
-
-  // A failure entered by the user. A number entered today may still change during the day (e.g. water).
-  const isConfirmedFailure = (day) => {
-    const log = logsByDate.get(day)
-    if (!log || log.skipped || isSuccess(day)) return false
-    return day < today || habit.targetValue == null
-  }
-  const isLeft = (day) =>
-    day > today || (day === today && !isSuccess(day) && !isConfirmedFailure(day) && !logsByDate.get(day)?.skipped)
-
-  // Settles one day (daily habit) or one week (weekly habit); `required` = successful days it needs.
-  const settle = (start, last, required) => {
-    let possible = 0 // days already done or still left
-    let confirmed = 0
-    for (let day = start; day <= last; day = addDays(day, 1)) {
-      if (isLeft(day) || isSuccess(day)) possible++
-      else if (isConfirmedFailure(day)) confirmed++
-    }
-    const missed = required - possible
-    if (missed <= 0) return
-    const dueDays = last <= today && !isInEditWindow(last, today) ? missed : Math.min(missed, confirmed)
-    const due = dueDays * habit.penaltyAmount
-    const amount = missed * habit.penaltyAmount
-    periods.push({ start, end: last, missed, amount, due, pending: amount - due })
-  }
-
-  if (habit.daysPerWeek === 7) {
-    const lastDay = isOngoing ? today : addDays(end, -1)
-    for (let day = first; day <= lastDay; day = addDays(day, 1)) settle(day, day, 1)
-  } else {
-    const lastMonday = isOngoing ? weekStart(today) : addDays(weekStart(end), -7)
-    let monday = weekStart(first)
-    if (monday !== first) monday = addDays(monday, 7) // partial first week: not settled
-    for (; monday <= lastMonday; monday = addDays(monday, 7)) settle(monday, addDays(monday, 6), habit.daysPerWeek)
-  }
-
-  const sum = (key) => periods.reduce((total, period) => total + period[key], 0)
-  return { due: sum('due'), pending: sum('pending'), periods }
+  const canStillGrow = (log) => log.logDate === today && habit.kind === 'do' && habit.targetValue != null
+  const days = logs
+    .filter((log) => !log.skipped && !isDaySuccess(habit, log) && !canStillGrow(log))
+    .map((log) => log.logDate)
+    .filter((day) => (habit.archived ? day < end : day <= today))
+    .sort()
+  return { total: days.length * habit.penaltyAmount, days }
 }
 
-// Money jar balance (step 10b). penaltyTotal = all due penalties, pendingTotal = penalties of days
-// that can still be filled in, deposited = what the user confirmed putting into the real jar.
-//   toDeposit = due penalties not paid yet,
-//   mayCost   = pending penalties not covered by money already deposited (a deposit can be too
-//               big when a failure was corrected after paying).
-export function jarBalance(penaltyTotal, pendingTotal, deposited) {
-  const toDeposit = Math.max(0, penaltyTotal - deposited)
-  const mayCost = Math.max(0, penaltyTotal + pendingTotal - deposited) - toDeposit
-  return { toDeposit, mayCost, deposited }
+// Money jar balance (step 10b): what is left to put into the jar. penaltyTotal = the penalties of all habits,
+// deposited = what the user confirmed putting into the real jar. A deposit can be bigger than the penalties
+// when a failure was corrected after paying; the rest then covers the next penalties.
+export function jarBalance(penaltyTotal, deposited) {
+  return { toDeposit: Math.max(0, penaltyTotal - deposited), deposited }
 }

@@ -58,20 +58,22 @@ const HABITS = [
     penaltyAmount: 5, // money jar (step 10b): 5 zł for every day with sweets
     log: (date, progress) => {
       if (date === today) return null
-      if (random() < 0.65 + progress * 0.3) return { completed: true }
-      return random() < 0.5 ? { completed: false } : null // some failures are marked as "not done"
+      return { completed: random() < 0.65 + progress * 0.3 } // failures are marked as "not done", so they cost money
     },
   },
   {
     name: 'Siłownia', icon: '🏋️', color: 'red', kind: 'do', unit: null, targetValue: null, daysPerWeek: 3, createdDaysAgo: HISTORY_DAYS,
-    penaltyAmount: 10, // 10 zł for every missed training of the week
+    penaltyAmount: 10, // 10 zł for every day marked as not done
     // Mon/Wed/Fri as a rule, sometimes missed or moved to Saturday. Rest days are often marked
     // as skipped (at most 4 a week: only Tue, Thu, Sat and Sun are skipped).
     log: (date) => {
       const day = dayOfWeek(date)
-      if ([0, 2, 4].includes(day) && random() < 0.85) return { completed: true }
+      if ([0, 2, 4].includes(day)) {
+        if (random() < 0.85) return { completed: true }
+        return date === today ? null : { completed: false }
+      }
       if (day === 5 && random() < 0.3) return { completed: true }
-      if (date !== today && [1, 3, 5, 6].includes(day) && random() < 0.5) return { skipped: true }
+      if (date !== today && random() < 0.5) return { skipped: true }
       return null
     },
   },

@@ -113,7 +113,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
         // Skipped days exist only for weekly habits, so daily ones do not explain them.
         <div className="heatmap__legend heatmap__legend--habit" aria-hidden="true">
           <span className="heatmap__key">
-            <span className="heatmap__square heatmap__square--0" /> nieudany lub brak wpisu
+            <span className="heatmap__square heatmap__square--0" /> nieudany
           </span>
           {habit.daysPerWeek < 7 && (
             <span className="heatmap__key">

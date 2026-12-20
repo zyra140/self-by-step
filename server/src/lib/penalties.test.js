@@ -1,10 +1,9 @@
 // Unit tests for the money jar penalties (step 10b). Run: npm test (in server/).
-// Calendar: 2026-12-12 is a Saturday; Mondays: 11-23, 11-30, 12-07, 12-14.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { jarBalance, penalties } from './streaks.js'
+import { jarBalance, penalties, withAutoMarks } from './streaks.js'
 
-const TODAY = '2026-12-12' // Saturday, edit window: 12-06 .. 12-12
+const TODAY = '2026-12-12' // Saturday
 
 const done = (...dates) => dates.map((logDate) => ({ logDate, completed: true, value: null }))
 const failed = (...dates) => dates.map((logDate) => ({ logDate, completed: false, value: null }))
@@ -14,121 +13,70 @@ const daily = (extra = {}) => ({
   kind: 'do', targetValue: null, daysPerWeek: 7, createdDate: '2026-12-01', penaltyAmount: 10, ...extra,
 })
 
-describe('penalties: daily habits', () => {
+describe('penalties', () => {
+  const gym = daily({ daysPerWeek: 4 })
+
   test('no penalty amount = null', () => {
-    assert.equal(penalties(daily({ penaltyAmount: null }), [], TODAY), null)
+    assert.equal(penalties(daily({ penaltyAmount: null }), failed('2026-12-02'), TODAY), null)
   })
 
-  test('every unsuccessful day before today costs the penalty; today is not settled', () => {
-    // created 12-08, today 12-12: days 08, 09, 10, 11 are settled; 09 and 11 were done
-    const result = penalties(daily({ createdDate: '2026-12-08' }), done('2026-12-09', '2026-12-11'), TODAY)
-    assert.deepEqual(result.periods.map((p) => p.start), ['2026-12-08', '2026-12-10'])
-    assert.equal(result.due + result.pending, 20)
+  test('every day marked as not done costs the penalty, also today', () => {
+    const logs = [...done('2026-12-09'), ...failed(TODAY, '2026-12-10')]
+    assert.deepEqual(penalties(daily(), logs, TODAY), { total: 20, days: ['2026-12-10', TODAY] })
   })
 
-  test('days without a log: due outside the 7-day edit window, pending inside', () => {
-    // created 12-01, nothing done: 12-01..12-05 due (5 days), 12-06..12-11 pending (6 days)
-    const result = penalties(daily(), [], TODAY)
-    assert.equal(result.due, 50)
-    assert.equal(result.pending, 60)
+  test('unmarked days: a failed one costs the penalty, a rest day does not', () => {
+    const habit = daily({ createdDate: '2026-12-09' }) // 12-09 = the day it was added, 12-10 and 12-11 failed
+    assert.deepEqual(penalties(habit, withAutoMarks(habit, [], TODAY), TODAY).days, ['2026-12-10', '2026-12-11'])
+    // 4x a week, week 11-30..12-06 with 3 workouts and 4 unmarked days: 3 rest days, 1 penalty
+    const weekly = { ...gym, createdDate: '2026-11-23' } // the first week never fails by itself
+    const marks = withAutoMarks(weekly, done('2026-11-30', '2026-12-02', '2026-12-04'), '2026-12-07')
+    assert.deepEqual(penalties(weekly, marks, '2026-12-07').days, ['2026-12-06'])
   })
 
-  test('numeric habit: a day over the limit costs the penalty', () => {
-    const coffee = daily({ kind: 'avoid', targetValue: 2, createdDate: '2026-12-10' })
-    const logs = [
-      { logDate: '2026-12-10', completed: true, value: 3 },
-      { logDate: '2026-12-11', completed: true, value: 1 },
-    ]
-    assert.equal(penalties(coffee, logs, TODAY).due, 10) // the value was entered, so the failure is confirmed
+  test('skipped days cost nothing', () => {
+    const logs = [...skipped('2026-12-08', '2026-12-09'), ...failed('2026-12-10')]
+    assert.deepEqual(penalties(gym, logs, TODAY).days, ['2026-12-10'])
   })
 
-  test('a day marked as not done is due at once, also today; a day without a log is pending', () => {
-    const result = penalties(daily({ createdDate: '2026-12-10' }), failed('2026-12-10', TODAY), TODAY)
-    assert.equal(result.due, 20) // 12-10 and today
-    assert.equal(result.pending, 10) // 12-11 has no log
+  test('weekly habit: a failed day costs the penalty even when the weekly goal is reached', () => {
+    const logs = [...done('2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'), ...failed('2026-12-04')]
+    assert.equal(penalties(gym, logs, TODAY).total, 10)
   })
 
-  test('a number entered today is still in progress', () => {
-    const water = daily({ targetValue: 2000, createdDate: TODAY })
-    assert.equal(penalties(water, [{ logDate: TODAY, completed: true, value: 500 }], TODAY).periods.length, 0)
+  test('a failed day in a partial first week counts too', () => {
+    assert.equal(penalties(daily({ daysPerWeek: 4, createdDate: '2026-12-10' }), failed('2026-12-10'), TODAY).total, 10)
   })
 
-  test('archived habit: days from the archive day on are not settled', () => {
-    const result = penalties(daily({ createdDate: '2026-12-08' }), [], TODAY, '2026-12-10')
-    assert.equal(result.periods.length, 2) // 12-08 and 12-09
-  })
-})
-
-describe('penalties: weekly habits', () => {
-  const gym = (extra = {}) => daily({ daysPerWeek: 4, createdDate: '2026-11-23', ...extra })
-
-  test('missed days of a finished week cost the penalty each', () => {
-    // week 11-23: 3 of 4 done -> 1 missed; week 11-30: 4 of 4 -> nothing;
-    // current week: nothing done, 2 days left (today, Sunday) -> 2 can no longer be made up, pending (no logs)
-    const logs = done('2026-11-23', '2026-11-24', '2026-11-25', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03')
-    const result = penalties(gym(), logs, TODAY)
-    assert.deepEqual(result.periods.slice(0, 1), [{ start: '2026-11-23', end: '2026-11-29', missed: 1, amount: 10, due: 10, pending: 0 }])
-    assert.equal(result.due, 10)
-    assert.equal(result.pending, 20)
+  test('numeric limit: a day over the limit costs the penalty, also today', () => {
+    const coffee = daily({ kind: 'avoid', targetValue: 2 })
+    const log = (logDate, value) => ({ logDate, completed: true, value })
+    const logs = [log('2026-12-10', 3), log('2026-12-11', 2), log(TODAY, 4)]
+    assert.deepEqual(penalties(coffee, logs, TODAY).days, ['2026-12-10', TODAY])
   })
 
-  test('the current week costs nothing while the goal can still be reached', () => {
-    const habit = gym({ createdDate: '2026-12-07' })
-    assert.equal(penalties(habit, failed('2026-12-07'), '2026-12-07').periods.length, 0) // Monday, 6 days left
-    assert.equal(penalties(habit, done('2026-12-07', '2026-12-08'), TODAY).periods.length, 0) // 2 done + 2 left
+  test('numeric target: a value below it counts from the next day, because today it may still grow', () => {
+    const water = daily({ targetValue: 2000 })
+    const logs = [{ logDate: '2026-12-11', completed: true, value: 500 }, { logDate: TODAY, completed: true, value: 500 }]
+    assert.deepEqual(penalties(water, logs, TODAY).days, ['2026-12-11'])
   })
 
-  test('the current week: marked failures are due, missing logs pending', () => {
-    // 1 done, 2 left (today, Sunday) -> 1 missed: due when a day is marked as not done, else pending
-    const habit = gym({ createdDate: '2026-12-07' })
-    const marked = penalties(habit, [...done('2026-12-07'), ...failed('2026-12-08')], TODAY)
-    assert.deepEqual([marked.due, marked.pending], [10, 0])
-    const empty = penalties(habit, done('2026-12-07'), TODAY)
-    assert.deepEqual([empty.due, empty.pending], [0, 10])
+  test('archived habit: days from the archive day on are not charged', () => {
+    const habit = daily({ archived: true })
+    assert.deepEqual(penalties(habit, failed('2026-12-09', '2026-12-10'), TODAY, '2026-12-10').days, ['2026-12-09'])
   })
 
-  test('today marked as not done is no longer a day left', () => {
-    const logs = [...done('2026-12-07', '2026-12-08'), ...failed(TODAY)]
-    assert.equal(penalties(gym({ createdDate: '2026-12-07' }), logs, TODAY).due, 10) // 4 - 2 done - Sunday
-  })
-
-  test('archived habit: the week of archiving is not settled', () => {
-    const habit = gym({ createdDate: '2026-12-07', archived: true })
-    assert.equal(penalties(habit, failed('2026-12-07', '2026-12-08', '2026-12-09'), TODAY, TODAY).periods.length, 0)
-  })
-
-  test('skips cost nothing but do not count as success', () => {
-    // week 11-30: 2 done, 3 skipped -> 2 missed (Sunday 12-06 is still editable, so pending)
-    const logs = [...done('2026-11-30', '2026-12-01'), ...skipped('2026-12-02', '2026-12-03', '2026-12-04')]
-    const result = penalties(gym({ createdDate: '2026-11-30' }), logs, TODAY)
-    assert.equal(result.periods[0].pending, 20)
-  })
-
-  test('a partial first week is not settled', () => {
-    // created on Wednesday 11-25: week 11-23 skipped; week 11-30 (nothing done) -> 4 missed, pending
-    const result = penalties(gym({ createdDate: '2026-11-25' }), [], TODAY)
-    assert.equal(result.periods[0].start, '2026-11-30')
-    assert.equal(result.periods[0].pending, 40)
-  })
-
-  test('a week ending inside the edit window is pending', () => {
-    // today Tuesday 12-15: week 12-07..12-13 ended, but 12-13 is still editable
-    const result = penalties(gym({ createdDate: '2026-12-07' }), done('2026-12-08'), '2026-12-15')
-    assert.equal(result.due, 0)
-    assert.equal(result.pending, 30)
+  test('logs after "today" are ignored', () => {
+    assert.equal(penalties(daily(), failed('2026-12-13'), TODAY).total, 0)
   })
 })
 
 describe('jarBalance', () => {
-  test('to deposit = final penalties minus deposits', () => {
-    assert.deepEqual(jarBalance(50, 20, 30), { toDeposit: 20, mayCost: 20, deposited: 30 })
-  })
-
-  test('deposits above the final penalties cover pending ones first', () => {
-    assert.deepEqual(jarBalance(50, 20, 60), { toDeposit: 0, mayCost: 10, deposited: 60 })
+  test('to deposit = penalties minus deposits', () => {
+    assert.deepEqual(jarBalance(50, 30), { toDeposit: 20, deposited: 30 })
   })
 
   test('never negative', () => {
-    assert.deepEqual(jarBalance(0, 0, 100), { toDeposit: 0, mayCost: 0, deposited: 100 })
+    assert.deepEqual(jarBalance(0, 100), { toDeposit: 0, deposited: 100 })
   })
 })

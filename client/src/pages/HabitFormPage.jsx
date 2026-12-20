@@ -431,7 +431,7 @@ export default function HabitFormPage() {
         {form.hasPenalty && (
           <>
             <label className="form__field">
-              {isDaily ? 'Kara za nieudany dzień (zł)' : 'Kara za każdy brakujący dzień w tygodniu (zł)'}
+              Kara za nieudany dzień (zł)
               <input
                 type="number"
                 inputMode="numeric"
@@ -447,9 +447,10 @@ export default function HabitFormPage() {
               <FieldError name="penaltyAmount" errors={fieldErrors} />
             </label>
             <p className="form__hint">
+              Za każdy nieudany (czerwony) dzień wrzucasz tę kwotę do prawdziwej skarbonki.{' '}
               {isDaily
-                ? 'Za każdy nieudany dzień wrzucasz tę kwotę do prawdziwej skarbonki.'
-                : 'Po zakończeniu tygodnia za każdy brakujący dzień wrzucasz tę kwotę do prawdziwej skarbonki.'}{' '}
+                ? 'Dzień bez oznaczenia też staje się nieudany, gdy się skończy. '
+                : `Dzień bez oznaczenia to dzień wolny, dopóki w tygodniu zostały dni wolne (${7 - form.daysPerWeek}). Kolejny staje się nieudany (poza pierwszym tygodniem nawyku). `}
               Ile jest do wrzucenia, zobaczysz na ekranie Dzisiaj.
             </p>
           </>

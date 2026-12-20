@@ -3,7 +3,6 @@
 export const DAY_STATUSES = {
   done: { icon: 'check', label: 'udany' },
   failed: { icon: 'close', label: 'nieudany' },
-  skipped: { icon: 'minus', label: 'pominięty lub odpoczynek' },
-  empty: { icon: null, label: 'brak wpisu' }, // an empty ring
+  skipped: { icon: 'minus', label: 'dzień wolny' },
   open: { icon: null, label: 'jeszcze nieoznaczony' }, // today: a dashed ring
 }

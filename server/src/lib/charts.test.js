@@ -2,7 +2,8 @@
 // Calendar: 2026-12-12 is a Saturday; 2026-12-07 and 2026-11-30 are Mondays.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { successSeries, valueSeries, weekdayDetails, weekdaySeries, weeklyAverages, withRestDays } from './charts.js'
+import { successSeries, valueSeries, weekdayDetails, weekdaySeries, weeklyAverages } from './charts.js'
+import { withAutoMarks } from './streaks.js'
 
 const TODAY = '2026-12-12'
 const done = (...dates) => dates.map((logDate) => ({ logDate, completed: true, value: null }))
@@ -110,40 +111,6 @@ describe('weeklyAverages', () => {
   })
 })
 
-describe('withRestDays', () => {
-  // The full week Monday 2026-11-30 - Sunday 2026-12-06, a habit 4 times a week (3 free days).
-  const weekly = (logs) => habit({ daysPerWeek: 4, createdDate: '2026-11-30', lastDate: '2026-12-06', logs })
-  const restDates = (item) => withRestDays(item).logs.filter((log) => log.skipped).map((log) => log.logDate)
-
-  test('empty days are rest days when the weekly goal is met', () => {
-    const logs = done('2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03')
-    assert.deepEqual(restDates(weekly(logs)), ['2026-12-04', '2026-12-05', '2026-12-06'])
-  })
-
-  test('days marked as not done still count, the empty ones are rest days', () => {
-    const logs = [
-      ...done('2026-11-30', '2026-12-01', '2026-12-02'),
-      { logDate: '2026-12-03', completed: false, value: null },
-    ]
-    assert.deepEqual(restDates(weekly(logs)), ['2026-12-04', '2026-12-05', '2026-12-06'])
-  })
-
-  test('too many empty days: none of them is a rest day', () => {
-    assert.deepEqual(restDates(weekly(done('2026-11-30', '2026-12-01', '2026-12-02'))), [])
-  })
-
-  test('skipped days use up the free days', () => {
-    const skip = { logDate: '2026-12-04', completed: false, value: null, skipped: true }
-    const logs = [...done('2026-11-30', '2026-12-01', '2026-12-02'), skip]
-    assert.deepEqual(restDates(weekly(logs)), ['2026-12-04']) // 3 empty + 1 skipped > 3
-  })
-
-  test('a daily habit has no rest days', () => {
-    const daily = habit({ logs: done('2026-12-01') })
-    assert.equal(withRestDays(daily), daily)
-  })
-})
-
 describe('weekdayDetails', () => {
   // Wednesdays: 2026-12-02 and 2026-12-09; TODAY (2026-12-12) is a Saturday.
   const daily = habit({
@@ -155,17 +122,15 @@ describe('weekdayDetails', () => {
     const later = habit({ id: 2, createdDate: '2026-12-03' })
     const result = weekdayDetails([daily, later], 3, '2026-12-01', TODAY)
     assert.deepEqual(result.dates, ['2026-12-02', '2026-12-09'])
-    assert.deepEqual(result.habits.map((row) => row.statuses), [['done', 'failed'], [null, 'empty']])
+    assert.deepEqual(result.habits.map((row) => row.statuses), [['done', 'failed'], [null, 'failed']])
     assert.deepEqual([result.successful, result.active, result.rate], [1, 3, 33])
   })
 
   test('a rest day of a weekly habit is skipped and does not count', () => {
     // week 11-30..12-06: 4 of 4 done, so Sunday 12-06 is a rest day
-    const gym = habit({
-      daysPerWeek: 4,
-      createdDate: '2026-11-30',
-      logs: done('2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'),
-    })
+    const weekly = habit({ daysPerWeek: 4, createdDate: '2026-11-30' })
+    const logs = withAutoMarks(weekly, done('2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'), TODAY)
+    const gym = { ...weekly, logs }
     const result = weekdayDetails([gym], 7, '2026-11-30', TODAY)
     assert.deepEqual(result.habits[0].statuses, ['skipped'])
     assert.equal(result.rate, null)
@@ -179,7 +144,7 @@ describe('weekdayDetails', () => {
 
   test('the rate is the same as on the chart', () => {
     const habits = [daily, habit({ daysPerWeek: 3, logs: done('2026-12-01', '2026-12-04', '2026-12-09') })]
-    const chart = weekdaySeries(successSeries(habits.map(withRestDays), '2026-12-01', TODAY), TODAY)
+    const chart = weekdaySeries(successSeries(habits, '2026-12-01', TODAY), TODAY)
     for (const bar of chart) {
       const { active, successful, rate } = weekdayDetails(habits, bar.weekday, '2026-12-01', TODAY)
       assert.deepEqual({ weekday: bar.weekday, active, successful, rate }, bar)

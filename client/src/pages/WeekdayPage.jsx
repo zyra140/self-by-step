@@ -13,7 +13,7 @@ import { DAY_STATUSES } from '../utils/dayStatuses.js'
 const TITLES = ['Poniedziałki', 'Wtorki', 'Środy', 'Czwartki', 'Piątki', 'Soboty', 'Niedziele']
 
 // The statuses shown in the legend (the table has only past days, so there is no 'open' one).
-const LEGEND = ['done', 'failed', 'skipped', 'empty']
+const LEGEND = ['done', 'failed', 'skipped']
 
 // One weekday in detail (/stats/weekday/3?days=30), opened from the "Dni tygodnia" chart:
 // a table with habits in rows and the dates of that weekday in columns.

@@ -13,13 +13,15 @@ export default function LogOptionsSheet({ habit, date, isBusy, onStatus, onClear
   const skips = habit.skips
   // The current day's skip is already counted in `used`, so a skipped day can always stay skipped.
   const skipsLeft = skips ? skips.allowed - skips.used : 0
+  // A past yes/no day always has a mark, so there is nothing to clear it to.
+  const canClear = habit.log && !habit.log.auto && !(habit.isPast && habit.targetValue == null)
 
   const skipHint =
     state === 'skipped'
-      ? `Pominięty (${skips?.used} z ${skips?.allowed} w tym tygodniu)`
+      ? `Dzień wolny (${skips?.used} z ${skips?.allowed} w tym tygodniu)`
       : skipsLeft > 0
         ? `Dzień wolny, seria się nie przerywa. Zostało ${skipsLeft} z ${skips?.allowed} w tym tygodniu`
-        : 'W tym tygodniu nie zostało już pominięć'
+        : 'W tym tygodniu nie zostały już dni wolne'
 
   return (
     <Sheet onClose={onClose}>
@@ -53,7 +55,7 @@ export default function LogOptionsSheet({ habit, date, isBusy, onStatus, onClear
             onClick={() => onStatus('skipped')}
           />
         )}
-        {habit.log && (
+        {canClear && (
           <SheetOption icon="trash" label="Wyczyść" hint="Usuń wpis z tego dnia" disabled={isBusy} onClick={onClear} />
         )}
       </div>

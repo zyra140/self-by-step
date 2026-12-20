@@ -17,10 +17,20 @@ function depositDate(createdAt) {
   return formatDate(localDateString(new Date(createdAt)), { day: 'numeric', month: 'long' })
 }
 
+// Dates grouped by month, newest first: [['grudzień 2026', '3, 4, 11'], ...]
+function daysByMonth(dates) {
+  const months = new Map()
+  for (const date of dates) {
+    const month = formatDate(date, { month: 'long', year: 'numeric' })
+    months.set(month, [...(months.get(month) ?? []), Number(date.slice(8))])
+  }
+  return [...months].reverse().map(([month, days]) => [month, days.join(', ')])
+}
+
 // "Skarbonka" page (/jar, opened from the card on Today): the box with its level and the progress to
 // the next one, what is left to put in, all 5 boxes (the next ones hidden), the penalties of each habit and the last deposits.
 // With the balance hidden (Profile setting) nothing here allows calculating it: a frosted jar, no level,
-// no box list, no amounts of penalties or deposits (only the number of missed days).
+// no box list, no amounts of penalties or deposits (only the number of failed days).
 export default function JarPage() {
   const { user } = useAuth()
   const peek = !user.jar_hidden
@@ -59,7 +69,7 @@ export default function JarPage() {
               <MoneyJar amount={0} visible showNext={false} />
             </span>
           }
-          text="Ustaw w nawyku karę, np. 5 zł. Za każdy opuszczony zaplanowany dzień tyle wrzucasz do skarbonki. Karę ustawisz przy dodawaniu nawyku."
+          text="Ustaw w nawyku karę, np. 5 zł. Za każdy nieudany (czerwony) dzień tyle wrzucasz do skarbonki. Karę ustawisz przy dodawaniu nawyku."
           action={
             <Link to="/habits/new" className="button">
               <Icon name="plus" size={20} />
@@ -71,7 +81,7 @@ export default function JarPage() {
     )
   }
 
-  const { toDeposit, mayCost, deposited } = jar
+  const { toDeposit, deposited } = jar
   const level = jarLevel(deposited)
   // progress from the start of the current stage to the next level (0-100%)
   const stageStart = level.skin.thresholds[level.stage - 1]
@@ -129,12 +139,6 @@ export default function JarPage() {
         <p className="jar__note">Do wrzucenia</p>
         <p className="jar-due__amount">{toDeposit} zł</p>
         {toDeposit === 0 && <p className="jar__note">Wszystko wrzucone. Tak trzymaj!</p>}
-        {/* pending = days without a log that can still be filled in (days marked as not done are already due) */}
-        {mayCost > 0 && (
-          <p className="jar__note">
-            Masz dni bez wpisu. Jeśli ich nie uzupełnisz w ciągu 7 dni, dojdzie kolejne {mayCost} zł.
-          </p>
-        )}
         <JarDeposit toDeposit={toDeposit} isBusy={isBusy} deposit={deposit} />
         {error && <p className="form__error" role="alert">{error}</p>}
       </div>
@@ -190,6 +194,17 @@ export default function JarPage() {
                   {habit.missed} {pluralize(habit.missed, 'nieudany dzień', 'nieudane dni', 'nieudanych dni')}
                   {peek && ` × ${habit.penaltyAmount} zł`}
                 </span>
+                {/* which days it is for, so the user can check every penalty in the History */}
+                {habit.missed > 0 && (
+                  <details className="jar__days">
+                    <summary aria-label={`Pokaż dni: ${habit.name}`}>Pokaż dni</summary>
+                    {daysByMonth(habit.days).map(([month, days]) => (
+                      <p key={month}>
+                        <strong>{month}:</strong> {days}
+                      </p>
+                    ))}
+                  </details>
+                )}
               </span>
               {peek && <strong>{habit.total} zł</strong>}
             </li>

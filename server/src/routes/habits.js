@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
 import { withUserLock } from '../db/userLock.js'
-import { successSeries, valueSeries, weekdayDetails, weekdaySeries, weeklyAverages, withRestDays } from '../lib/charts.js'
+import { successSeries, valueSeries, weekdayDetails, weekdaySeries, weeklyAverages } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
   MAX_CALENDAR_DAYS,
@@ -21,6 +21,7 @@ import {
   weekProgress,
   weekStart,
   weekStatuses,
+  withAutoMarks,
 } from '../lib/streaks.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -157,7 +158,7 @@ function logDateError(date, req) {
 }
 
 // The rules of a habit decide which days are a success: kind, frequency and target;
-// the money jar penalty (step 10b) decides what a missed day costs. Once a habit has logs, its rules cannot change, so the past is never judged by new rules
+// the money jar penalty (step 10b) decides what a failed day costs. Once a habit has logs, its rules cannot change, so the past is never judged by new rules
 // (decision from 2026-12-12). Name and unit are only labels, so they can always change.
 function rulesChanged(saved, next) {
   return (
@@ -191,6 +192,7 @@ async function findHabit(id, req) {
 // the statistics also need archived habits (includeArchived = true).
 // All logs are loaded and the results are calculated in JavaScript (lib/streaks.js).
 // For a personal habit tracker this is a small amount of data.
+// Days left unmarked get an automatic mark (withAutoMarks()), so every screen shows and counts them the same way.
 // db = the connection to use: the pool, or the connection of a transaction (withUserLock).
 export async function loadActiveHabits(req, lastDate, includeArchived = false, db = pool) {
   // $2 = true turns the archived filter off.
@@ -207,10 +209,11 @@ export async function loadActiveHabits(req, lastDate, includeArchived = false, d
   )
 
   const timeZone = userTimeZone(req)
-  return habitsResult.rows.map((row) => ({
-    ...toHabit(row, timeZone),
-    logs: logsResult.rows.filter((log) => log.habit_id === row.id).map(toLog),
-  }))
+  return habitsResult.rows.map((row) => {
+    const habit = toHabit(row, timeZone)
+    const logs = logsResult.rows.filter((log) => log.habit_id === row.id).map(toLog)
+    return { ...habit, logs: withAutoMarks(habit, logs, lastStatsDay(habit, logs, lastDate)) }
+  })
 }
 
 // The log of one day, or null.
@@ -274,7 +277,7 @@ function chartData(habits, from, today, withWeekdays) {
   const dailySuccess = successSeries(withLastDay, start, today)
   const success = unit === 'week' ? weeklyAverages(dailySuccess, ['successful', 'active']) : dailySuccess
   const weekdays = withWeekdays
-    ? weekdaySeries(successSeries(withLastDay.map(withRestDays), start, today), today)
+    ? weekdaySeries(dailySuccess, today)
     : null
 
   const values = {}
@@ -286,7 +289,7 @@ function chartData(habits, from, today, withWeekdays) {
   return { unit, success, values, weekdays }
 }
 
-// Money jar penalties for the stats screen: periods that end on or after `from` (null = all).
+// Money jar penalties for the stats screen: failed days on or after `from` (null = all).
 function penaltiesInPeriod(habits, from, today) {
   const withPenalty = habits.filter((habit) => habit.penaltyAmount)
   if (withPenalty.length === 0) return null
@@ -295,9 +298,8 @@ function penaltiesInPeriod(habits, from, today) {
   let top = null
   for (const { logs, ...habit } of withPenalty) {
     const end = habit.archived ? lastStatsDay(habit, logs, today) : today
-    const habitTotal = penalties(habit, logs, today, end)
-      .periods.filter((period) => !from || period.end >= from)
-      .reduce((sum, period) => sum + period.amount, 0)
+    const days = penalties(habit, logs, today, end).days.filter((day) => !from || day >= from)
+    const habitTotal = days.length * habit.penaltyAmount
     total += habitTotal
     if (habitTotal > 0 && (!top || habitTotal > top.total)) top = { habitId: habit.id, name: habit.name, total: habitTotal }
   }
@@ -309,7 +311,7 @@ function penaltiesInPeriod(habits, from, today) {
 //             current streak (weeks compared as 7 days each)
 //   habits  - per habit: completion rate, average (numeric habits), current streak (active only)
 //             and the record. Archived habits are included only if they have days in the period.
-//   penalties - money jar (step 10b): penalties of periods that ended in the stats period and the habit
+//   penalties - money jar (step 10b): penalties of the failed days in the stats period and the habit
 //             that cost the most, e.g. { total: 40, top: { habitId, name, total: 30 } }; null when no habit
 //             has a penalty
 //   chart   - data for the charts (step 8, lib/charts.js): unit 'day' (7 and 30 days) or 'week'
@@ -375,10 +377,9 @@ router.get('/stats/weekday/:weekday', async (req, res) => {
 // GET /api/habits/today?date=YYYY-MM-DD - active habits for the "Today" screen.
 // For each habit: today's log, whether today is a success, the current streak, the week progress and
 // the statuses of the 7 days of this week (the "Ten tydzień" card).
-// missingDays: earlier days of the 7-day edit window with active habits, but no log at all
+// missingDays: earlier days of the 7-day edit window with active habits, but nothing marked by the user
 // (the "Uzupełnij poprzednie dni" card), oldest first, e.g. [{ date: '2026-12-10', count: 2 }].
-// Only completely empty days count: for a yes/no habit "no log" also means "not done"
-// (e.g. a rest day of a 4x-a-week gym habit), so a day with some logs was not forgotten.
+// Only days with no marks count: a day with some of them was not forgotten. Rest days do not count either.
 router.get('/today', async (req, res) => {
   const today = parseDate(req.query.date)
   if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
@@ -429,6 +430,7 @@ router.get('/calendar', async (req, res) => {
 // GET /api/habits/history?date=YYYY-MM-DD - one day on the "History" screen.
 //   habits   - active habits that existed on that day, with the day's log, success and
 //              skips ({ used, allowed } in that week, null for daily habits)
+//              and isPast (the day is over, so a number below the target is a failure)
 //   editable - whether the day is in the 7-day edit window
 router.get('/history', async (req, res) => {
   const date = parseDate(req.query.date)
@@ -442,7 +444,7 @@ router.get('/history', async (req, res) => {
     .filter((habit) => habit.createdDate <= date)
     .map(({ logs, ...habit }) => {
       const log = logOf(logs, date)
-      return { ...habit, log, success: isDaySuccess(habit, log), skips: skipsInWeek(habit, logs, date) }
+      return { ...habit, log, success: isDaySuccess(habit, log), skips: skipsInWeek(habit, logs, date), isPast: date < today }
     })
 
   res.json({ date, today, editable: isInEditWindow(date, today), habits: dayHabits })
@@ -472,9 +474,10 @@ router.get('/:id/details', async (req, res) => {
      FROM habit_logs WHERE habit_id = $1 AND log_date <= $2`,
     [id, today],
   )
-  const logs = logsResult.rows.map(toLog)
+  const savedLogs = logsResult.rows.map(toLog)
 
-  const end = lastStatsDay(habit, logs, today)
+  const end = lastStatsDay(habit, savedLogs, today)
+  const logs = withAutoMarks(habit, savedLogs, end)
   const monthFrom = addDays(end, -29)
   const withLogs = { ...habit, logs }
 
@@ -544,6 +547,16 @@ router.put('/:id', async (req, res) => {
   if (!saved) return res.status(404).json(NOT_FOUND)
   if (rulesChanged(saved, habit) && (await habitHasLogs(id))) return res.status(409).json(RULES_LOCKED)
 
+  // A restored habit was paused: its days in the archive are saved as skipped, so they are not failures.
+  if (saved.archived && archived === false && saved.archivedDate) {
+    await pool.query(
+      `INSERT INTO habit_logs (habit_id, log_date, completed, skipped)
+       SELECT $1, day::date, false, true FROM generate_series($2::date, $3::date, interval '1 day') AS day
+       ON CONFLICT (habit_id, log_date) DO NOTHING`,
+      [id, saved.archivedDate, addDays(userToday(req), -1)],
+    )
+  }
+
   // COALESCE keeps the current "archived" value when the client does not send it.
 // archived_at: set when the habit is archived (kept if it already was), cleared when it is restored.
   const result = await pool.query(
@@ -609,16 +622,17 @@ router.delete('/:id', async (req, res) => {
   res.status(204).end()
 })
 
-// Whether the day can still be skipped, given the other logs of its week.
-// The day's own log is left out, so a skipped day can be skipped again.
-async function hasSkipLeft(db, habit, date) {
+// Whether the day can still be skipped, given the other skipped and rest days of its week.
+// The day's own mark is left out, so a skipped day can be skipped again.
+async function hasSkipLeft(db, habit, date, today) {
   const monday = weekStart(date)
   const weekLogs = await db.query(
     `SELECT log_date::text AS log_date, completed, value, skipped FROM habit_logs
-     WHERE habit_id = $1 AND log_date BETWEEN $2 AND $3 AND log_date <> $4`,
-    [habit.id, monday, addDays(monday, 6), date],
+     WHERE habit_id = $1 AND log_date BETWEEN $2 AND $3`,
+    [habit.id, monday, addDays(monday, 6)],
   )
-  return canSkip(habit, weekLogs.rows.map(toLog), date)
+  const marks = withAutoMarks(habit, weekLogs.rows.map(toLog), today)
+  return canSkip(habit, marks.filter((log) => log.logDate !== date), date)
 }
 
 // PUT /api/habits/:id/logs/:date - save the log of one day ("insert or update").
@@ -672,11 +686,11 @@ router.put('/:id/logs/:date', async (req, res) => {
 
   // A skip counts the other skips of that week first, so the check and the saving run under a lock.
   const result = skipped
-    ? await withUserLock(req.userId, async (db) => ((await hasSkipLeft(db, habit, date)) ? save(db) : null))
+    ? await withUserLock(req.userId, async (db) => ((await hasSkipLeft(db, habit, date, userToday(req))) ? save(db) : null))
     : await save(pool)
   if (!result) {
     const allowed = 7 - habit.daysPerWeek
-    return res.status(409).json({ error: `W tym tygodniu wykorzystano już wszystkie pominięcia (${allowed} z ${allowed})` })
+    return res.status(409).json({ error: `W tym tygodniu wykorzystano już wszystkie dni wolne (${allowed} z ${allowed})` })
   }
   res.json({ log: toLog(result.rows[0]) })
 })

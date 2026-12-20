@@ -40,13 +40,15 @@ export function streakLabel(streak) {
 
 // State of the day for one habit (step 10a):
 //   'done'    - a success (marked, or the numeric target was met)
-//   'missed'  - a yes/no habit marked as "not done", or a daily limit exceeded (e.g. 3 of 2 coffees)
+//   'missed'  - marked as "not done" (by the user, or automatically when the day was over: log.auto),
+//               a daily limit exceeded (e.g. 3 of 2 coffees), or a past day with a number below the target
 //   'skipped' - a planned rest day of a weekly habit
-//   'none'    - nothing marked yet (for numeric habits: no value, or still below the target)
+//   'none'    - nothing marked yet (for numeric habits: no value, or today's value still below the target)
 export function dayState(habit) {
   if (habit.success) return 'done'
   if (habit.log?.skipped) return 'skipped'
   if (habit.targetValue == null && habit.log && !habit.log.completed) return 'missed'
+  if (habit.log && habit.isPast) return 'missed'
   // Unlike water below its target, an exceeded limit cannot become a success later in the day.
   if (habit.targetValue != null && habit.kind === 'avoid' && habit.log?.value > habit.targetValue) return 'missed'
   return 'none'

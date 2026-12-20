@@ -1,4 +1,4 @@
-// Money jar (step 10b): penalties for missed planned days, put into a real jar.
+// Money jar (step 10b): penalties for failed days, put into a real jar.
 // Penalties are calculated from the logs (lib/streaks.js penalties()); only deposits are stored.
 // Docs: jak_to_dziala.md, section 12.
 import { Router } from 'express'
@@ -16,31 +16,29 @@ const RECENT_DEPOSITS = 5
 
 // GET /api/jar?date=YYYY-MM-DD - the "Skarbonka" card on the Today screen.
 //   enabled   - whether any habit (also archived) has a penalty; without one the card is hidden
-//   toDeposit - due penalties not put into the jar yet (marked as not done, or older than 7 days)
-//   mayCost   - penalties that will come if the user does not fill in the days without a log
+//   toDeposit - penalties not put into the jar yet
 //   deposited - money in the jar (sum of deposits)
-//   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed }]
+//   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed, days }]
 //   deposits  - the latest deposits, newest first
 // The jar settled up to `today`: the penalties of every habit and the balance (used by GET and POST).
 async function loadJar(req, today, db = pool) {
   const habits = await loadActiveHabits(req, today, true, db)
   let penaltyTotal = 0
-  let pendingTotal = 0
   const habitPenalties = []
   for (const { logs, ...habit } of habits) {
     if (!habit.penaltyAmount) continue
     // An archived habit is settled up to its archive day.
     const end = habit.archived ? lastStatsDay(habit, logs, today) : today
     const result = penalties(habit, logs, today, end)
-    penaltyTotal += result.due
-    pendingTotal += result.pending
+    penaltyTotal += result.total
     habitPenalties.push({
       id: habit.id,
       name: habit.name,
       archived: habit.archived,
       penaltyAmount: habit.penaltyAmount,
-      total: result.due + result.pending,
-      missed: result.periods.reduce((sum, period) => sum + period.missed, 0),
+      total: result.total,
+      missed: result.days.length,
+      days: result.days,
     })
   }
   habitPenalties.sort((a, b) => b.total - a.total)
@@ -51,7 +49,7 @@ async function loadJar(req, today, db = pool) {
   )
   return {
     enabled: habitPenalties.length > 0,
-    ...jarBalance(penaltyTotal, pendingTotal, sumResult.rows[0].total),
+    ...jarBalance(penaltyTotal, sumResult.rows[0].total),
     habits: habitPenalties,
   }
 }
@@ -72,8 +70,7 @@ router.get('/', async (req, res) => {
 })
 
 // POST /api/jar/deposits - "Wrzuciłem": body { amount: 30, date: 'YYYY-MM-DD' } (whole zł, the user's today).
-// At most the due penalties not paid yet (toDeposit), else 409: pending penalties cannot be paid in
-// advance and nothing can be paid when nothing is due (decided 2026-12-17).
+// At most the penalties not paid yet (toDeposit), else 409: nothing can be paid in advance and nothing can be paid when nothing is due (decided 2026-12-17).
 router.post('/deposits', async (req, res) => {
   const amount = req.body?.amount
   if (!Number.isInteger(amount) || amount < 1 || amount > MAX_DEPOSIT) {

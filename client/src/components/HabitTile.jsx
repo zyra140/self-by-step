@@ -30,9 +30,10 @@ const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'skip' }
 // onMore:   called when the "⋯" button is pressed (no onMore = no button); it opens the
 //   "not done / skip" options sheet (LogOptionsSheet). isExpanded = the value form is open,
 //   isMenuOpen = the options sheet is open.
-// showLogStatus: for numeric habits show "Brak wpisu" (no value entered) or "Nieudany" (value entered,
+// showLogStatus: for numeric habits show "Brak wpisu" (today, no value yet) or "Nieudany" (value entered,
 //   but the target was missed / the limit exceeded); used in History. Yes/no habits need no label:
 //   the round button already shows done / not done / skipped.
+// A mark added automatically after an unmarked day (log.auto) is explained: "Nie zaznaczono" or "Dzień wolny".
 // children: shown under the row, e.g. the form for entering a value.
 export default function HabitTile({ habit, onToggle, onMore, isExpanded = false, isMenuOpen = false, showLogStatus = false, children }) {
   const isNumeric = habit.targetValue != null
@@ -66,11 +67,12 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             {/* The skip badge replaces the week progress, so the row keeps its height when the state changes. */}
             {isSkipped && (
               <span className="badge badge--empty">
-                Pominięto {habit.skips?.used} z {habit.skips?.allowed}
+                {habit.log.auto || !habit.skips ? 'Dzień wolny' : `Pominięto ${habit.skips.used} z ${habit.skips.allowed}`}
               </span>
             )}
+            {state === 'missed' && habit.log.auto && <span className="badge badge--failed">Nie zaznaczono</span>}
             {showLogStatus && isNumeric && !habit.log && <span className="badge badge--empty">Brak wpisu</span>}
-            {showLogStatus && isNumeric && habit.log && !isSkipped && !habit.success && (
+            {showLogStatus && isNumeric && habit.log && !habit.log.auto && !isSkipped && !habit.success && (
               <span className="badge badge--failed">Nieudany</span>
             )}
             {isNumeric && !isSkipped && (

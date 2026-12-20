@@ -19,6 +19,7 @@ import {
   weekProgress,
   weekStart,
   weekStatuses,
+  withAutoMarks,
 } from './streaks.js'
 
 const TODAY = '2026-12-12' // Saturday
@@ -214,16 +215,83 @@ describe('currentStreak: weekly habits', () => {
   })
 })
 
+describe('withAutoMarks (days left unmarked)', () => {
+  // Only the added marks, as 'MM-DD' -> 'rest' | 'failed'.
+  const marks = (habit, logs, end = TODAY) =>
+    Object.fromEntries(
+      withAutoMarks(habit, logs, end)
+        .filter((log) => log.auto)
+        .map((log) => [log.logDate.slice(5), log.skipped ? 'rest' : 'failed']),
+    )
+
+  // the marks from 2026-11-30 on, for a habit added a week earlier (the first week has its own rule)
+  const secondWeek = (habit, logs) =>
+    Object.fromEntries(Object.entries(marks(habit, logs, '2026-12-07')).filter(([day]) => day >= '11-30'))
+
+  test('daily habit: an unmarked past day has failed, today is still open', () => {
+    const habit = daily({ createdDate: '2026-12-08' })
+    assert.deepEqual(marks(habit, done('2026-12-08', '2026-12-10')), { '12-09': 'failed', '12-11': 'failed' })
+  })
+
+  test('the day the habit was added is never failed', () => {
+    assert.deepEqual(marks(daily({ createdDate: '2026-12-10' }), []), { '12-10': 'rest', '12-11': 'failed' })
+    assert.deepEqual(marks(daily({ createdDate: TODAY }), []), {})
+  })
+
+  test('weekly habit: rest days first, failed when the free days run out', () => {
+    // 4x a week, done on Mon, Wed, Fri: Tue, Thu, Sat are rest days, Sunday has failed
+    const logs = done('2026-11-30', '2026-12-02', '2026-12-04')
+    assert.deepEqual(secondWeek(weekly(4, { createdDate: '2026-11-23' }), logs), {
+      '12-01': 'rest', '12-03': 'rest', '12-05': 'rest', '12-06': 'failed',
+    })
+  })
+
+  test('weekly habit: days skipped by the user use up the free days, also later in the week', () => {
+    const logs = [...done('2026-11-30', '2026-12-01', '2026-12-02'), ...skipped('2026-12-05', '2026-12-06')]
+    assert.deepEqual(secondWeek(weekly(4, { createdDate: '2026-11-23' }), logs), {
+      '12-03': 'rest', '12-04': 'failed',
+    })
+  })
+
+  test('weekly habit: the goal was reached, so every unmarked day is rest', () => {
+    const logs = done('2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03')
+    const result = secondWeek(weekly(4, { createdDate: '2026-11-23' }), logs)
+    assert.deepEqual(Object.values(result), ['rest', 'rest', 'rest'])
+  })
+
+  test('weekly habit: nothing fails by itself in the first week, partial or full', () => {
+    const addedThursday = weekly(6, { createdDate: '2026-12-03' })
+    assert.deepEqual(Object.values(marks(addedThursday, [], '2026-12-07')), ['rest', 'rest', 'rest', 'rest'])
+    const addedMonday = weekly(6, { createdDate: '2026-11-30' })
+    assert.deepEqual([...new Set(Object.values(marks(addedMonday, [], '2026-12-07')))], ['rest'])
+    assert.equal(marks(addedMonday, [], '2026-12-10')['12-08'], 'failed') // one rest day a week from the second week
+  })
+
+  test('archived habit: no marks from the archive day on', () => {
+    assert.deepEqual(marks(daily({ createdDate: '2026-12-08' }), [], '2026-12-10'), { '12-08': 'rest', '12-09': 'failed' })
+  })
+
+  test('streaks stay the same, because an unmarked day was never a success', () => {
+    const logs = done('2026-12-08', '2026-12-10', '2026-12-11')
+    assert.deepEqual(currentStreak(daily(), withAutoMarks(daily(), logs, TODAY), TODAY), currentStreak(daily(), logs, TODAY))
+  })
+
+  test('the number of skips used never exceeds the limit', () => {
+    const habit = weekly(6, { createdDate: '2026-12-10' }) // Thursday of the current week
+    assert.deepEqual(skipsInWeek(habit, withAutoMarks(habit, [], TODAY), TODAY), { used: 1, allowed: 1 })
+  })
+})
+
 describe('weekStatuses', () => {
   // TODAY is a Saturday: the week is 12-07 (Monday) .. 12-13 (Sunday).
   const gym = { kind: 'do', targetValue: null, daysPerWeek: 4, createdDate: '2026-12-01' }
   const water = { kind: 'do', targetValue: 2000, daysPerWeek: 7, createdDate: '2026-12-11' }
 
-  test('every kind of day, Monday first', () => {
+  test('every kind of day, Monday first (unmarked past days come from withAutoMarks)', () => {
     const skipped = { logDate: '2026-12-09', completed: false, value: null, skipped: true }
     const logs = [...done('2026-12-07'), ...missed('2026-12-08'), skipped]
-    assert.deepEqual(weekStatuses(gym, logs, TODAY), [
-      'done', 'failed', 'skipped', 'empty', 'empty', 'open', 'future',
+    assert.deepEqual(weekStatuses(gym, withAutoMarks(gym, logs, TODAY), TODAY), [
+      'done', 'failed', 'skipped', 'skipped', 'skipped', 'open', 'future',
     ])
   })
 
@@ -348,7 +416,9 @@ describe('calendarDays (History calendar)', () => {
       days.map((day) => day.date),
       ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'],
     )
-    assert.deepEqual(days[0], { date: '2026-12-04', active: 1, logged: 1, successful: 1, skipped: 0, editable: false })
+    assert.deepEqual(days[0], {
+      date: '2026-12-04', active: 1, logged: 1, successful: 1, skipped: 0, editable: false, isPast: true,
+    })
     // The window is today and the 6 days before: 5 Dec is the last day outside it, 6 Dec the first inside.
     assert.equal(days[1].editable, false)
     assert.equal(days[2].editable, true)

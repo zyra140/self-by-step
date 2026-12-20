@@ -947,6 +947,13 @@ a:hover { text-decoration: underline; }
 }
 .jar__list li + li { border-top: 1px solid var(--color-separator); }
 .jar__muted { color: var(--color-text-secondary); }
+/* "Pokaż dni" under a habit's penalties: the failed days, one line per month */
+.jar__list li > strong { white-space: nowrap; }
+.jar__list li:has(.jar__days[open]) { align-items: flex-start; }
+.jar__list li:has(.jar__days[open]) > strong { padding: var(--space-2) 0; }
+.jar__days { font-size: 0.875rem; color: var(--color-text-secondary); }
+.jar__days > summary { display: flex; align-items: center; min-height: var(--tap-size); cursor: pointer; text-decoration: underline; }
+.jar__days p { margin: 0 0 var(--space-2); }
 .jar__deposit { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .jar__undo {
   display: inline-flex;
@@ -1211,7 +1218,6 @@ a:hover { text-decoration: underline; }
 .status-mark--done { background: var(--color-success); color: var(--color-surface); }
 .status-mark--failed { background: var(--color-danger-soft); color: var(--color-danger); }
 .status-mark--skipped { background: var(--color-fill); color: var(--color-text-secondary); }
-.status-mark--empty { border: 2px solid var(--color-text-secondary); opacity: 0.6; }
 .status-mark--open { border: 2px dashed var(--color-text-secondary); }
 .weekday-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .weekday-legend li { display: flex; align-items: center; gap: var(--space-2); }
@@ -1233,7 +1239,7 @@ a:hover { text-decoration: underline; }
 .week-card .status-mark { width: 18px; height: 18px; border-radius: 5px; }
 .week-card .status-mark svg { width: 12px; height: 12px; }
 .week-card .status-mark--done svg { display: none; }
-.week-card .status-mark--empty, .week-card .status-mark--open { border-width: 1.5px; }
+.week-card .status-mark--open { border-width: 1.5px; }
 
 /* Hidden on screen, but read by screen readers (e.g. the data table of a chart) */
 .visually-hidden {
@@ -1355,7 +1361,9 @@ a:hover { text-decoration: underline; }
   background: linear-gradient(to top, var(--color-partial) 50%, var(--color-surface) 50%);
 }
 .day-marker--failed { background: var(--color-danger); }
-/* no logs: a dashed gray ring, so it is clearly different from "logged, but failed" */
+/* every habit had a rest day */
+.day-marker--rest { background: var(--color-fill); color: var(--color-text-secondary); }
+/* today, nothing marked yet: a dashed gray ring */
 .day-marker--empty { border: 2px dashed #8e8e93; }
 .day-marker--none { visibility: hidden; } /* future day or before the first habit */
 

@@ -5,8 +5,8 @@ import Icon from './Icon.jsx'
 const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
 
 // Icons inside the status markers. The markers differ in color AND shape (check, half circle,
-// cross, dashed ring), so they can be told apart also without seeing colors well.
-const MARKER_ICONS = { full: 'check', failed: 'close' }
+// cross, minus, dashed ring), so they can be told apart also without seeing colors well.
+const MARKER_ICONS = { full: 'check', failed: 'close', rest: 'minus' }
 
 // The status marker of one day (also used in the legend).
 export function DayMarker({ status }) {
