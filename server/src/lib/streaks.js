@@ -204,6 +204,28 @@ export function weekProgress(habit, logs, today) {
   }
 }
 
+// The current week of a habit for the "Ten tydzień" card on Today: 7 statuses, Monday first:
+//   'done', 'skipped', 'failed' (a log, but no success), 'empty' (a past day without a log),
+//   'open' (today, nothing marked yet or a number still below the daily target), 'future',
+//   null (the habit did not exist yet).
+export function weekStatuses(habit, logs, today) {
+  const logsByDate = new Map(logs.map((log) => [log.logDate, log]))
+  const first = firstDate(habit, logs)
+  const monday = weekStart(today)
+  return [0, 1, 2, 3, 4, 5, 6].map((offset) => {
+    const date = addDays(monday, offset)
+    if (date < first) return null
+    if (date > today) return 'future'
+    const log = logsByDate.get(date)
+    if (isDaySuccess(habit, log)) return 'done'
+    if (log?.skipped) return 'skipped'
+    // e.g. 750 of 2000 ml: the day is not over, so it has not failed yet
+    const isInProgress = habit.kind === 'do' && habit.targetValue != null
+    if (date === today && (!log || isInProgress)) return 'open'
+    return log ? 'failed' : 'empty'
+  })
+}
+
 // ----- Statistics (step 7) -----
 // Rules (docs: jak_to_dziala.md, section 10):
 //   - the statistics cover the days from `from` (or from the habit's first day, whichever is later)

@@ -1184,13 +1184,34 @@ a:hover { text-decoration: underline; }
 .weekday-table tbody a:hover { text-decoration: underline; }
 .weekday-table .habit-badge { flex: none; margin-right: 0; }
 .weekday-table__note { color: var(--color-text-secondary); }
-.weekday-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-full); vertical-align: middle; }
-.weekday-mark--done { background: var(--color-success); color: var(--color-surface); }
-.weekday-mark--failed { background: var(--color-danger-soft); color: var(--color-danger); }
-.weekday-mark--skipped { background: var(--color-fill); color: var(--color-text-secondary); }
-.weekday-mark--empty { border: 2px solid var(--color-text-secondary); opacity: 0.6; }
+.status-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-full); vertical-align: middle; }
+.status-mark--done { background: var(--color-success); color: var(--color-surface); }
+.status-mark--failed { background: var(--color-danger-soft); color: var(--color-danger); }
+.status-mark--skipped { background: var(--color-fill); color: var(--color-text-secondary); }
+.status-mark--empty { border: 2px solid var(--color-text-secondary); opacity: 0.6; }
+.status-mark--open { border: 2px dashed var(--color-text-secondary); }
 .weekday-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .weekday-legend li { display: flex; align-items: center; gap: var(--space-2); }
+
+/* "Ten tydzień" card on Today. Phones: the name and the result above the row of 7 days;
+   from 600px everything is in one row. */
+.week-card__header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
+.week-card__range { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.week-card__list { margin: 0; padding: 0; list-style: none; }
+.week-card__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name result' 'days days'; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-separator); }
+.week-card__row--head { padding: 0; border-top: none; }
+.week-card__list > :last-child { padding-bottom: 0; }
+.week-card__name { grid-area: name; overflow-wrap: anywhere; }
+.week-card__result { grid-area: result; text-align: right; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
+.week-card__result--done { font-weight: 700; color: var(--color-success); }
+.week-card__days { position: relative; grid-area: days; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.week-card__row--head .week-card__days > * { display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--tap-size); border-radius: var(--radius-sm); font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.week-card__row--head a { text-decoration: none; }
+.week-card__row--head a:hover { background: var(--color-fill); }
+.week-card__row--head .week-card__today { font-weight: 700; color: var(--color-primary); background: var(--color-primary-soft); }
+@media (min-width: 600px) {
+  .week-card__row { grid-template-columns: minmax(0, 1fr) 19.25rem 3.5rem; grid-template-areas: 'name days result'; padding: var(--space-2) 0; }
+}
 
 /* Hidden on screen, but read by screen readers (e.g. the data table of a chart) */
 .visually-hidden {

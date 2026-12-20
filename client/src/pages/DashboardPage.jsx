@@ -9,6 +9,7 @@ import Icon from '../components/Icon.jsx'
 import JarCard from '../components/JarCard.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import WeekCard from '../components/WeekCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 import { dayState } from '../utils/habits.js'
@@ -87,6 +88,7 @@ export default function DashboardPage() {
           <p className="page-link">
             <Link to="/habits">Zarządzaj nawykami</Link>
           </p>
+          <WeekCard habits={habits} today={today} />
         </div>
         {/* money jar (step 10b): after the habits in HTML, so on phones it does not push the list down;
             on wide screens it goes to the side column, below the progress (index.css, section 15) */}

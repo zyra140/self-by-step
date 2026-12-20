@@ -6,27 +6,14 @@ import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import StatusMark from '../components/StatusMark.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
+import { DAY_STATUSES } from '../utils/dayStatuses.js'
 
 const TITLES = ['Poniedziałki', 'Wtorki', 'Środy', 'Czwartki', 'Piątki', 'Soboty', 'Niedziele']
 
-// How each status from the API looks (an icon, so the meaning never depends on the color alone)
-// and how it is called in the legend and for screen readers.
-const STATUSES = {
-  done: { icon: 'check', label: 'udany' },
-  failed: { icon: 'close', label: 'nieudany' },
-  skipped: { icon: 'minus', label: 'pominięty lub odpoczynek' },
-  empty: { icon: null, label: 'brak wpisu' }, // an empty ring
-}
-
-function StatusMark({ status }) {
-  const { icon } = STATUSES[status]
-  return (
-    <span className={`weekday-mark weekday-mark--${status}`} aria-hidden="true">
-      {icon && <Icon name={icon} size={16} />}
-    </span>
-  )
-}
+// The statuses shown in the legend (the table has only past days, so there is no 'open' one).
+const LEGEND = ['done', 'failed', 'skipped', 'empty']
 
 // One weekday in detail (/stats/weekday/3?days=30), opened from the "Dni tygodnia" chart:
 // a table with habits in rows and the dates of that weekday in columns.
@@ -136,7 +123,7 @@ export default function WeekdayPage() {
                       <td key={data.dates[index]}>
                         {status && <StatusMark status={status} />}
                         <span className="visually-hidden">
-                          {status ? STATUSES[status].label : 'nawyku nie było'}
+                          {status ? DAY_STATUSES[status].label : 'nawyku nie było'}
                         </span>
                       </td>
                     ))}
@@ -146,10 +133,10 @@ export default function WeekdayPage() {
             </table>
           </div>
           <ul className="weekday-legend">
-            {Object.keys(STATUSES).map((status) => (
+            {LEGEND.map((status) => (
               <li key={status}>
                 <StatusMark status={status} />
-                {STATUSES[status].label}
+                {DAY_STATUSES[status].label}
               </li>
             ))}
           </ul>

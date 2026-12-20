@@ -19,6 +19,7 @@ import {
   skipsInWeek,
   weekProgress,
   weekStart,
+  weekStatuses,
 } from '../lib/streaks.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -369,7 +370,8 @@ router.get('/stats/weekday/:weekday', async (req, res) => {
 })
 
 // GET /api/habits/today?date=YYYY-MM-DD - active habits for the "Today" screen.
-// For each habit: today's log, whether today is a success, the current streak and the week progress.
+// For each habit: today's log, whether today is a success, the current streak, the week progress and
+// the statuses of the 7 days of this week (the "Ten tydzień" card).
 // missingDays: earlier days of the 7-day edit window with active habits, but no log at all
 // (the "Uzupełnij poprzednie dni" card), oldest first, e.g. [{ date: '2026-12-10', count: 2 }].
 // Only completely empty days count: for a yes/no habit "no log" also means "not done"
@@ -388,6 +390,7 @@ router.get('/today', async (req, res) => {
       success: isDaySuccess(habit, log),
       streak: currentStreak(habit, logs, today),
       weekProgress: weekProgress(habit, logs, today),
+      week: weekStatuses(habit, logs, today),
       skips: skipsInWeek(habit, logs, today),
     }
   })

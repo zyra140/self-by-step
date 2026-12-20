@@ -18,6 +18,7 @@ import {
   skipsInWeek,
   weekProgress,
   weekStart,
+  weekStatuses,
 } from './streaks.js'
 
 const TODAY = '2026-12-12' // Saturday
@@ -210,6 +211,35 @@ describe('currentStreak: weekly habits', () => {
     const habit = weekly(4, { createdDate: '2026-12-05' })
     const logs = done('2026-11-30', '2026-12-01', '2026-12-03', '2026-12-05')
     assert.deepEqual(currentStreak(habit, logs, TODAY), { count: 1, unit: 'week' })
+  })
+})
+
+describe('weekStatuses', () => {
+  // TODAY is a Saturday: the week is 12-07 (Monday) .. 12-13 (Sunday).
+  const gym = { kind: 'do', targetValue: null, daysPerWeek: 4, createdDate: '2026-12-01' }
+  const water = { kind: 'do', targetValue: 2000, daysPerWeek: 7, createdDate: '2026-12-11' }
+
+  test('every kind of day, Monday first', () => {
+    const skipped = { logDate: '2026-12-09', completed: false, value: null, skipped: true }
+    const logs = [...done('2026-12-07'), ...missed('2026-12-08'), skipped]
+    assert.deepEqual(weekStatuses(gym, logs, TODAY), [
+      'done', 'failed', 'skipped', 'empty', 'empty', 'open', 'future',
+    ])
+  })
+
+  test('today: done or marked as not done is no longer open', () => {
+    assert.equal(weekStatuses(gym, done(TODAY), TODAY)[5], 'done')
+    assert.equal(weekStatuses(gym, missed(TODAY), TODAY)[5], 'failed')
+  })
+
+  test('numeric habit: a low value fails a past day, but today is still open; null before creation', () => {
+    const logs = [valueLog('2026-12-11', 500), valueLog(TODAY, 500)]
+    assert.deepEqual(weekStatuses(water, logs, TODAY), [null, null, null, null, 'failed', 'open', 'future'])
+  })
+
+  test('a daily limit already exceeded today has failed', () => {
+    const coffee = { ...water, kind: 'avoid', targetValue: 2 }
+    assert.equal(weekStatuses(coffee, [valueLog(TODAY, 3)], TODAY)[5], 'failed')
   })
 })
 
