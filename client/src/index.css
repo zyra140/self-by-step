@@ -28,6 +28,8 @@
   --color-avoid-soft: #fdf0e3;
   --color-danger: #d70015;         /* errors, deleting */
   --color-danger-soft: #ffe9eb;
+  --color-rest: #24549e;           /* skipped and rest days (blue: neither success nor failure) */
+  --color-rest-soft: #d3e3fb;
   --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
   --color-coin: #f2c14e;           /* money jar (step 10b): coins */
   --color-coin-dark: #b7861d;      /* coin outlines */
@@ -513,6 +515,7 @@ a:hover { text-decoration: underline; }
 .badge--success { background: var(--color-success-soft); color: var(--color-success-dark); }
 /* History: a numeric habit without a value ("Brak wpisu") vs one that missed its target ("Nieudany") */
 .badge--empty { background: var(--color-fill); color: var(--color-text-secondary); }
+.badge--rest { background: var(--color-rest-soft); color: var(--color-rest); }
 .badge--failed { background: var(--color-danger-soft); color: var(--color-danger); }
 .progress {
   display: block;
@@ -551,9 +554,9 @@ a:hover { text-decoration: underline; }
 .habit-tile__check:active:not(:disabled) { transform: scale(0.92); }
 .habit-tile__check:disabled { cursor: default; }
 .habit-tile--done .habit-tile__check { border-color: var(--color-success); background: var(--color-success); color: #fff; }
-/* step 10a: "not done" = red circle with a cross, skipped = gray circle with ">>" and a dimmed name */
+/* step 10a: "not done" = red circle with a cross, skipped = blue circle with ">>" and a dimmed name */
 .habit-tile--missed .habit-tile__check { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
-.habit-tile--skipped .habit-tile__check { border: 2px dashed #8b95a7; background: var(--color-bg); }
+.habit-tile--skipped .habit-tile__check { border: 2px dashed var(--color-rest); background: var(--color-rest-soft); color: var(--color-rest); }
 .habit-tile--skipped .habit-tile__name { color: var(--color-text-secondary); }
 /* "⋯" button before the state button: opens the options sheet */
 .habit-tile__more {
@@ -778,10 +781,10 @@ a:hover { text-decoration: underline; }
 .day-stairs__step .day-stairs__tread { fill: #c4ccd8; }
 .day-stairs__step--done rect { fill: var(--color-success); }
 .day-stairs__step--done .day-stairs__tread { fill: var(--color-success-dark); }
-/* the same colors as the habit's round button: red = missed, pale + dashed = skipped */
+/* the same colors as the habit's round button: red = missed, blue + dashed = skipped */
 .day-stairs__step--missed rect { fill: var(--color-danger); }
 .day-stairs__step--missed .day-stairs__tread { fill: #a50010; }
-.day-stairs__step--skipped rect:first-child { fill: var(--color-bg); stroke: #8b95a7; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.day-stairs__step--skipped rect:first-child { fill: var(--color-rest-soft); stroke: var(--color-rest); stroke-width: 1.5; stroke-dasharray: 3 2; }
 .day-stairs__step--skipped .day-stairs__tread { fill: none; }
 .day-stairs__flag { stroke: var(--color-text); stroke-width: 2.5; stroke-linecap: round; }
 .day-stairs__flag-cloth { fill: var(--color-text); transform-box: fill-box; transform-origin: 0 50%; }
@@ -1259,17 +1262,19 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 .status-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-full); vertical-align: middle; }
 .status-mark--done { background: var(--color-success); color: var(--color-surface); }
 .status-mark--failed { background: var(--color-danger-soft); color: var(--color-danger); }
-.status-mark--skipped { background: var(--color-fill); color: var(--color-text-secondary); }
+.status-mark--skipped { background: var(--color-rest-soft); color: var(--color-rest); }
 .status-mark--open { border: 2px dashed var(--color-text-secondary); }
 .weekday-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .weekday-legend li { display: flex; align-items: center; gap: var(--space-2); }
 
-/* "Ten tydzień" card on Today: a small summary, squares like in the activity tracker */
-.week-card__header { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap-size); margin-top: calc(-1 * var(--space-2)); color: var(--color-text); text-decoration: none; }
-.week-card__title { font-size: var(--font-size-md); }
-.week-card__range { margin-left: auto; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+/* "Jak mi idzie" card on Today (OverviewCard.jsx): the week as squares, the month as small calendars */
+.week-card { display: flex; flex-direction: column; gap: var(--space-2); }
+.week-card__title { font-size: 1.125rem; }
+.week-card .week-nav { margin-bottom: 0; }
 .week-card__list { margin: 0; padding: 0; list-style: none; }
-.week-card__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 2rem; align-items: center; gap: var(--space-2); min-height: 26px; font-size: var(--font-size-sm); }
+.week-card__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 2rem; align-items: center; gap: var(--space-2); min-height: 32px; font-size: var(--font-size-sm); color: var(--color-text); }
+a.week-card__row:hover { text-decoration: none; }
+a.week-card__row:hover .week-card__name { text-decoration: underline; }
 .week-card__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .week-card__days { position: relative; display: grid; grid-template-columns: repeat(7, 18px); gap: 4px; justify-items: center; }
 .week-card__days > span { display: flex; }
@@ -1281,7 +1286,50 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 .week-card .status-mark { width: 18px; height: 18px; border-radius: 5px; }
 .week-card .status-mark svg { width: 12px; height: 12px; }
 .week-card .status-mark--done svg { display: none; }
+.week-card .status-mark--failed { border: 1px solid var(--color-danger); }
 .week-card .status-mark--open { border-width: 1.5px; }
+
+/* Month of one habit (HabitMonth.jsx). The days differ also without colors: done = filled,
+   failed = outlined, rest = light blue without an outline, today not marked yet = dashed. */
+.habit-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 4px; justify-items: center; max-width: 24rem; margin: 0 auto; }
+.habit-month__weekday { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.habit-month__day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: var(--tap-size);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+button.habit-month__day { cursor: pointer; }
+.habit-month__day--done { background: var(--color-success); color: #fff; font-weight: 700; }
+.habit-month__day--failed { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); font-weight: 700; }
+.habit-month__day--skipped { background: var(--color-rest-soft); color: var(--color-rest); }
+.habit-month__day--open { border: 2px dashed var(--color-text-secondary); color: var(--color-text); font-weight: 700; }
+.habit-month--small { gap: 2px; }
+.habit-month--small .habit-month__weekday { font-size: 0.6875rem; }
+.habit-month--small .habit-month__day { border-width: 1px; border-radius: 5px; font-size: 0.6875rem; line-height: 1; }
+.habit-month-card .week-nav { max-width: 24rem; margin-inline: auto; }
+.month-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 600px) and (max-width: 1023px) {
+  .month-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.month-cards__item { display: flex; flex-direction: column; height: 100%; color: var(--color-text); }
+.month-cards__item:hover { text-decoration: none; }
+.month-cards__item:hover .month-cards__name { text-decoration: underline; }
+.month-cards__item .habit-month { width: 100%; margin-top: auto; padding-top: var(--space-1); align-content: start; }
+.month-cards__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); }
+.month-cards__result { font-size: 0.75rem; color: var(--color-text-secondary); }
+.month-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.month-legend li { display: flex; align-items: center; gap: 6px; }
+.month-legend .habit-month__day { width: 14px; border-width: 1px; border-radius: 4px; }
 
 /* Hidden on screen, but read by screen readers (e.g. the data table of a chart) */
 .visually-hidden {
@@ -1404,7 +1452,7 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 }
 .day-marker--failed { background: var(--color-danger); }
 /* every habit had a rest day */
-.day-marker--rest { background: var(--color-fill); color: var(--color-text-secondary); }
+.day-marker--rest { background: var(--color-rest-soft); color: var(--color-rest); }
 /* today, nothing marked yet: a dashed gray ring */
 .day-marker--empty { border: 2px dashed #8e8e93; }
 .day-marker--none { visibility: hidden; } /* future day or before the first habit */
@@ -1508,14 +1556,10 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 .heatmap__legend .heatmap__square { width: 11px; cursor: default; }
 .heatmap__legend .heatmap__square:first-child { margin-left: var(--space-1); }
 .heatmap__legend .heatmap__square:last-of-type { margin-right: var(--space-1); }
-/* The tracker of one habit (habit details page): the habit's color, or the app's green without one.
-   Successful days dark, skipped days (weekly habits) light, the rest gray. */
-.heatmap--habit { --heatmap-strong: var(--color-success); --heatmap-light: #c6e6d8; }
-.heatmap--habit .heatmap__square--4 { background: var(--heatmap-strong); }
-.heatmap__square--skipped { background: var(--heatmap-light); }
-.heatmap__legend--habit { flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-.heatmap__key { display: inline-flex; align-items: center; gap: var(--space-1); }
-.heatmap__legend--habit .heatmap__key .heatmap__square { margin: 0; }
+/* The tracker of one habit (habit details page): the colors of its month calendar */
+.heatmap__square--failed { background: var(--color-danger-soft); box-shadow: inset 0 0 0 1px var(--color-danger); }
+.heatmap__square--rest { background: #a9c6f2; }
+.heatmap__square--open { background: none; box-shadow: inset 0 0 0 1px var(--color-text-secondary); }
 .history-note {
   display: flex;
   align-items: center;

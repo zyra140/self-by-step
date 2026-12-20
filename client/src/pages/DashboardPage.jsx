@@ -9,7 +9,7 @@ import Icon from '../components/Icon.jsx'
 import JarCard from '../components/JarCard.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import WeekCard from '../components/WeekCard.jsx'
+import OverviewCard from '../components/OverviewCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 import { dayState } from '../utils/habits.js'
@@ -92,7 +92,7 @@ export default function DashboardPage() {
         {/* week summary and money jar (step 10b): after the habits in HTML, so on phones it does not push the list down;
             on wide screens it goes to the side column, below the progress (index.css, section 15) */}
         <div className="today__jar">
-          <WeekCard habits={habits} today={today} />
+          <OverviewCard habits={habits} today={today} />
           <JarCard today={today} refreshKey={habits} />
         </div>
       </div>

@@ -4,6 +4,7 @@ import { addMonths, calendarDates } from '../utils/calendar.js'
 import { formatDate } from '../utils/dates.js'
 import { pluralize } from '../utils/habits.js'
 import Icon from './Icon.jsx'
+import PeriodNav from './PeriodNav.jsx'
 import Sheet from './Sheet.jsx'
 
 const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
@@ -65,29 +66,13 @@ function PenaltySheet({ days, toDeposit, today, onClose }) {
       </h2>
 
       <div>
-        <div className="week-nav">
-          <button
-            type="button"
-            className="button button--ghost button--icon"
-            onClick={() => changeMonth(-1)}
-            disabled={month <= days[0].date.slice(0, 7)}
-            aria-label="Poprzedni miesiąc"
-          >
-            <Icon name="chevronLeft" />
-          </button>
-          <strong className="week-nav__label" aria-live="polite">
-            {formatDate(`${month}-01`, { month: 'long', year: 'numeric' })}
-          </strong>
-          <button
-            type="button"
-            className="button button--ghost button--icon"
-            onClick={() => changeMonth(1)}
-            disabled={month >= today.slice(0, 7)}
-            aria-label="Następny miesiąc"
-          >
-            <Icon name="chevronRight" />
-          </button>
-        </div>
+        <PeriodNav
+          label={formatDate(`${month}-01`, { month: 'long', year: 'numeric' })}
+          unit="miesiąc"
+          hasPrevious={month > days[0].date.slice(0, 7)}
+          hasNext={month < today.slice(0, 7)}
+          onChange={changeMonth}
+        />
 
         <div className="calendar penalty-calendar">
           {WEEKDAYS.map((weekday) => (

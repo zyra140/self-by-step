@@ -18,6 +18,7 @@ import {
   skipsInWeek,
   weekProgress,
   weekStart,
+  dayStatuses,
   weekStatuses,
   withAutoMarks,
 } from './streaks.js'
@@ -282,7 +283,9 @@ describe('withAutoMarks (days left unmarked)', () => {
   })
 })
 
-describe('weekStatuses', () => {
+describe('weekStatuses and dayStatuses', () => {
+  const statusList = (...args) => Object.values(weekStatuses(...args))
+
   // TODAY is a Saturday: the week is 12-07 (Monday) .. 12-13 (Sunday).
   const gym = { kind: 'do', targetValue: null, daysPerWeek: 4, createdDate: '2026-12-01' }
   const water = { kind: 'do', targetValue: 2000, daysPerWeek: 7, createdDate: '2026-12-11' }
@@ -290,24 +293,37 @@ describe('weekStatuses', () => {
   test('every kind of day, Monday first (unmarked past days come from withAutoMarks)', () => {
     const skipped = { logDate: '2026-12-09', completed: false, value: null, skipped: true }
     const logs = [...done('2026-12-07'), ...missed('2026-12-08'), skipped]
-    assert.deepEqual(weekStatuses(gym, withAutoMarks(gym, logs, TODAY), TODAY), [
+    assert.deepEqual(statusList(gym, withAutoMarks(gym, logs, TODAY), TODAY), [
       'done', 'failed', 'skipped', 'skipped', 'skipped', 'open', 'future',
     ])
   })
 
   test('today: done or marked as not done is no longer open', () => {
-    assert.equal(weekStatuses(gym, done(TODAY), TODAY)[5], 'done')
-    assert.equal(weekStatuses(gym, missed(TODAY), TODAY)[5], 'failed')
+    assert.equal(statusList(gym, done(TODAY), TODAY)[5], 'done')
+    assert.equal(statusList(gym, missed(TODAY), TODAY)[5], 'failed')
   })
 
   test('numeric habit: a low value fails a past day, but today is still open; null before creation', () => {
     const logs = [valueLog('2026-12-11', 500), valueLog(TODAY, 500)]
-    assert.deepEqual(weekStatuses(water, logs, TODAY), [null, null, null, null, 'failed', 'open', 'future'])
+    assert.deepEqual(statusList(water, logs, TODAY), [null, null, null, null, 'failed', 'open', 'future'])
   })
 
   test('a daily limit already exceeded today has failed', () => {
     const coffee = { ...water, kind: 'avoid', targetValue: 2 }
-    assert.equal(weekStatuses(coffee, [valueLog(TODAY, 3)], TODAY)[5], 'failed')
+    assert.equal(statusList(coffee, [valueLog(TODAY, 3)], TODAY)[5], 'failed')
+  })
+
+  test('any range, with dates as keys', () => {
+    const habit = { ...gym, createdDate: '2026-12-09' }
+    assert.deepEqual(dayStatuses(habit, done('2026-12-09'), '2026-12-08', '2026-12-09', TODAY), {
+      '2026-12-08': null, '2026-12-09': 'done',
+    })
+  })
+
+  test('archived habit: the archive day has no status when nothing was marked', () => {
+    const habit = { ...water, createdDate: '2026-12-08', archived: true }
+    const logs = withAutoMarks(habit, [], '2026-12-10')
+    assert.deepEqual(Object.values(dayStatuses(habit, logs, '2026-12-08', '2026-12-10', TODAY)), ['skipped', 'failed', null])
   })
 })
 

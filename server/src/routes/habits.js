@@ -20,6 +20,7 @@ import {
   skipsInWeek,
   weekProgress,
   weekStart,
+  dayStatuses,
   weekStatuses,
   withAutoMarks,
 } from '../lib/streaks.js'
@@ -409,22 +410,40 @@ router.get('/today', async (req, res) => {
   res.json({ date: today, habits: todayHabits, missingDays })
 })
 
+// Reads the `from` and `to` dates of a calendar: { from, to } or { error }.
+function parseRange(query) {
+  const from = parseDate(query.from)
+  const to = parseDate(query.to)
+  if (!from || !to) return { error: 'Podaj daty from i to w formacie RRRR-MM-DD' }
+  if (from > to) return { error: 'Data from nie może być późniejsza niż to' }
+  if (to > addDays(from, MAX_CALENDAR_DAYS - 1)) return { error: `Zakres może mieć najwyżej ${MAX_CALENDAR_DAYS} dni` }
+  return { from, to }
+}
+
 // GET /api/habits/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD - day statuses for the History calendar
 // (week strip, month view and the yearly activity tracker): calendarDays() in lib/streaks.js,
 // i.e. daySummary() counts + `editable` for every day of the range up to today.
 // Only active habits count, like everywhere on the History screen. At most MAX_CALENDAR_DAYS days.
 router.get('/calendar', async (req, res) => {
-  const from = parseDate(req.query.from)
-  const to = parseDate(req.query.to)
-  if (!from || !to) return res.status(400).json({ error: 'Podaj daty from i to w formacie RRRR-MM-DD' })
-  if (from > to) return res.status(400).json({ error: 'Data from nie może być późniejsza niż to' })
-  if (to > addDays(from, MAX_CALENDAR_DAYS - 1)) {
-    return res.status(400).json({ error: `Zakres może mieć najwyżej ${MAX_CALENDAR_DAYS} dni` })
-  }
+  const { from, to, error } = parseRange(req.query)
+  if (error) return res.status(400).json({ error })
 
   const today = userToday(req)
   const habits = await loadActiveHabits(req, today)
   res.json({ today, days: calendarDays(habits, from, to, today) })
+})
+
+// GET /api/habits/overview?from=YYYY-MM-DD&to=YYYY-MM-DD - every active habit with the status of each day
+// (dayStatuses() in lib/streaks.js): the "Jak mi idzie" card on Today, week and month view.
+router.get('/overview', async (req, res) => {
+  const { from, to, error } = parseRange(req.query)
+  if (error) return res.status(400).json({ error })
+
+  const today = userToday(req)
+  const habits = await loadActiveHabits(req, today)
+  res.json({
+    habits: habits.map(({ logs, ...habit }) => ({ ...habit, statuses: dayStatuses(habit, logs, from, to, today) })),
+  })
 })
 
 // GET /api/habits/history?date=YYYY-MM-DD - one day on the "History" screen.
@@ -459,6 +478,7 @@ const HEATMAP_WEEKS = 53
 //   rate    - completion rate of the last 30 days (`month`) and of the whole history (`all`)
 //   average - the same two periods for numeric habits (null for yes/no habits)
 //   days    - calendarDays() of this one habit for its activity tracker (the last 53 weeks)
+//   statuses - the same weeks for its month calendar: { [date]: status }
 //   values  - valueSeries() of the last 30 days for numeric habits (null for yes/no habits)
 // For an archived habit every period ends on the archive day (lastStatsDay), like in the statistics.
 router.get('/:id/details', async (req, res) => {
@@ -479,6 +499,7 @@ router.get('/:id/details', async (req, res) => {
   const end = lastStatsDay(habit, savedLogs, today)
   const logs = withAutoMarks(habit, savedLogs, end)
   const monthFrom = addDays(end, -29)
+  const yearFrom = addDays(weekStart(today), -(HEATMAP_WEEKS - 1) * 7)
   const withLogs = { ...habit, logs }
 
   res.json({
@@ -491,7 +512,8 @@ router.get('/:id/details', async (req, res) => {
       habit.targetValue == null
         ? null
         : { month: averageValue(habit, logs, monthFrom, end), all: averageValue(habit, logs, null, end) },
-    days: calendarDays([withLogs], addDays(weekStart(today), -(HEATMAP_WEEKS - 1) * 7), end, today),
+    days: calendarDays([withLogs], yearFrom, end, today),
+    statuses: dayStatuses(habit, logs, yearFrom, end, today),
     values: habit.targetValue == null ? null : valueSeries(withLogs, monthFrom, end),
   })
 })

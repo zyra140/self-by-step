@@ -238,26 +238,36 @@ export function weekProgress(habit, logs, today) {
   }
 }
 
-// The current week of a habit for the "Ten tydzień" card on Today: 7 statuses, Monday first:
+// The status of every day from `from` to `to`, for the calendars of a habit ("Jak mi idzie" on Today and the
+// habit page): { '2026-12-14': 'done', ... }. The logs must include the marks from withAutoMarks().
 //   'done', 'skipped', 'failed' (marked, but no success),
 //   'open' (today, nothing marked yet or a number still below the daily target), 'future',
-//   null (the habit did not exist yet).
-export function weekStatuses(habit, logs, today) {
+//   null (the habit did not exist yet, or its archive day).
+export function dayStatuses(habit, logs, from, to, today) {
   const logsByDate = new Map(logs.map((log) => [log.logDate, log]))
   const first = firstDate(habit, logs)
-  const monday = weekStart(today)
-  return [0, 1, 2, 3, 4, 5, 6].map((offset) => {
-    const date = addDays(monday, offset)
+  // e.g. 750 of 2000 ml: the day is not over, so it has not failed yet
+  const canStillGrow = habit.kind === 'do' && habit.targetValue != null
+
+  function statusOf(date) {
     if (date < first) return null
     if (date > today) return 'future'
     const log = logsByDate.get(date)
     if (isDaySuccess(habit, log)) return 'done'
     if (log?.skipped) return 'skipped'
-    // e.g. 750 of 2000 ml: the day is not over, so it has not failed yet
-    const isInProgress = habit.kind === 'do' && habit.targetValue != null
-    if (date === today && (!log || isInProgress)) return 'open'
-    return 'failed'
-  })
+    if (date === today && (!log || canStillGrow)) return 'open'
+    return log ? 'failed' : null
+  }
+
+  const statuses = {}
+  for (let date = from; date <= to; date = addDays(date, 1)) statuses[date] = statusOf(date)
+  return statuses
+}
+
+// The same for the week of `today`, Monday to Sunday.
+export function weekStatuses(habit, logs, today) {
+  const monday = weekStart(today)
+  return dayStatuses(habit, logs, monday, addDays(monday, 6), today)
 }
 
 // ----- Statistics (step 7) -----

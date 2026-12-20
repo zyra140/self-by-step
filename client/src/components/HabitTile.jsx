@@ -66,7 +66,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
             {/* The skip badge replaces the week progress, so the row keeps its height when the state changes. */}
             {isSkipped && (
-              <span className="badge badge--empty">
+              <span className="badge badge--rest">
                 {habit.log.auto || !habit.skips ? 'Dzień wolny' : `Pominięto ${habit.skips.used} z ${habit.skips.allowed}`}
               </span>
             )}

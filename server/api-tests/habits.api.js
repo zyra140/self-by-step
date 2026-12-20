@@ -179,6 +179,19 @@ describe('logs', () => {
     assert.equal((await saveLog(token, habit.id, days[0], { status: 'skipped' })).status, 200)
   })
 
+  it('overview: the status of each day, only for the habits of the logged-in user', async () => {
+    const { token } = await createUser()
+    const habit = await createHabit(token, { createdDaysAgo: 30 })
+    await saveLog(token, habit.id, daysAgo(2), { status: 'done' })
+    const path = `/habits/overview?from=${daysAgo(2)}&to=${today}`
+    const { habits } = (await request('GET', path, { token })).body
+    assert.deepEqual(habits.map((item) => item.statuses), [
+      { [daysAgo(2)]: 'done', [daysAgo(1)]: 'failed', [today]: 'open' },
+    ])
+    const other = await createUser()
+    assert.deepEqual((await request('GET', path, { token: other.token })).body.habits, [])
+  })
+
   it('days left unmarked use the free days of the week', async () => {
     const { token } = await createUser()
     const habit = await createHabit(token, { daysPerWeek: 6, createdDaysAgo: 30 }) // 1 free day a week
@@ -278,6 +291,7 @@ describe('screens', () => {
       `/habits/stats/weekday/8?date=${today}`,
       `/habits/history?date=${daysAgo(-1)}`,
       '/habits/calendar?from=x&to=y',
+      '/habits/overview?from=x&to=y',
       `/habits/calendar?from=${today}&to=${daysAgo(1)}`,
       `/habits/calendar?from=${daysAgo(371)}&to=${today}`,
     ]

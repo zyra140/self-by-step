@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
+import HabitMonth, { MonthLegend } from '../components/HabitMonth.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import PeriodNav from '../components/PeriodNav.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
-import { localDateString } from '../utils/dates.js'
+import { addMonths } from '../utils/calendar.js'
+import { formatDate, localDateString } from '../utils/dates.js'
 import { formatNumber, frequencyLabel, streakUnitLabel, targetLabel } from '../utils/habits.js'
 
 // One stat tile: a label, a big value with a unit and an optional note below.
@@ -28,6 +31,28 @@ function StatTile({ label, value, unit, note }) {
 // "88%", or "–" when no day counts yet.
 function percentText(rate) {
   return rate.percent === null ? '–' : `${rate.percent}%`
+}
+
+// The habit's month, day by day, with arrows to earlier months (at most a year back, like the tracker below).
+function MonthCard({ statuses, onSelect }) {
+  const dates = Object.keys(statuses).filter((date) => statuses[date] !== null)
+  const first = dates[0].slice(0, 7)
+  const last = dates.at(-1).slice(0, 7)
+  const [month, setMonth] = useState(last)
+
+  return (
+    <div className="card section habit-month-card">
+      <PeriodNav
+        label={formatDate(`${month}-01`, { month: 'long', year: 'numeric' })}
+        unit="miesiąc"
+        hasPrevious={month > first}
+        hasNext={month < last}
+        onChange={(step) => setMonth(addMonths(`${month}-01`, step).slice(0, 7))}
+      />
+      <HabitMonth month={month} statuses={statuses} onSelect={onSelect} />
+      <MonthLegend />
+    </div>
+  )
 }
 
 // Habit details (/habits/:id): streaks, completion rate, average, the habit's own activity tracker
@@ -88,6 +113,8 @@ export default function HabitDetailsPage() {
     // with the jar's balance hidden (Profile setting) the amount is not shown, like on the /jar page
     habit.penaltyAmount && (user.jar_hidden ? 'Kara: ukryta' : `Kara: ${habit.penaltyAmount} zł`),
   ].filter(Boolean)
+  // A day opens in History (only active habits are shown there).
+  const openDay = habit.archived ? undefined : (date) => navigate(`/history?date=${date}`)
   const hasValues = data.values?.some((point) => point.value !== null)
 
   return (
@@ -131,14 +158,17 @@ export default function HabitDetailsPage() {
         )}
       </div>
 
+      {Object.values(data.statuses).some((status) => status !== null) && (
+        <MonthCard key={habit.id} statuses={data.statuses} onSelect={openDay} />
+      )}
+
       {data.days.length > 0 && (
         <div className="card section">
           <h2 className="heatmap__title">Ostatni rok</h2>
-          {/* A square opens that day in History (only active habits are shown there). */}
           <ActivityHeatmap
             days={data.days}
             habit={habit}
-            onSelect={habit.archived ? undefined : (date) => navigate(`/history?date=${date}`)}
+            onSelect={openDay}
           />
         </div>
       )}
