@@ -9,16 +9,13 @@ import jarRoutes from './routes/jar.js'
 const app = express()
 
 app.disable('x-powered-by')
-// On the hosting the requests come through a proxy. The number of proxies lets Express read the real IP address
-// of the user (needed by middleware/rateLimit.js). 0 = no proxy (local development).
-app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0))
-
 app.use(express.json())
 
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1')
-    res.json({ status: 'ok', database: 'up' })
+    // version = the published commit (set by Render), to see whether a new deployment is already running
+    res.json({ status: 'ok', database: 'up', version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) })
   } catch {
     res.status(500).json({ status: 'error', database: 'down' })
   }

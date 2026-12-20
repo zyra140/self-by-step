@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'node:test'
 
 process.env.PASSWORD_LIMIT = '3'
 process.env.REGISTER_LIMIT = '4'
+process.env.CLIENT_IP_HEADER = 'CF-Connecting-IP'
 // Loaded after the limits are set.
 const { PASSWORD, request, startServer, stopServer } = await import('./helpers.js')
 const { DEMO_EMAIL, DEMO_PASSWORD } = await import('../src/lib/demo.js')
@@ -31,6 +32,16 @@ describe('request limits', () => {
     const { status, body } = await login(DEMO_EMAIL, DEMO_PASSWORD)
     assert.equal(status, 429)
     assert.equal(typeof body.error, 'string')
+  })
+
+  it('counts every user separately, also behind a proxy', async () => {
+    const loginFrom = async (ip) => {
+      const body = { email: DEMO_EMAIL, password: 'wrong-password' }
+      return (await request('POST', '/auth/login', { body, headers: { 'CF-Connecting-IP': ip } })).status
+    }
+    for (let i = 0; i < 3; i++) assert.equal(await loginFrom('203.0.113.1'), 401)
+    assert.equal(await loginFrom('203.0.113.1'), 429)
+    assert.equal(await loginFrom('203.0.113.2'), 401)
   })
 
   it('blocks creating many accounts', async () => {

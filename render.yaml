@@ -17,9 +17,9 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      # with 1 the server saw the changing addresses of the proxies instead of the address of the user
-      - key: TRUST_PROXY_HOPS
-        value: "3"
+      # the header with the real address of the user, for the limit of login attempts (middleware/rateLimit.js)
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL # the Neon connection string, entered in the Render dashboard

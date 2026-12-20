@@ -34,13 +34,14 @@ export async function stopServer() {
 }
 
 // Sends a request and returns { status, body }. rawBody = text sent as it is (e.g. broken JSON).
-export async function request(method, path, { token, body, rawBody, timeZone = TIME_ZONE } = {}) {
+export async function request(method, path, { token, body, rawBody, timeZone = TIME_ZONE, headers } = {}) {
   const response = await fetch(`http://localhost:${server.address().port}/api${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
       'X-Time-Zone': timeZone,
       ...(token && { Authorization: `Bearer ${token}` }),
+      ...headers,
     },
     body: rawBody ?? (body && JSON.stringify(body)),
   })
