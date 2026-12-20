@@ -283,13 +283,12 @@ export default function ProfilePage() {
               <Icon name="chevronRight" size={20} />
             </Link>
           </li>
-          <li>
-            {/* logging out is a plain row, not a big button: it is used rarely */}
-            <button type="button" className="list-row list-row--link list-row--button" onClick={logout}>
-              <span className="list-row__label">Wyloguj się</span>
-            </button>
-          </li>
         </ul>
+        {/* a separate button, so it is easy to find; not red: logging out deletes nothing */}
+        <button type="button" className="button button--outline button--block profile-logout" onClick={logout}>
+          <Icon name="logout" size={20} />
+          Wyloguj się
+        </button>
       </div>
 
       <div className="section">

@@ -22,6 +22,7 @@ const PATHS = {
   ),
   // "Brak połączenia z serwerem" (LoadError): a cloud crossed out
   offline: <path d="M8.5 6.6A6 6 0 0 1 17.6 10a4 4 0 0 1 2.3 6.6M16.5 18H7a4.5 4.5 0 0 1-.9-8.9M4 4l16 16" />,
+  logout: <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="M7 7l10 10M17 7 7 17" />, // "not done" on a habit tile
