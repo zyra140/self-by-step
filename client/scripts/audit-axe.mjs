@@ -83,7 +83,18 @@ const PUBLIC_STATES = [
 const DEMO_STATES = [
   ['today', '/'],
   ['today: value form', '/', click('button[aria-label="Woda: wpisz wartość"]')],
-  ['today: options window', '/', click('button[aria-label="Siłownia: więcej opcji"]')],
+  // The options exist only for numeric weekly habits and the demo has none, so here "Woda" pretends to be one.
+  ['today: options window', '/', async (page) => {
+    await page.route('**/api/habits/today**', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      body.habits.find((habit) => habit.id === woda).skips = { used: 0, allowed: 2 }
+      await route.fulfill({ response, json: body })
+    })
+    await page.reload()
+    await page.locator('button[aria-label="Woda: więcej opcji"]').click()
+    return () => page.unroute('**/api/habits/today**')
+  }],
   ['history: week', '/history'],
   ['history: month', '/history?view=month'],
   ['habits', '/habits'],

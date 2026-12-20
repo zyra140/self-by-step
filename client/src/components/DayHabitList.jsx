@@ -160,9 +160,9 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
     else clearLog(habit)
   }
 
-  // The "⋯" button: yes/no habits can be "not done", weekly habits can be skipped.
-  // A daily numeric habit has nothing to offer here (its value decides), so it gets no button.
-  const hasOptions = (habit) => habit.targetValue == null || habit.skips != null
+  // The "⋯" button is only for numeric weekly habits: their round button opens the value form, so this is
+  // the only way to skip a day. Yes/no habits do everything with taps, daily habits cannot be skipped.
+  const hasOptions = (habit) => habit.targetValue != null && habit.skips != null
   const optionsHabit = habits.find((habit) => isOpen(habit, 'options'))
 
   return (
@@ -198,7 +198,7 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
           habit={optionsHabit}
           date={date}
           isBusy={busyId === optionsHabit.id}
-          onStatus={(status) => setStatus(optionsHabit, status)}
+          onSkip={() => setStatus(optionsHabit, 'skipped')}
           onClear={() => clearLog(optionsHabit)}
           onClose={() => setExpanded(null)}
         />

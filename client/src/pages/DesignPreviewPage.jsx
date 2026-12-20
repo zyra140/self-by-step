@@ -384,7 +384,7 @@ export default function DesignPreviewPage() {
             <input type="checkbox" className="switch" defaultChecked aria-label="Przełącznik" />
             <span className="badge badge--do">Wykonuj</span>
             <span className="badge badge--avoid">Unikaj</span>
-            <span className="badge badge--success">Cel tygodnia osiągnięty</span>
+            <span className="badge badge--success">Tydzień zaliczony</span>
           </div>
           <HabitList habits={SAMPLE_HABITS.slice(0, 3)} />
         </div>

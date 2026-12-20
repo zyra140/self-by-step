@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
-import CalendarGrid, { DayMarker } from '../components/CalendarGrid.jsx'
+import BackLink from '../components/BackLink.jsx'
+import CalendarGrid from '../components/CalendarGrid.jsx'
 import DayHabitList from '../components/DayHabitList.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import { STATUS_LABELS, addMonths, calendarDates, heatmapStart, monthStart } from '../utils/calendar.js'
+import { addMonths, calendarDates, heatmapStart, monthStart } from '../utils/calendar.js'
 import { addDays, formatDate, isValidDate, localDateString, weekStart } from '../utils/dates.js'
 
 const VIEWS = [
@@ -34,6 +35,7 @@ export default function HistoryPage() {
   // so the "Uzupełnij poprzednie dni" card can link to a day and a refresh keeps the view.
   // A missing, invalid or future date means today; the week view is the default.
   const [searchParams, setSearchParams] = useSearchParams()
+  const { state } = useLocation()
   const param = searchParams.get('date')
   const date = isValidDate(param) && param <= today ? param : today
   const view = searchParams.get('view') === 'month' ? 'month' : 'week'
@@ -86,10 +88,11 @@ export default function HistoryPage() {
     )
 
   // replace: true - changing the day or the view does not add entries to the browser's "back" history.
+  // state: kept, so the back link still leads to the page that opened History.
   const show = (newDate, newView = view) => {
     const params = { date: newDate }
     if (newView === 'month') params.view = 'month'
-    setSearchParams(params, { replace: true })
+    setSearchParams(params, { replace: true, state })
   }
 
   // Arrows: one week or one month back / forward. Forward never goes past today.
@@ -128,7 +131,8 @@ export default function HistoryPage() {
     // page--wide + history: on wide screens the calendar is a side column on the left and the selected
     // day's habits are next to it (index.css, section 15); the activity tracker is below both.
     <section className="page--wide">
-      <PageHeader title="Historia" />
+      {/* a tab of its own, so the back link is shown only when another page opened it (e.g. a habit) */}
+      <PageHeader title="Historia" subtitle={state?.back && <BackLink />} />
 
       <div className="history">
         <div className="history__aside">
@@ -183,31 +187,6 @@ export default function HistoryPage() {
               today={today}
               onSelect={(newDate) => show(newDate)}
             />
-
-            {/* collapsed by default: needed only until the user learns the markers (<details> needs no JavaScript) */}
-            <details className="calendar-legend-box">
-              <summary>Legenda</summary>
-              <ul className="calendar-legend" aria-hidden="true">
-                {Object.entries(STATUS_LABELS).map(([status, label]) => (
-                  <li key={status}>
-                    <DayMarker status={status} />
-                    {label}
-                  </li>
-                ))}
-                <li>
-                  <span className="calendar__badge calendar__badge--todo calendar-legend__badge">
-                    <Icon name="pencil" size={11} strokeWidth={2.5} />
-                  </span>
-                  można uzupełnić
-                </li>
-                <li>
-                  <span className="calendar__badge calendar__badge--locked calendar-legend__badge">
-                    <Icon name="lock" size={11} strokeWidth={2.5} />
-                  </span>
-                  tylko podgląd (starsze niż 7 dni)
-                </li>
-              </ul>
-            </details>
           </div>
         </div>
 

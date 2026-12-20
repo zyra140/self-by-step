@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import BackLink from '../components/BackLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
-import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusMark from '../components/StatusMark.jsx'
+import { useBackHere } from '../hooks/useBackHere.js'
 import { formatDate, localDateString } from '../utils/dates.js'
 import { DAY_STATUSES } from '../utils/dayStatuses.js'
 
@@ -48,12 +49,8 @@ export default function WeekdayPage() {
   }, [data])
 
   const title = TITLES[weekday - 1] ?? 'Dzień tygodnia'
-  const backLink = (
-    <Link to={`/stats?days=${period}`} className="back-link">
-      <Icon name="chevronLeft" size={16} />
-      Statystyki
-    </Link>
-  )
+  const backLink = <BackLink to={`/stats?days=${period}`} label="Statystyki" />
+  const backHere = useBackHere(title)
 
   if (error) {
     return (
@@ -99,6 +96,7 @@ export default function WeekdayPage() {
                     <th key={date} scope="col">
                       <Link
                         to={`/history?date=${date}`}
+                        state={backHere}
                         aria-label={`${formatDate(date, { day: 'numeric', month: 'long' })}: otwórz w Historii`}
                       >
                         {formatDate(date, { day: 'numeric', month: '2-digit' })}
@@ -111,7 +109,7 @@ export default function WeekdayPage() {
                 {data.habits.map((habit) => (
                   <tr key={habit.id}>
                     <th scope="row">
-                      <Link to={`/habits/${habit.id}`}>
+                      <Link to={`/habits/${habit.id}`} state={backHere}>
                         <HabitBadge habit={habit} />
                         <span>
                           {habit.name}

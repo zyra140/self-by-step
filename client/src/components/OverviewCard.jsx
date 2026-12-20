@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import { useBackHere } from '../hooks/useBackHere.js'
 import { addMonths, calendarDates, monthStart } from '../utils/calendar.js'
-import { addDays, formatDate, weekStart } from '../utils/dates.js'
+import { addDays, formatDate, isValidDate, weekStart } from '../utils/dates.js'
 import { DAY_STATUSES } from '../utils/dayStatuses.js'
 import { pluralize } from '../utils/habits.js'
 import HabitMonth, { MonthLegend } from './HabitMonth.jsx'
@@ -14,6 +15,9 @@ const VIEWS = [
   { value: 'week', label: 'Tydzień' },
   { value: 'month', label: 'Miesiąc' },
 ]
+
+// A habit opened from this card leads back to it, not to the top of Today.
+const CARD_ID = 'jak-mi-idzie'
 
 // "14–20 grudnia", or "30 listopada – 6 grudnia" when the week is in two months.
 function weekLabel(monday) {
@@ -34,6 +38,7 @@ function weekResult(habit) {
 
 // One thin row per habit: the name, 7 small squares and the result.
 function WeekTable({ habits, monday, today }) {
+  const backHere = useBackHere('Dzisiaj', `#${CARD_ID}`)
   const dates = calendarDates(monday, 'week')
   return (
     <>
@@ -50,7 +55,7 @@ function WeekTable({ habits, monday, today }) {
           const { done, required } = weekResult(habit)
           return (
             <li key={habit.id}>
-              <Link to={`/habits/${habit.id}`} className="week-card__row">
+              <Link to={`/habits/${habit.id}`} state={backHere} className="week-card__row">
                 <span className="week-card__name" title={habit.name}>{habit.name}</span>
                 <span className="week-card__days">
                   {dates.map((date) => {
@@ -83,6 +88,7 @@ function WeekTable({ habits, monday, today }) {
 
 // A small calendar per habit, two next to each other, so the whole month fits on about one screen.
 function MonthCards({ habits, month }) {
+  const backHere = useBackHere('Dzisiaj', `#${CARD_ID}`)
   return (
     <ul className="month-cards">
       {habits.map((habit) => {
@@ -91,7 +97,7 @@ function MonthCards({ habits, month }) {
         const result = `${done} ${pluralize(done, 'udany', 'udane', 'udanych')}, ${failed} ${pluralize(failed, 'nieudany', 'nieudane', 'nieudanych')}`
         return (
           <li key={habit.id}>
-            <Link to={`/habits/${habit.id}`} className="month-cards__item">
+            <Link to={`/habits/${habit.id}`} state={backHere} className="month-cards__item">
               <strong className="month-cards__name">{habit.name}</strong>
               <span className="month-cards__result">{result}</span>
               <HabitMonth month={month} statuses={habit.statuses} isSmall />
@@ -105,16 +111,23 @@ function MonthCards({ habits, month }) {
 
 // "Jak mi idzie" card on Today: every habit in a week (squares) or in a month (small calendars).
 // The arrows go back to earlier periods; a habit opens its own page.
+// The chosen view and period are kept in the address (/?view=month&start=2026-11-01), like in History,
+// so they are the same after coming back from the habit page.
 //   habits - from GET /api/habits/today (habit.week = the statuses of the current week, so the card is
 //            complete at once; other periods are loaded from GET /api/habits/overview)
 //   today  - 'YYYY-MM-DD'
 export default function OverviewCard({ habits, today }) {
-  const [view, setView] = useState('week')
-  const [start, setStart] = useState(() => weekStart(today)) // the first day of the chosen week / month
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { hash } = useLocation()
+  const cardRef = useRef(null)
   const [loaded, setLoaded] = useState(null) // { view, start, habits } of the last loaded period
   const [error, setError] = useState('')
 
   const firstOf = (kind, date) => (kind === 'week' ? weekStart(date) : monthStart(date))
+  const view = searchParams.get('view') === 'month' ? 'month' : 'week'
+  // the first day of the chosen week / month; a missing, invalid or future date means the current one
+  const param = searchParams.get('start')
+  const start = firstOf(view, isValidDate(param) && param <= today ? param : today)
   const isCurrentWeek = view === 'week' && start === weekStart(today)
 
   // Loads the chosen period; also after a habit was marked (`habits` changes then).
@@ -135,6 +148,12 @@ export default function OverviewCard({ habits, today }) {
     }
   }, [view, start, isCurrentWeek, habits])
 
+  // Back from a habit page (the address ends with #jak-mi-idzie): scrolls to this card, once its period is loaded.
+  const isReady = isCurrentWeek || (loaded?.view === view && loaded.start === start)
+  useEffect(() => {
+    if (isReady && hash === `#${CARD_ID}`) cardRef.current.scrollIntoView()
+  }, [isReady, hash])
+
   // Until a new period is loaded, the previous one stays on the screen, so the card does not jump.
   const currentWeek = {
     view: 'week',
@@ -146,14 +165,14 @@ export default function OverviewCard({ habits, today }) {
   const shownHabits = shown.habits.filter((habit) => Object.values(habit.statuses).some((status) => status !== null))
   const firstDay = habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
 
-  function changeView(newView) {
-    setView(newView)
-    setStart(firstOf(newView, today))
+  // replace: true - no new entries in the browser's "back" history, like in History.
+  function show(newView, newStart) {
+    setSearchParams({ view: newView, start: newStart }, { replace: true })
     setError('')
   }
 
   return (
-    <div className="card section week-card">
+    <div id={CARD_ID} ref={cardRef} className="card section week-card">
       <h2 className="week-card__title">Jak mi idzie</h2>
       <div className="segmented" role="radiogroup" aria-label="Okres">
         {VIEWS.map((option) => (
@@ -162,7 +181,7 @@ export default function OverviewCard({ habits, today }) {
               type="radio"
               name="overview-view"
               checked={view === option.value}
-              onChange={() => changeView(option.value)}
+              onChange={() => show(option.value, firstOf(option.value, today))}
             />
             <span>{option.label}</span>
           </label>
@@ -173,15 +192,17 @@ export default function OverviewCard({ habits, today }) {
         unit={view === 'week' ? 'tydzień' : 'miesiąc'}
         hasPrevious={start > firstOf(view, firstDay)}
         hasNext={start < firstOf(view, today)}
-        onChange={(step) => setStart(view === 'week' ? addDays(start, 7 * step) : addMonths(start, step))}
+        onChange={(step) => show(view, view === 'week' ? addDays(start, 7 * step) : addMonths(start, step))}
       />
       {error && <p className="form__error" role="alert">{error}</p>}
       {shown.view === 'week' ? (
         <WeekTable habits={shownHabits} monday={shown.start} today={today} />
       ) : (
-        <MonthCards habits={shownHabits} month={shown.start.slice(0, 7)} />
+        <>
+          <MonthCards habits={shownHabits} month={shown.start.slice(0, 7)} />
+          <MonthLegend />
+        </>
       )}
-      <MonthLegend />
     </div>
   )
 }

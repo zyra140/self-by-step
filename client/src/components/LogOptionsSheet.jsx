@@ -4,23 +4,22 @@ import HabitBadge from './HabitBadge.jsx'
 import Icon from './Icon.jsx'
 import Sheet from './Sheet.jsx'
 
-// Options of one habit for one day, opened with the "⋯" button (step 10a):
-// "Niewykonane" (yes/no habits), "Pomiń dzień" (weekly habits, limited per week) and "Wyczyść".
+// Options of a numeric weekly habit for one day, opened with the "⋯" button (step 10a):
+// "Pomiń dzień" (limited per week) and "Wyczyść".
 // The window itself (opening, closing, focus): Sheet.jsx.
-//   onStatus(status) - 'missed' or 'skipped' was chosen; onClear - "Wyczyść"; onClose - closed
-export default function LogOptionsSheet({ habit, date, isBusy, onStatus, onClear, onClose }) {
-  const state = dayState(habit)
-  const skips = habit.skips
+//   onSkip - "Pomiń dzień" was chosen; onClear - "Wyczyść"; onClose - closed
+export default function LogOptionsSheet({ habit, date, isBusy, onSkip, onClear, onClose }) {
+  const isSkipped = dayState(habit) === 'skipped'
+  const { used, allowed } = habit.skips
   // The current day's skip is already counted in `used`, so a skipped day can always stay skipped.
-  const skipsLeft = skips ? skips.allowed - skips.used : 0
-  // A past yes/no day always has a mark, so there is nothing to clear it to.
-  const canClear = habit.log && !habit.log.auto && !(habit.isPast && habit.targetValue == null)
+  const skipsLeft = allowed - used
+  const canClear = habit.log && !habit.log.auto
 
   const skipHint =
-    state === 'skipped'
-      ? `Dzień wolny (${skips?.used} z ${skips?.allowed} w tym tygodniu)`
+    isSkipped
+      ? `Dzień wolny (${used} z ${allowed} w tym tygodniu)`
       : skipsLeft > 0
-        ? `Dzień wolny, seria się nie przerywa. Zostało ${skipsLeft} z ${skips?.allowed} w tym tygodniu`
+        ? `Dzień wolny, seria się nie przerywa. Zostało ${skipsLeft} z ${allowed} w tym tygodniu`
         : 'W tym tygodniu nie zostały już dni wolne'
 
   return (
@@ -34,27 +33,14 @@ export default function LogOptionsSheet({ habit, date, isBusy, onStatus, onClear
       </div>
 
       <div className="sheet__options">
-        {habit.targetValue == null && (
-          <SheetOption
-            icon="close"
-            tone="danger"
-            label="Niewykonane"
-            hint="Dzień liczy się jako nieudany"
-            isActive={state === 'missed'}
-            disabled={isBusy}
-            onClick={() => onStatus('missed')}
-          />
-        )}
-        {skips && (
-          <SheetOption
-            icon="skip"
-            label="Pomiń dzień"
-            hint={skipHint}
-            isActive={state === 'skipped'}
-            disabled={isBusy || (skipsLeft <= 0 && state !== 'skipped')}
-            onClick={() => onStatus('skipped')}
-          />
-        )}
+        <SheetOption
+          icon="skip"
+          label="Pomiń dzień"
+          hint={skipHint}
+          isActive={isSkipped}
+          disabled={isBusy || (skipsLeft <= 0 && !isSkipped)}
+          onClick={onSkip}
+        />
         {canClear && (
           <SheetOption icon="trash" label="Wyczyść" hint="Usuń wpis z tego dnia" disabled={isBusy} onClick={onClear} />
         )}
@@ -68,10 +54,10 @@ export default function LogOptionsSheet({ habit, date, isBusy, onStatus, onClear
 }
 
 // One option row: round icon, name, explanation; a check mark when it is the current state.
-function SheetOption({ icon, tone, label, hint, isActive = false, disabled, onClick }) {
+function SheetOption({ icon, label, hint, isActive = false, disabled, onClick }) {
   return (
     <button type="button" className="sheet__option" aria-pressed={isActive} disabled={disabled} onClick={onClick}>
-      <span className={`sheet__icon${tone ? ` sheet__icon--${tone}` : ''}`} aria-hidden="true">
+      <span className="sheet__icon" aria-hidden="true">
         <Icon name={icon} size={18} strokeWidth={2.6} />
       </span>
       <span className="sheet__text">

@@ -15,23 +15,9 @@ export function dayStatus(day) {
   return 'failed' // no habit was a success
 }
 
-// The markers explained in the legend (and read by screen readers on each day).
-export const STATUS_LABELS = {
-  full: 'wszystkie wykonane',
-  partial: 'część wykonana',
-  failed: 'nic nie wykonano',
-  rest: 'dzień wolny',
-  empty: 'dziś, jeszcze nic nie zaznaczono',
-}
-
-// What the user can do with a past day, shown as a small icon in the corner of the day:
-//   'locked' - outside the 7-day edit window, view only (lock icon)
-//   'todo'   - in the edit window, but the user marked nothing: it can still be filled in (pencil icon)
-//   null     - no icon (editable day that already has logs, future day, day before the first habit)
-export function dayEditState(day) {
-  if (!day || dayStatus(day) === 'none') return null
-  if (!day.editable) return 'locked'
-  return day.logged === 0 && day.active > 0 ? 'todo' : null
+// A day in the 7-day edit window where the user marked nothing: it can still be filled in (pencil icon).
+export function isToFill(day) {
+  return Boolean(day?.editable && day.logged === 0 && day.active > 0)
 }
 
 // Activity tracker (like the GitHub contribution graph): the share of successful habits

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useBackHere } from '../hooks/useBackHere.js'
 import { formatDate } from '../utils/dates.js'
 import Icon from './Icon.jsx'
 
@@ -7,6 +8,7 @@ import Icon from './Icon.jsx'
 // earlier days of the 7-day edit window with no logs at all. Each day links to History.
 // Kept compact (one short row per day) so the habit list starts high on phones.
 export default function CatchUpCard({ days }) {
+  const backHere = useBackHere('Dzisiaj')
   if (days.length === 0) return null
 
   return (
@@ -14,7 +16,7 @@ export default function CatchUpCard({ days }) {
       <ul className="catch-up__days">
         {days.map((day) => (
           <li key={day.date}>
-            <Link to={`/history?date=${day.date}`} className="catch-up__day">
+            <Link to={`/history?date=${day.date}`} state={backHere} className="catch-up__day">
               <span>
                 Uzupełnij <strong>{formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
               </span>

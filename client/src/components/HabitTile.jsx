@@ -14,21 +14,23 @@ function valueText(habit, value) {
 }
 
 const STATE_LABELS = { done: 'wykonane', missed: 'niewykonane', skipped: 'pominięte', none: 'nieoznaczone' }
+// A shorter streak is not shown yet, so the rows stay calm.
+const MIN_STREAK = { day: 3, week: 2 }
 const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'skip' }
 
 // One habit as a row of a white sheet: icon, name, details, then the "⋯" button and the round
 // state button on the right (where the thumb reaches on a phone).
-// habit: { name, kind, unit, targetValue, success, log, streak, weekProgress, skips }
+// habit: { name, kind, unit, targetValue, success, log, streak, weekProgress }
 //   success      - whether the day is a success (calculated by the server, lib/streaks.js)
 //   log          - the day's log or null; for numeric habits log.value is the entered value;
 //                  log.completed = false means "not done", log.skipped = true a skipped day
-//   streak       - { count, unit: 'day' | 'week' } (optional, only on the "Today" screen)
+//   streak       - { count, unit: 'day' | 'week' } (optional, only on the "Today" screen),
+//                  shown from 3 days / 2 weeks (MIN_STREAK)
 //   weekProgress - { done, required, isFirstWeek } for weekly habits, null for daily ones (optional);
-//                  when done >= required the tile shows "Cel tygodnia osiągnięty"
-//   skips        - { used, allowed } skipped days in the week, null for daily habits (optional)
+//                  when done >= required the tile shows "Tydzień zaliczony"
 // onToggle: called when the round button is pressed (no onToggle = read-only tile).
 // onMore:   called when the "⋯" button is pressed (no onMore = no button); it opens the
-//   "not done / skip" options sheet (LogOptionsSheet). isExpanded = the value form is open,
+//   "skip the day" options sheet (LogOptionsSheet). isExpanded = the value form is open,
 //   isMenuOpen = the options sheet is open.
 // showLogStatus: for numeric habits show "Brak wpisu" (today, no value yet) or "Nieudany" (value entered,
 //   but the target was missed / the limit exceeded); used in History. Yes/no habits need no label:
@@ -46,7 +48,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
     isNumeric && habit.kind === 'do' && !isSkipped ? Math.min(100, ((value ?? 0) / habit.targetValue) * 100) : null
   const week = habit.weekProgress
   // Weekly habit whose week is already complete (e.g. gym 4/4): today can be a rest day,
-  // so instead of "4/4 w tym tygodniu" the tile says the weekly goal is reached.
+  // so instead of "4/4 w tygodniu" the tile says the weekly goal is reached.
   const isWeekDone = week != null && week.done >= week.required
 
   const buttonLabel = isNumeric ? `${habit.name}: wpisz wartość` : `${habit.name}: ${STATE_LABELS[state]}`
@@ -63,12 +65,9 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
         <div className="habit-tile__body">
           <span className="habit-tile__name">{habit.name}</span>
           <span className="habit-tile__meta">
-            {habit.kind === 'avoid' && <span className="badge badge--avoid">Unikaj</span>}
-            {/* The skip badge replaces the week progress, so the row keeps its height when the state changes. */}
+            {/* The skip text replaces the week progress, so the row keeps its height when the state changes. */}
             {isSkipped && (
-              <span className="badge badge--rest">
-                {habit.log.auto || !habit.skips ? 'Dzień wolny' : `Pominięto ${habit.skips.used} z ${habit.skips.allowed}`}
-              </span>
+              <span>{habit.log.auto ? 'Dzień wolny' : 'Pominięto'}</span>
             )}
             {state === 'missed' && habit.log.auto && <span className="badge badge--failed">Nie zaznaczono</span>}
             {showLogStatus && isNumeric && !habit.log && <span className="badge badge--empty">Brak wpisu</span>}
@@ -78,16 +77,16 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             {isNumeric && !isSkipped && (
               <span className={isOverLimit ? 'habit-tile__over' : undefined}>{valueText(habit, value)}</span>
             )}
-            {isWeekDone && !isSkipped && <span className="badge badge--success">Cel tygodnia osiągnięty</span>}
+            {isWeekDone && !isSkipped && <span className="badge badge--success">Tydzień zaliczony</span>}
             {week && !isWeekDone && !isSkipped && (
               <span>
-                {week.done}/{week.required} w {week.isFirstWeek ? 'pierwszym' : 'tym'} tygodniu
+                {week.done}/{week.required} w {week.isFirstWeek ? '1. ' : ''}tygodniu
               </span>
             )}
-            {habit.streak?.count > 0 && (
+            {habit.streak && habit.streak.count >= MIN_STREAK[habit.streak.unit] && (
               <span className="habit-tile__streak">
                 <StreakFlame />
-                {streakLabel(habit.streak)}
+                {streakLabel(habit.streak, true)}
               </span>
             )}
           </span>

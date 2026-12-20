@@ -71,7 +71,6 @@ export default function DashboardPage() {
     )
   }
 
-
   return (
     <section className="page--wide">
       {header}
@@ -85,14 +84,11 @@ export default function DashboardPage() {
         <div className="section today__main">
           <h2 className="section__title">Nawyki</h2>
           <DayHabitList habits={habits} date={today} onChange={loadHabits} />
-          <p className="page-link">
-            <Link to="/habits">Zarządzaj nawykami</Link>
-          </p>
-        </div>
-        {/* week summary and money jar (step 10b): after the habits in HTML, so on phones it does not push the list down;
-            on wide screens it goes to the side column, below the progress (index.css, section 15) */}
-        <div className="today__jar">
           <OverviewCard habits={habits} today={today} />
+        </div>
+        {/* money jar: the last thing on phones; on wide screens in the side column, below the progress
+            (index.css, section 15) */}
+        <div className="today__jar">
           <JarCard today={today} refreshKey={habits} />
         </div>
       </div>

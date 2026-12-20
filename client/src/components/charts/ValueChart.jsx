@@ -1,4 +1,5 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { formatAverage } from '../../utils/habits.js'
 import HabitBadge from '../HabitBadge.jsx'
 import { ChartTable, TooltipBox } from './ChartParts.jsx'
 import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, pointLabel } from './chartUtils.js'
@@ -18,7 +19,7 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
   // Text lines for one point (tooltip and table).
   function describe(point) {
     if (point.value === null) return ['Brak wpisu']
-    if (unit === 'week') return [`średnio ${formatNumber(point.value)} ${habit.unit}`, `dni z wpisem: ${point.days}`]
+    if (unit === 'week') return [`średnio ${formatAverage(point.value)} ${habit.unit}`, `dni z wpisem: ${point.days}`]
     const result = isAvoid
       ? point.success ? 'w limicie' : 'limit przekroczony'
       : point.success ? 'cel osiągnięty' : 'poniżej celu'
@@ -26,7 +27,7 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
   }
 
   return (
-    <figure className="card chart">
+    <figure className="card chart chart--wide">
       {picker}
       {/* The dashed key explains the dashed target line (a label on the line would cover the data). */}
       <figcaption className="chart__title">

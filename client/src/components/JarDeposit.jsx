@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
-// "Wrzuć X zł" and "Inna kwota" buttons of the money jar, with the form for another amount
+// "Wrzuć całość" and "Inna kwota" buttons of the money jar, with the form for another amount
 // (a part of toDeposit, at most toDeposit: the server refuses more with 409). Nothing is shown when
 // nothing is due. Used by the small card on Today and by the /jar page. deposit(amount) comes from
 // useJar and resolves to true when the deposit was saved.
-export default function JarDeposit({ toDeposit, isBusy, deposit }) {
+// children: shown instead of "Inna kwota" (the card on Today has the "Za co?" button there).
+export default function JarDeposit({ toDeposit, isBusy, deposit, children }) {
   const [isCustomOpen, setIsCustomOpen] = useState(false)
   const [customAmount, setCustomAmount] = useState('')
 
@@ -51,13 +52,15 @@ export default function JarDeposit({ toDeposit, isBusy, deposit }) {
         className="button jar__button"
         onClick={() => deposit(toDeposit)}
         disabled={isBusy}
-        aria-label={`Wrzuć ${toDeposit} zł do skarbonki`}
+        aria-label={`Wrzuć całość: ${toDeposit} zł`}
       >
-        Wrzuć {toDeposit} zł
+        Wrzuć całość
       </button>
-      <button type="button" className="button button--outline jar__button" onClick={() => setIsCustomOpen(true)}>
-        Inna kwota
-      </button>
+      {children ?? (
+        <button type="button" className="button button--outline jar__button" onClick={() => setIsCustomOpen(true)}>
+          Inna kwota
+        </button>
+      )}
     </div>
   )
 }

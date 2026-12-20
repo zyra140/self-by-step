@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
+import BackLink from '../components/BackLink.jsx'
 import HabitMonth, { MonthLegend } from '../components/HabitMonth.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
@@ -9,10 +10,11 @@ import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import PeriodNav from '../components/PeriodNav.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useBackHere } from '../hooks/useBackHere.js'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import { addMonths } from '../utils/calendar.js'
-import { formatDate, localDateString } from '../utils/dates.js'
-import { formatNumber, frequencyLabel, streakUnitLabel, targetLabel } from '../utils/habits.js'
+import { formatDate, isValidDate, localDateString } from '../utils/dates.js'
+import { formatAverage, frequencyLabel, streakUnitLabel, targetLabel } from '../utils/habits.js'
 
 // One stat tile: a label, a big value with a unit and an optional note below.
 function StatTile({ label, value, unit, note }) {
@@ -34,11 +36,15 @@ function percentText(rate) {
 }
 
 // The habit's month, day by day, with arrows to earlier months (at most a year back, like the tracker below).
+// The month is kept in the address (?month=2026-11), so it is still there after coming back from History.
 function MonthCard({ statuses, onSelect }) {
   const dates = Object.keys(statuses).filter((date) => statuses[date] !== null)
   const first = dates[0].slice(0, 7)
   const last = dates.at(-1).slice(0, 7)
-  const [month, setMonth] = useState(last)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { state } = useLocation()
+  const param = searchParams.get('month')
+  const month = isValidDate(`${param}-01`) && param >= first && param <= last ? param : last
 
   return (
     <div className="card section habit-month-card">
@@ -47,7 +53,10 @@ function MonthCard({ statuses, onSelect }) {
         unit="miesiąc"
         hasPrevious={month > first}
         hasNext={month < last}
-        onChange={(step) => setMonth(addMonths(`${month}-01`, step).slice(0, 7))}
+        onChange={(step) =>
+          // replace: no new entry in the browser's "back" history; state: the back link keeps its target
+          setSearchParams({ month: addMonths(`${month}-01`, step).slice(0, 7) }, { replace: true, state })
+        }
       />
       <HabitMonth month={month} statuses={statuses} onSelect={onSelect} />
       <MonthLegend />
@@ -56,7 +65,7 @@ function MonthCard({ statuses, onSelect }) {
 }
 
 // Habit details (/habits/:id): streaks, completion rate, average, the habit's own activity tracker
-// and its value chart. Opened from the habit list and from the Statistics screen.
+// and its value chart. Opened from the habit list, Today and Statistics.
 // All numbers come from GET /api/habits/:id/details (the same rules as the Statistics screen).
 export default function HabitDetailsPage() {
   const { id } = useParams()
@@ -81,12 +90,8 @@ export default function HabitDetailsPage() {
     }
   }, [id, today, attempt])
 
-  const backLink = (
-    <Link to="/habits" className="back-link">
-      <Icon name="chevronLeft" size={16} />
-      Twoje nawyki
-    </Link>
-  )
+  const backLink = <BackLink to="/habits" label="Twoje nawyki" />
+  const backHere = useBackHere(data?.habit.name)
 
   if (error) {
     return (
@@ -114,7 +119,7 @@ export default function HabitDetailsPage() {
     habit.penaltyAmount && (user.jar_hidden ? 'Kara: ukryta' : `Kara: ${habit.penaltyAmount} zł`),
   ].filter(Boolean)
   // A day opens in History (only active habits are shown there).
-  const openDay = habit.archived ? undefined : (date) => navigate(`/history?date=${date}`)
+  const openDay = habit.archived ? undefined : (date) => navigate(`/history?date=${date}`, { state: backHere })
   const hasValues = data.values?.some((point) => point.value !== null)
 
   return (
@@ -149,10 +154,10 @@ export default function HabitDetailsPage() {
         {average && (
           <StatTile
             label="Średnio (30 dni)"
-            value={average.month.value === null ? null : formatNumber(average.month.value)}
+            value={average.month.value === null ? null : formatAverage(average.month.value)}
             unit={habit.unit}
             note={
-              average.all.value === null ? null : `Od początku: ${formatNumber(average.all.value)} ${habit.unit}`
+              average.all.value === null ? null : `Od początku: ${formatAverage(average.all.value)} ${habit.unit}`
             }
           />
         )}

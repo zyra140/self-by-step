@@ -10,14 +10,15 @@ import WeekdayChart from '../components/charts/WeekdayChart.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useBackHere } from '../hooks/useBackHere.js'
 import { localDateString } from '../utils/dates.js'
-import { formatNumber, streakLabel, streakUnitLabel } from '../utils/habits.js'
+import { formatAverage, formatNumber, streakLabel, streakUnitLabel } from '../utils/habits.js'
 
 // Periods of the switcher; `value` is sent to the API as ?days=
 const PERIODS = [
-  { value: '7', label: '7 dni' },
-  { value: '30', label: '30 dni' },
-  { value: 'all', label: 'Wszystko' },
+  { value: '7', label: '7 dni', note: 'ostatnie 7 dni' },
+  { value: '30', label: '30 dni', note: 'ostatnie 30 dni' },
+  { value: 'all', label: 'Wszystko', note: 'od początku' },
 ]
 
 // "Średnio 1850 ml (cel 2000 ml)" for numeric habits, null for yes/no habits.
@@ -25,12 +26,13 @@ function averageLabel(habit) {
   if (!habit.average) return null
   const target = `${habit.kind === 'avoid' ? 'limit' : 'cel'} ${formatNumber(habit.targetValue)} ${habit.unit}`
   if (habit.average.value === null) return `Brak wpisów (${target})`
-  return `Średnio ${formatNumber(habit.average.value)} ${habit.unit} (${target})`
+  return `Średnio ${formatAverage(habit.average.value)} ${habit.unit} (${target})`
 }
 
 // One row of the habit list: name, completion rate with a bar, streaks and average;
 // a link to the habit details page.
 function HabitStatsRow({ habit }) {
+  const backHere = useBackHere('Statystyki')
   const { percent } = habit.rate
   const streaks = [
     habit.currentStreak && `Seria: ${streakLabel(habit.currentStreak)}`,
@@ -41,7 +43,7 @@ function HabitStatsRow({ habit }) {
   return (
     <li>
       {/* the whole row opens the habit details page */}
-      <Link to={`/habits/${habit.id}`} className="list-row list-row--link stats-row">
+      <Link to={`/habits/${habit.id}`} state={backHere} className="list-row list-row--link stats-row">
         <span className="list-row__label">
           <HabitBadge habit={habit} />
           {habit.name}
@@ -164,6 +166,7 @@ export default function StatsPage() {
                 {rate ?? '–'}
                 {rate != null && <span className="stat__unit">%</span>}
               </span>
+              <span className="stat__note">{PERIODS.find((option) => option.value === String(data.period))?.note}</span>
             </div>
             <div className="card stat">
               <span className="stat__label">Najdłuższa obecna seria</span>
@@ -210,7 +213,11 @@ export default function StatsPage() {
             <div className="section chart-list">
               <SuccessChart points={data.chart.success} unit={data.chart.unit} />
 
-              {/* the habit picker is inside the chart's card, above the chart */}
+              {/* a chart for 30 days and "Wszystko"; for 7 days (null) a note in the same card */}
+              <WeekdayChart points={data.chart.weekdays} period={data.period} />
+
+              {/* on wide screens across both columns, below the two bar charts;
+                  the habit picker is inside the chart's card, above the chart */}
               {chartHabit && (
                 <ValueChart
                   habit={chartHabit}
@@ -239,8 +246,6 @@ export default function StatsPage() {
                 />
               )}
 
-              {/* a chart for 30 days and "Wszystko"; for 7 days (null) a note in the same card */}
-              <WeekdayChart points={data.chart.weekdays} period={data.period} />
             </div>
           )}
 

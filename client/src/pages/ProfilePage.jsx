@@ -6,6 +6,7 @@ import ConfirmSheet from '../components/ConfirmSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useBackHere } from '../hooks/useBackHere.js'
 
 const MIN_PASSWORD_LENGTH = 8
 const MAX_NAME_LENGTH = 50
@@ -270,6 +271,7 @@ function FormMessage({ message }) {
 
 export default function ProfilePage() {
   const { user, logout } = useAuth()
+  const backHere = useBackHere('Profil')
 
   return (
     <section>
@@ -293,7 +295,7 @@ export default function ProfilePage() {
             </Link>
           </li>
           <li>
-            <Link to="/jar" className="list-row list-row--link">
+            <Link to="/jar" state={backHere} className="list-row list-row--link">
               <span className="list-row__label">Skarbonka</span>
               <Icon name="chevronRight" size={20} />
             </Link>

@@ -5,6 +5,11 @@ export function formatNumber(value) {
   return value.toLocaleString('pl-PL')
 }
 
+// An average without useless precision: 2194.4 -> "2194", but 7.2 -> "7,2".
+export function formatAverage(value) {
+  return formatNumber(value >= 100 ? Math.round(value) : value)
+}
+
 // 7 -> "Codziennie", 1 -> "1 raz w tygodniu", 4 -> "4 razy w tygodniu"
 export function frequencyLabel(daysPerWeek) {
   if (daysPerWeek === 7) return 'Codziennie'
@@ -33,8 +38,9 @@ export function streakUnitLabel(streak) {
   return streak.count === 1 ? 'dzień' : 'dni'
 }
 
-// Streak -> "5 dni", "1 dzień", "3 tygodnie".
-export function streakLabel(streak) {
+// Streak -> "5 dni", "1 dzień", "3 tygodnie"; isShort -> "3 tyg." (the habit row has little space).
+export function streakLabel(streak, isShort = false) {
+  if (isShort && streak.unit === 'week') return `${streak.count} tyg.`
   return `${streak.count} ${streakUnitLabel(streak)}`
 }
 

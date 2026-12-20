@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { useBackHere } from '../hooks/useBackHere.js'
 import { addMonths, calendarDates } from '../utils/calendar.js'
 import { formatDate } from '../utils/dates.js'
 import { pluralize } from '../utils/habits.js'
@@ -18,9 +19,9 @@ export function PenaltyButton({ jar, today, peek }) {
 
   return (
     <>
-      <button type="button" className="jar__why" onClick={() => setIsOpen(true)}>
+      <button type="button" className="button button--outline jar__button jar__why" onClick={() => setIsOpen(true)}>
         <Icon name="history" size={18} />
-        {jar.toDeposit > 0 ? `Za co te ${jar.toDeposit} zł?` : 'Zobacz dni z karami'}
+        {jar.toDeposit > 0 ? 'Za co?' : 'Dni z karami'}
       </button>
       {isOpen && (
         <PenaltySheet days={days} toDeposit={jar.toDeposit} today={today} onClose={() => setIsOpen(false)} />
@@ -45,6 +46,7 @@ function sumByHabit(days) {
 function PenaltySheet({ days, toDeposit, today, onClose }) {
   const [month, setMonth] = useState(days.at(-1).date.slice(0, 7)) // starts where the newest penalty is
   const [selected, setSelected] = useState(null)
+  const backHere = useBackHere(useLocation().pathname === '/jar' ? 'Skarbonka' : 'Dzisiaj')
 
   const byDate = new Map(days.map((day) => [day.date, day]))
   const shown = selected ? [byDate.get(selected)] : days.filter((day) => day.date.startsWith(month))
@@ -126,7 +128,9 @@ function PenaltySheet({ days, toDeposit, today, onClose }) {
           <p className="jar__note">{left > 0 ? `Do wrzucenia zostało ${left} zł, reszta już wrzucona.` : 'Już wrzucone.'}</p>
         )}
         {selected ? (
-          <Link to={`/history?date=${selected}`} className="penalty-sum__link">Zobacz ten dzień w Historii</Link>
+          <Link to={`/history?date=${selected}`} state={backHere} className="penalty-sum__link">
+            Zobacz ten dzień w Historii
+          </Link>
         ) : (
           <>
             {leftEarlier > 0 && (

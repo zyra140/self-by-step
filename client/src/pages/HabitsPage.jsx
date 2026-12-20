@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
+import BackLink from '../components/BackLink.jsx'
 import { FirstHabitState } from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
@@ -73,6 +74,7 @@ export default function HabitsPage() {
   const header = (
     <PageHeader
       title="Twoje nawyki"
+      subtitle={<BackLink to="/profile" label="Profil" />}
       action={
         <Link to="/habits/new" className="button button--icon" aria-label="Dodaj nawyk">
           <Icon name="plus" />

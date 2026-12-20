@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import BackLink from '../components/BackLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import ConfirmSheet from '../components/ConfirmSheet.jsx'
 import Icon from '../components/Icon.jsx'
@@ -18,7 +19,7 @@ function depositDate(createdAt) {
   return formatDate(localDateString(new Date(createdAt)), { day: 'numeric', month: 'long' })
 }
 
-// "Skarbonka" page (/jar, opened from the card on Today): the box with its level and the progress to
+// "Skarbonka" page (/jar, opened from the card on Today or from Profile): the box with its level and the progress to
 // the next one, what is left to put in, all 5 boxes (the next ones hidden), the penalties of each habit and the last deposits.
 // With the balance hidden (Profile setting) nothing here allows calculating it: a frosted jar, no level,
 // no box list, no amounts of penalties or deposits (only the number of failed days).
@@ -30,15 +31,7 @@ export default function JarPage() {
   const { jar, dropKey, levelUp, isBusy, error, deposit, deleteDeposit } = useJar(today, peek)
 
   const header = (
-    <PageHeader
-      title="Skarbonka"
-      subtitle={
-        <Link to="/" className="back-link">
-          <Icon name="chevronLeft" size={16} />
-          Dzisiaj
-        </Link>
-      }
-    />
+    <PageHeader title="Skarbonka" subtitle={<BackLink to="/" label="Dzisiaj" />} />
   )
 
   if (!jar) {
