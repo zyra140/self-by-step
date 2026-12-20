@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import EmptyState from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
@@ -64,7 +64,10 @@ export default function StatsPage() {
   const { user } = useAuth()
   // The date is taken once, when the page opens (like on the "Today" screen).
   const [today] = useState(localDateString)
-  const [period, setPeriod] = useState('30')
+  // The period is kept in the address (/stats?days=all), so going back from another page restores it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const daysParam = searchParams.get('days')
+  const period = PERIODS.some((option) => option.value === daysParam) ? daysParam : '30'
   const [data, setData] = useState(null) // the API response for `period`; null = loading
   const [loadError, setLoadError] = useState('')
   const [chartHabitId, setChartHabitId] = useState(null) // numeric habit picked for the value chart
@@ -145,7 +148,7 @@ export default function StatsPage() {
               type="radio"
               name="period"
               checked={period === option.value}
-              onChange={() => setPeriod(option.value)}
+              onChange={() => setSearchParams({ days: option.value }, { replace: true })}
             />
             <span>{option.label}</span>
           </label>
@@ -237,7 +240,7 @@ export default function StatsPage() {
               )}
 
               {/* a chart for 30 days and "Wszystko"; for 7 days (null) a note in the same card */}
-              <WeekdayChart points={data.chart.weekdays} />
+              <WeekdayChart points={data.chart.weekdays} period={data.period} />
             </div>
           )}
 

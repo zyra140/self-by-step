@@ -1,3 +1,4 @@
+import { Link, useNavigate } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartTable, TooltipBox } from './ChartParts.jsx'
 import { axisProps, cssVar } from './chartUtils.js'
@@ -11,7 +12,10 @@ const TICKS = [0, 25, 50, 75, 100]
 // points = [{ weekday: 1-7, active, successful, rate }] from GET /api/habits/stats (chart.weekdays),
 // or null for "7 dni" (every weekday only once, nothing to compare): then the card stays with a short
 // note instead of the chart, at the same height, so the page does not jump when the period changes.
-export default function WeekdayChart({ points }) {
+// A click on a column, or on the weekday name below it, opens the details of that weekday (WeekdayPage).
+// The names are real links under the chart (not chart labels), so they also work with the keyboard.
+export default function WeekdayChart({ points, period }) {
+  const navigate = useNavigate()
   if (!points) {
     return (
       <figure className="card chart">
@@ -25,6 +29,17 @@ export default function WeekdayChart({ points }) {
   const axes = axisProps()
   const data = points.map((point) => ({ ...point, name: SHORT_NAMES[point.weekday - 1] }))
 
+  const detailsPath = (point) => `/stats/weekday/${point.weekday}?days=${period}`
+
+  // Finds the clicked column from the position of the click: the area with the grid lines is 7 equal columns.
+  // (The click event of Recharts knows the column only after a hover, so the first tap on a phone did nothing.)
+  function handleChartClick(event) {
+    const grid = event.currentTarget.querySelector('.recharts-cartesian-grid')?.getBoundingClientRect()
+    if (!grid) return
+    const point = data[Math.floor(((event.clientX - grid.left) / grid.width) * data.length)]
+    if (point && point.rate !== null) navigate(detailsPath(point))
+  }
+
   // One line of text per weekday, used by the tooltip and the table.
   const describe = (point) =>
     point.rate === null ? 'brak danych' : `${point.rate}% (${point.successful} z ${point.active} nawyków)`
@@ -34,15 +49,20 @@ export default function WeekdayChart({ points }) {
       <figcaption className="chart__title">
         Dni tygodnia <span className="chart__subtitle">% udanych nawyków</span>
       </figcaption>
-      <div aria-hidden="true">
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+      <div className="weekday-chart" aria-hidden="true" onClick={handleChartClick}>
+        <ResponsiveContainer width="100%" height={170}>
+          <BarChart
+            accessibilityLayer={false}
+            data={data}
+            margin={{ top: 8, right: 4, bottom: 6, left: 0 }}
+          >
             <CartesianGrid {...axes.grid} />
-            <XAxis dataKey="name" {...axes.xAxis} />
+            <XAxis dataKey="name" hide />
             <YAxis
               {...axes.yAxis}
               width={44}
               ticks={TICKS}
+              interval={0}
               domain={[0, 100]}
               tickFormatter={(value) => `${value}%`}
             />
@@ -61,6 +81,19 @@ export default function WeekdayChart({ points }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
+      <ul className="weekday-links">
+        {data.map((point) => (
+          <li key={point.weekday}>
+            {point.rate === null ? (
+              point.name
+            ) : (
+              <Link to={detailsPath(point)} aria-label={`${FULL_NAMES[point.weekday - 1]}: szczegóły`}>
+                {point.name}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
       <ChartTable
         caption="Dni tygodnia"
         headers={['Dzień tygodnia', 'Udane nawyki']}

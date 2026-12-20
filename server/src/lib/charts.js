@@ -94,6 +94,41 @@ export function withRestDays(habit) {
   return { ...habit, logs: [...habit.logs, ...restLogs] }
 }
 
+// One weekday in detail (a click on a bar of the "Dni tygodnia" chart): which habits were done on which
+// dates, e.g. all Wednesdays of the period. The same rules as the chart (withRestDays(), without today),
+// so `rate` is always the same as the height of the bar.
+// Returns { dates, habits: [{ id, ..., statuses }], active, successful, rate }; `statuses` has one item per date:
+//   'done', 'failed' (a log, but no success), 'empty' (no log), 'skipped' (skipped or a rest day),
+//   null (the habit did not exist yet or was already archived).
+// Habits without any day in the period are left out.
+export function weekdayDetails(habits, weekday, from, today) {
+  const dates = dateRange(from, addDays(today, -1)).filter(
+    (date) => (new Date(`${date}T00:00:00Z`).getUTCDay() || 7) === weekday, // getUTCDay: 0 = Sunday -> 7
+  )
+  const rows = habits.map((habit) => {
+    const withRest = withRestDays(habit)
+    const statuses = dates.map((date) => {
+      if (habit.createdDate > date || habit.lastDate < date) return null
+      const log = logOn(withRest, date)
+      if (!log) return 'empty'
+      if (log.skipped) return 'skipped'
+      return isDaySuccess(habit, log) ? 'done' : 'failed'
+    })
+    const { id, name, icon, color, archived } = habit
+    return { id, name, icon, color, archived, statuses }
+  })
+  const all = rows.flatMap((row) => row.statuses)
+  const successful = all.filter((status) => status === 'done').length
+  const active = all.filter((status) => status !== null && status !== 'skipped').length
+  return {
+    dates,
+    habits: rows.filter((row) => row.statuses.some((status) => status !== null)),
+    active,
+    successful,
+    rate: active > 0 ? Math.round((successful / active) * 100) : null,
+  }
+}
+
 // "Dni tygodnia" chart: the daily points of successSeries() summed per weekday, Monday first.
 // rate = successful / active in percent (null when the weekday had no active habits).
 // The points come from habits after withRestDays(). Today is left out, because the day is still in progress and would lower its weekday.

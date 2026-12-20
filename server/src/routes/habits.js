@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
-import { successSeries, valueSeries, weekdaySeries, weeklyAverages, withRestDays } from '../lib/charts.js'
+import { successSeries, valueSeries, weekdayDetails, weekdaySeries, weeklyAverages, withRestDays } from '../lib/charts.js'
 import {
   EDIT_WINDOW_DAYS,
   MAX_CALENDAR_DAYS,
@@ -236,15 +236,36 @@ export function lastStatsDay(habit, logs, today) {
   return end < today ? end : today
 }
 
+// Reads ?date= and ?days= of the statistics endpoints. Returns { today, periodKey, from } (from = null
+// for 'all') or { error }.
+function parseStatsQuery(req) {
+  const today = parseDate(req.query.date)
+  if (!today) return { error: 'Podaj datę w formacie RRRR-MM-DD' }
+  const periodKey = req.query.days ?? '30'
+  if (!Object.hasOwn(STATS_PERIODS, periodKey)) return { error: 'Okres musi wynosić 7, 30 albo all' }
+  const days = STATS_PERIODS[periodKey]
+  return { today, periodKey, from: days ? addDays(today, -(days - 1)) : null }
+}
+
+// First day of the charts: the start of the period, or for 'all' the day the oldest habit was added.
+function chartStart(habits, from, today) {
+  return from ?? habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
+}
+
+// The habits with `lastDate`, needed by the functions in lib/charts.js.
+function addLastDate(habits, today) {
+  return habits.map((habit) => ({ ...habit, lastDate: lastStatsDay(habit, habit.logs, today) }))
+}
+
 // Chart data for GET /api/habits/stats. For 'all' (from = null) the charts start on the day
 // the oldest habit was added. Returns null when the user has no habits.
 // withWeekdays: whether to add the "Dni tygodnia" chart (not for 7 days, where each weekday
 // would be a single day, the same as the "Udane nawyki" chart).
 function chartData(habits, from, today, withWeekdays) {
   if (habits.length === 0) return null
-  const start = from ?? habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
+  const start = chartStart(habits, from, today)
   const unit = from ? 'day' : 'week'
-  const withLastDay = habits.map((habit) => ({ ...habit, lastDate: lastStatsDay(habit, habit.logs, today) }))
+  const withLastDay = addLastDate(habits, today)
 
   const dailySuccess = successSeries(withLastDay, start, today)
   const success = unit === 'week' ? weeklyAverages(dailySuccess, ['successful', 'active']) : dailySuccess
@@ -293,14 +314,8 @@ function penaltiesInPeriod(habits, from, today) {
 //             `weekdays` = success rate per weekday (30 days and 'all' only, else null).
 // Rules: lib/streaks.js (completionRate, averageValue, longestStreak), docs: jak_to_dziala.md, section 10.
 router.get('/stats', async (req, res) => {
-  const today = parseDate(req.query.date)
-  if (!today) return res.status(400).json({ error: 'Podaj datę w formacie RRRR-MM-DD' })
-  const periodKey = req.query.days ?? '30'
-  if (!Object.hasOwn(STATS_PERIODS, periodKey)) {
-    return res.status(400).json({ error: 'Okres musi wynosić 7, 30 albo all' })
-  }
-  const days = STATS_PERIODS[periodKey]
-  const from = days ? addDays(today, -(days - 1)) : null
+  const { error, today, periodKey, from } = parseStatsQuery(req)
+  if (error) return res.status(400).json({ error })
 
   const habits = await loadActiveHabits(req, today, true)
 
@@ -336,8 +351,21 @@ router.get('/stats', async (req, res) => {
     summary: { rate: averageRate, bestStreak },
     penalties: penaltiesInPeriod(habits, from, today),
     habits: habitStats,
-    chart: chartData(habits, from, today, days !== 7),
+    chart: chartData(habits, from, today, periodKey !== '7'),
   })
+})
+
+// GET /api/habits/stats/weekday/:weekday?date=YYYY-MM-DD&days=30|all - one bar of the "Dni tygodnia" chart
+// in detail (1 = Monday ... 7 = Sunday): which habits were done on which dates (lib/charts.js weekdayDetails()).
+router.get('/stats/weekday/:weekday', async (req, res) => {
+  const { error, today, periodKey, from } = parseStatsQuery(req)
+  if (error) return res.status(400).json({ error })
+  if (!/^[1-7]$/.test(req.params.weekday)) {
+    return res.status(400).json({ error: 'Dzień tygodnia musi być liczbą od 1 do 7' })
+  }
+  const weekday = Number(req.params.weekday)
+  const habits = addLastDate(await loadActiveHabits(req, today, true), today)
+  res.json({ weekday, period: periodKey, ...weekdayDetails(habits, weekday, chartStart(habits, from, today), today) })
 })
 
 // GET /api/habits/today?date=YYYY-MM-DD - active habits for the "Today" screen.

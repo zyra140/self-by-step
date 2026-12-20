@@ -11,6 +11,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import WeekdayPage from './pages/WeekdayPage.jsx'
 
 // A page loaded on demand (React.lazy) that can also be downloaded in advance with .preload().
 // After the preload the page is rendered directly. React.lazy alone would still "suspend" on the
@@ -102,6 +103,7 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="/stats/weekday/:weekday" element={<WeekdayPage />} />
           <Route path="/jar" element={<JarPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
