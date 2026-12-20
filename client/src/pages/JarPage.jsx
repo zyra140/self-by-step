@@ -5,6 +5,7 @@ import ConfirmSheet from '../components/ConfirmSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import JarDeposit from '../components/JarDeposit.jsx'
 import MoneyJar, { Stars } from '../components/MoneyJar.jsx'
+import { PenaltyButton } from '../components/PenaltySheet.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useJar } from '../hooks/useJar.js'
@@ -15,16 +16,6 @@ import { JAR_SKINS, STAGES, jarLevel } from '../utils/jarLevels.js'
 // '2026-12-14T18:00:00Z' -> "14 grudnia" (the day on the user's device)
 function depositDate(createdAt) {
   return formatDate(localDateString(new Date(createdAt)), { day: 'numeric', month: 'long' })
-}
-
-// Dates grouped by month, newest first: [['grudzień 2026', '3, 4, 11'], ...]
-function daysByMonth(dates) {
-  const months = new Map()
-  for (const date of dates) {
-    const month = formatDate(date, { month: 'long', year: 'numeric' })
-    months.set(month, [...(months.get(month) ?? []), Number(date.slice(8))])
-  }
-  return [...months].reverse().map(([month, days]) => [month, days.join(', ')])
 }
 
 // "Skarbonka" page (/jar, opened from the card on Today): the box with its level and the progress to
@@ -139,6 +130,7 @@ export default function JarPage() {
         <p className="jar__note">Do wrzucenia</p>
         <p className="jar-due__amount">{toDeposit} zł</p>
         {toDeposit === 0 && <p className="jar__note">Wszystko wrzucone. Tak trzymaj!</p>}
+        <PenaltyButton jar={jar} today={today} peek={peek} />
         <JarDeposit toDeposit={toDeposit} isBusy={isBusy} deposit={deposit} />
         {error && <p className="form__error" role="alert">{error}</p>}
       </div>
@@ -194,17 +186,6 @@ export default function JarPage() {
                   {habit.missed} {pluralize(habit.missed, 'nieudany dzień', 'nieudane dni', 'nieudanych dni')}
                   {peek && ` × ${habit.penaltyAmount} zł`}
                 </span>
-                {/* which days it is for, so the user can check every penalty in the History */}
-                {habit.missed > 0 && (
-                  <details className="jar__days">
-                    <summary aria-label={`Pokaż dni: ${habit.name}`}>Pokaż dni</summary>
-                    {daysByMonth(habit.days).map(([month, days]) => (
-                      <p key={month}>
-                        <strong>{month}:</strong> {days}
-                      </p>
-                    ))}
-                  </details>
-                )}
               </span>
               {peek && <strong>{habit.total} zł</strong>}
             </li>

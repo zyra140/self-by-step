@@ -359,3 +359,28 @@ export function penalties(habit, logs, today, end = today) {
 export function jarBalance(penaltyTotal, deposited) {
   return { toDeposit: Math.max(0, penaltyTotal - deposited), deposited }
 }
+
+// "What is it for?" calendar of the jar: the charged days of all habits together, oldest first.
+// Deposits pay for the oldest days first, so the sum of `left` is always equal to toDeposit.
+//   habits - [{ id, name, penaltyAmount, days }], days from penalties()
+// Returns [{ date, total, left, habits: [{ id, name, amount }] }]; left = 0: the day is already paid.
+export function penaltyDays(habits, deposited) {
+  const byDate = new Map()
+  for (const { id, name, penaltyAmount, days } of habits) {
+    for (const date of days) {
+      const day = byDate.get(date) ?? { date, total: 0, habits: [] }
+      day.total += penaltyAmount
+      day.habits.push({ id, name, amount: penaltyAmount })
+      byDate.set(date, day)
+    }
+  }
+
+  let money = deposited // not used for any day yet
+  return [...byDate.values()]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((day) => {
+      const paid = Math.min(money, day.total)
+      money -= paid
+      return { ...day, left: day.total - paid }
+    })
+}

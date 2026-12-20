@@ -1,7 +1,7 @@
 // Unit tests for the money jar penalties (step 10b). Run: npm test (in server/).
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { jarBalance, penalties, withAutoMarks } from './streaks.js'
+import { jarBalance, penalties, penaltyDays, withAutoMarks } from './streaks.js'
 
 const TODAY = '2026-12-12' // Saturday
 
@@ -78,5 +78,33 @@ describe('jarBalance', () => {
 
   test('never negative', () => {
     assert.deepEqual(jarBalance(0, 100), { toDeposit: 0, deposited: 100 })
+  })
+})
+
+describe('penaltyDays', () => {
+  const habits = [
+    { id: 1, name: 'Siłownia', penaltyAmount: 10, days: ['2026-12-08', '2026-12-10'] },
+    { id: 2, name: 'Bez słodyczy', penaltyAmount: 5, days: ['2026-12-10', '2026-12-09'] },
+  ]
+  const left = (deposited) => penaltyDays(habits, deposited).map((day) => day.left)
+
+  test('adds up the habits of each day, oldest first', () => {
+    assert.deepEqual(penaltyDays(habits, 0).map(({ date, total }) => [date, total]), [
+      ['2026-12-08', 10], ['2026-12-09', 5], ['2026-12-10', 15],
+    ])
+    assert.deepEqual(penaltyDays(habits, 0)[2].habits.map((habit) => habit.name), ['Siłownia', 'Bez słodyczy'])
+  })
+
+  test('deposits pay for the oldest days first, also a part of a day', () => {
+    assert.deepEqual(left(0), [10, 5, 15])
+    assert.deepEqual(left(12), [0, 3, 15])
+    assert.deepEqual(left(30), [0, 0, 0])
+    assert.deepEqual(left(100), [0, 0, 0]) // more than the penalties (a failure corrected after paying)
+  })
+
+  test('what is left on the days is equal to the amount to deposit', () => {
+    for (const deposited of [0, 7, 12, 30, 100]) {
+      assert.equal(left(deposited).reduce((sum, value) => sum + value, 0), jarBalance(30, deposited).toDeposit)
+    }
   })
 })

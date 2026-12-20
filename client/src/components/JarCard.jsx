@@ -5,6 +5,7 @@ import { jarLevel } from '../utils/jarLevels.js'
 import Icon from './Icon.jsx'
 import JarDeposit from './JarDeposit.jsx'
 import MoneyJar, { Stars } from './MoneyJar.jsx'
+import { PenaltyButton } from './PenaltySheet.jsx'
 
 // Small "Skarbonka" card on the Today screen (step 10b): a small box with its stars, what is left to
 // put in and the deposit buttons. The whole top row links to the /jar page with the details
@@ -54,6 +55,7 @@ export default function JarCard({ today, refreshKey }) {
         <Icon name="chevronRight" size={18} />
       </Link>
 
+      <PenaltyButton jar={jar} today={today} peek={peek} />
       <JarDeposit toDeposit={toDeposit} isBusy={isBusy} deposit={deposit} />
 
       {levelUp && (

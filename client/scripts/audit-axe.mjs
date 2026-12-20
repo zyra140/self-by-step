@@ -97,6 +97,11 @@ const DEMO_STATES = [
   ['stats: all', '/stats?days=all'],
   ['weekday', '/stats/weekday/1?days=all'],
   ['jar', '/jar'],
+  ['today: penalty calendar', '/', click('.jar__why')],
+  ['today: penalty calendar, one day', '/', async (page) => {
+    await page.locator('.jar__why').click()
+    await page.locator('.penalty-day--due').last().click()
+  }],
   ['profile', '/profile'],
   ['profile: delete account', '/profile', click('button.button--danger')],
   ['offline message', '/habits', async (page) => {
@@ -123,7 +128,7 @@ const UNDO_STATE = [
     }
   }],
 ]
-const HIDDEN_JAR_STATES = [['today: hidden jar', '/'], ['jar: hidden', '/jar']]
+const HIDDEN_JAR_STATES = [['today: hidden jar', '/'], ['jar: hidden', '/jar'], ['jar: hidden, penalty calendar', '/jar', click('.jar__why')]]
 
 try {
   await Promise.all([

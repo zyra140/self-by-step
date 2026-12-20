@@ -4,7 +4,7 @@
 import { Router } from 'express'
 import { pool } from '../db/pool.js'
 import { withUserLock } from '../db/userLock.js'
-import { jarBalance, penalties } from '../lib/streaks.js'
+import { jarBalance, penalties, penaltyDays } from '../lib/streaks.js'
 import { requireAuth } from '../middleware/auth.js'
 import { lastStatsDay, loadActiveHabits, parseDate, parseId } from './habits.js'
 
@@ -18,7 +18,8 @@ const RECENT_DEPOSITS = 5
 //   enabled   - whether any habit (also archived) has a penalty; without one the card is hidden
 //   toDeposit - penalties not put into the jar yet
 //   deposited - money in the jar (sum of deposits)
-//   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed, days }]
+//   habits    - penalties per habit, the most expensive first: [{ id, name, archived, penaltyAmount, total, missed }]
+//   days      - the charged days for the small calendar: [{ date, total, left, habits: [{ id, name, amount }] }]
 //   deposits  - the latest deposits, newest first
 // The jar settled up to `today`: the penalties of every habit and the balance (used by GET and POST).
 async function loadJar(req, today, db = pool) {
@@ -37,7 +38,6 @@ async function loadJar(req, today, db = pool) {
       archived: habit.archived,
       penaltyAmount: habit.penaltyAmount,
       total: result.total,
-      missed: result.days.length,
       days: result.days,
     })
   }
@@ -47,10 +47,12 @@ async function loadJar(req, today, db = pool) {
     'SELECT COALESCE(SUM(amount), 0)::int AS total FROM jar_deposits WHERE user_id = $1',
     [req.userId],
   )
+  const deposited = sumResult.rows[0].total
   return {
     enabled: habitPenalties.length > 0,
-    ...jarBalance(penaltyTotal, sumResult.rows[0].total),
-    habits: habitPenalties,
+    ...jarBalance(penaltyTotal, deposited),
+    habits: habitPenalties.map(({ days, ...habit }) => ({ ...habit, missed: days.length })),
+    days: penaltyDays(habitPenalties, deposited),
   }
 }
 

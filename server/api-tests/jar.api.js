@@ -39,7 +39,7 @@ describe('money jar', () => {
     await createHabit(token, { penaltyAmount: 5, createdDaysAgo: 8 })
     const state = await jar(token)
     assert.equal(state.toDeposit, 35) // 8 past days without the first one = 7 x 5 zł
-    assert.equal(state.habits[0].days.at(-1), daysAgo(1))
+    assert.equal(state.days.at(-1).date, daysAgo(1))
   })
 
   it('takes at most the amount that is due and lets a deposit be removed', async () => {
@@ -50,6 +50,7 @@ describe('money jar', () => {
     assert.equal((await deposit(token, 1)).status, 409)
     const state = await jar(token)
     assert.deepEqual([state.toDeposit, state.deposited], [0, 10])
+    assert.deepEqual(state.days.map((day) => [day.date, day.total, day.left]), [[daysAgo(2), 5, 0], [daysAgo(1), 5, 0]])
     assert.equal((await request('DELETE', `/jar/deposits/${paid.body.deposit.id}`, { token })).status, 204)
     assert.equal((await jar(token)).toDeposit, 10)
   })
