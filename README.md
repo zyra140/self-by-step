@@ -48,3 +48,21 @@ The API tests need an empty database, created once by the `postgres` superuser
 ```sql
 CREATE DATABASE selfbystep_test OWNER selfbystep;
 ```
+
+## Deployment
+
+One free [Render](https://render.com) web service runs the server, which also serves the built client.
+The database is on [Neon](https://neon.com). Settings: `render.yaml`.
+
+1. **Neon:** create a project in the Frankfurt region and copy the connection string.
+2. **Render:** New > Blueprint, choose this repository and paste the connection string as `DATABASE_URL`.
+   `JWT_SECRET` is generated automatically and the tables are created on every start, if they are missing.
+3. **Demo account:** save `DATABASE_URL=<connection string>` in `server/.env.production` (not in git) and run in `server/`:
+
+   ```bash
+   node --env-file=.env.production src/db/seed-demo.js
+   ```
+
+   Run it again before showing the app to somebody: it restores the demo data with fresh dates.
+
+A free service falls asleep after 15 minutes without traffic; the next visit then takes about a minute.

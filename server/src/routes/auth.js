@@ -2,7 +2,9 @@ import bcrypt from 'bcryptjs'
 import { Router } from 'express'
 import jwt from 'jsonwebtoken'
 import { pool } from '../db/pool.js'
+import { DEMO_EMAIL } from '../lib/demo.js'
 import { requireAuth } from '../middleware/auth.js'
+import { passwordLimiter, registerLimiter } from '../middleware/rateLimit.js'
 
 const router = Router()
 
@@ -36,8 +38,17 @@ async function isCurrentPassword(userId, password) {
   return Boolean(row) && (await bcrypt.compare(password, row.password_hash))
 }
 
+// Blocks an action for the shared demo account, otherwise one visitor could lock out all the others.
+async function notForDemo(req, res, next) {
+  const result = await pool.query('SELECT email FROM users WHERE id = $1', [req.userId])
+  if (result.rows[0]?.email === DEMO_EMAIL) {
+    return res.status(403).json({ error: 'Na koncie demo nie można zmienić hasła ani usunąć konta' })
+  }
+  next()
+}
+
 // POST /api/auth/register - create a user and log them in.
-router.post('/register', async (req, res) => {
+router.post('/register', registerLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email)
   const password = req.body?.password
 
@@ -64,7 +75,7 @@ router.post('/register', async (req, res) => {
 })
 
 // POST /api/auth/login - check e-mail and password, return a token.
-router.post('/login', async (req, res) => {
+router.post('/login', passwordLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email)
   const password = req.body?.password
 
@@ -126,7 +137,7 @@ router.patch('/me', requireAuth, async (req, res) => {
 })
 
 // PUT /api/auth/password - change the password; the current password must be given.
-router.put('/password', requireAuth, async (req, res) => {
+router.put('/password', requireAuth, notForDemo, passwordLimiter, async (req, res) => {
   const { currentPassword, newPassword } = req.body ?? {}
 
   if (!isValidPassword(newPassword)) {
@@ -143,7 +154,7 @@ router.put('/password', requireAuth, async (req, res) => {
 
 // DELETE /api/auth/me - delete the account, confirmed with the password.
 // ON DELETE CASCADE in the schema removes the user's habits and their logs together with the user.
-router.delete('/me', requireAuth, async (req, res) => {
+router.delete('/me', requireAuth, notForDemo, passwordLimiter, async (req, res) => {
   if (!(await isCurrentPassword(req.userId, req.body?.password))) {
     return res.status(403).json({ error: 'Hasło jest nieprawidłowe' })
   }

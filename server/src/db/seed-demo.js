@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs'
+import { DEMO_EMAIL, DEMO_PASSWORD } from '../lib/demo.js'
 import { addDays, dateInTimeZone } from '../lib/streaks.js'
 import { pool } from './pool.js'
 
@@ -6,10 +7,9 @@ import { pool } from './pool.js'
 // Creates (or re-creates) a demo account with about 4 months of habit history,
 // for previewing the History, Statistics and chart screens and for thesis screenshots.
 // All dates are relative to today, so running it again gives fresh data.
-// Local development only: the password is public.
+// Run it also on the published app before showing it to somebody (README, "Deployment"): the dates get fresh
+// and changes made by visitors disappear.
 
-const DEMO_EMAIL = 'demo@example.com'
-const DEMO_PASSWORD = 'demo1234'
 const TIME_ZONE = 'Europe/Warsaw'
 const HISTORY_DAYS = 120
 

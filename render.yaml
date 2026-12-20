@@ -1,0 +1,25 @@
+# Render Blueprint: how the published app is built and started (README, "Deployment").
+# The database is on Neon, because a free Render database expires after 30 days.
+services:
+  - type: web
+    name: self-by-step
+    runtime: node
+    plan: free
+    region: frankfurt
+    # --include=dev: with NODE_ENV=production npm would skip Vite, which is needed to build the client
+    buildCommand: npm ci --include=dev --prefix client && npm run build --prefix client && npm ci --prefix server
+    # init.js creates missing tables and columns; running it again changes nothing
+    startCommand: node server/src/db/init.js && node server/src/index.js
+    # The home page, not /api/health: the check runs every few seconds and must not keep the database awake
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL # the Neon connection string, entered in the Render dashboard
+        sync: false

@@ -9,12 +9,12 @@
     "db:init": "node --env-file=.env src/db/init.js",
     "db:seed-demo": "node --env-file=.env src/db/seed-demo.js",
     "test": "node --test --test-reporter=spec",
-    "test:api": "node api-tests/setup.js && node --test --test-reporter=spec api-tests/auth.api.js api-tests/habits.api.js api-tests/jar.api.js api-tests/access.api.js"
+    "test:api": "node api-tests/setup.js && node --test --test-reporter=spec api-tests/auth.api.js api-tests/habits.api.js api-tests/jar.api.js api-tests/access.api.js api-tests/limits.api.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "cors": "^2.8.6",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
   }

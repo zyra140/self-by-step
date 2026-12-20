@@ -7,6 +7,9 @@ const databaseUrl =
 if (!new URL(databaseUrl).pathname.endsWith('_test')) throw new Error('The test database name must end with "_test"')
 process.env.DATABASE_URL = databaseUrl
 process.env.JWT_SECRET = 'api-tests-secret'
+// The tests create many users from one address; limits.api.js sets its own low limits.
+process.env.PASSWORD_LIMIT ??= '1000'
+process.env.REGISTER_LIMIT ??= '1000'
 
 // Loaded after the variables above are set, because pool.js reads DATABASE_URL when it is imported.
 const { pool } = await import('../src/db/pool.js')
