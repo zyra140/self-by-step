@@ -28,7 +28,7 @@ function squareTitle(day, habit) {
 //   selected - the selected date; onSelect(date) - a square was clicked (optional: without it
 //              the squares cannot be clicked)
 //   habit    - optional: the tracker of this one habit (habit details page) in the colors of
-//              HabitMonth: green = done, red = failed, blue = rest day (habitDayState() in utils/calendar.js)
+//              HabitMonth: green = done, red = failed, dashed = rest day (habitDayState() in utils/calendar.js)
 export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
   const scrollRef = useRef(null)
   const hasDays = days.length > 0

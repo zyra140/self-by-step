@@ -4,5 +4,5 @@ export const DAY_STATUSES = {
   done: { icon: 'check', label: 'udany' },
   failed: { icon: 'close', label: 'nieudany' },
   skipped: { icon: 'minus', label: 'pominięty lub wolny' },
-  open: { icon: null, label: 'jeszcze nieoznaczony' }, // today: a dashed ring
+  open: { icon: null, label: 'jeszcze nieoznaczony' }, // today: a navy outline
 }
