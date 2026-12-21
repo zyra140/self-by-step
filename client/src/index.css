@@ -1534,6 +1534,9 @@ button.habit-month__day { cursor: pointer; }
 }
 .calendar__note svg { flex: none; }
 .calendar__notes { margin-top: var(--space-2); }
+/* a fully locked week / month has no notes, but keeps their space, so the page below does not jump */
+.calendar__notes--hidden { visibility: hidden; }
+.calendar__blank { visibility: hidden; }
 .calendar__notes .calendar__note { margin: 0; }
 .calendar__notes .calendar__note + .calendar__note { margin-top: var(--space-1); }
 .calendar__number { font-weight: 600; font-size: var(--font-size-sm); }

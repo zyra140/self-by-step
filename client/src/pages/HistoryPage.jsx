@@ -211,17 +211,16 @@ export default function HistoryPage() {
               onSelect={(newDate) => show(newDate)}
               showLocks={hasEditable}
             />
-            {/* explains the two small icons in the corners of the days (a fully locked week / month has neither) */}
-            {hasEditable && (
-              <div className="calendar__notes">
-                <p className="calendar__note">
-                  <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
-                </p>
-                <p className="calendar__note">
-                  <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
-                </p>
-              </div>
-            )}
+            {/* explains the two small icons in the corners of the days; a fully locked week / month has neither,
+                so the notes are hidden there, but keep their space (no jump while browsing) */}
+            <div className={`calendar__notes${hasEditable ? '' : ' calendar__notes--hidden'}`}>
+              <p className="calendar__note">
+                <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
+              </p>
+              <p className="calendar__note">
+                <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
+              </p>
+            </div>
           </div>
         </div>
 

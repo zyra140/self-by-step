@@ -9,7 +9,20 @@ const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
 function DayResult({ day, status }) {
   return (
     <span className={`day-result day-result--${status}`} aria-hidden="true">
-      {status === 'rest' ? '–' : status !== 'none' && `${day.successful}/${day.active}`}
+      {/* a no-break space when there is no result yet, so the day keeps its height while the month loads */}
+      {status === 'rest' ? '–' : status === 'none' ? '\u00a0' : `${day.successful}/${day.active}`}
+    </span>
+  )
+}
+
+const MONTH_CELLS = 6 * 7
+
+// An empty cell with the size of a day (invisible): a day of another month in the month view.
+function Blank() {
+  return (
+    <span className="calendar__day calendar__blank" aria-hidden="true">
+      <span className="calendar__number">{'\u00a0'}</span>
+      <span className="day-result">{'\u00a0'}</span>
     </span>
   )
 }
@@ -23,6 +36,8 @@ function DayResult({ day, status }) {
 //   showLocks - lock icons on locked days; false when the whole week / month is locked (the note under the
 //               calendar says it once instead of a lock on every day)
 export default function CalendarGrid({ dates, days, month, selected, today, onSelect, showLocks = true }) {
+  // the month view always has 6 rows (42 cells): months of 4-5 weeks get empty rows at the end
+  const cells = month ? [...dates, ...Array(Math.max(0, MONTH_CELLS - dates.length)).fill(null)] : dates
   return (
     <div className="calendar">
       {WEEKDAYS.map((weekday) => (
@@ -31,9 +46,10 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
         </span>
       ))}
 
-      {dates.map((date) => {
-        // month view: days of the previous / next month are empty cells (the grid still starts on a Monday)
-        if (month && date.slice(0, 7) !== month) return <span key={date} className="calendar__blank" aria-hidden="true" />
+      {cells.map((date, index) => {
+        // month view: days of the previous / next month are empty cells (the grid still starts on a Monday);
+        // a blank keeps the height of a day, so every month is 6 rows high and the page below does not jump
+        if (month && date?.slice(0, 7) !== month) return <Blank key={date ?? `blank-${index}`} />
 
         const day = days[date]
         const status = dayStatus(day)
