@@ -26,9 +26,15 @@ export function axisLabel(date, unit, pointCount) {
 // Up to 7 points every label fits, so all are shown (interval 0); more points: Recharts skips the ones that do not fit.
 export const axisInterval = (pointCount) => (pointCount <= 7 ? 0 : 'preserveEnd')
 
-// Full label of a point, for the tooltip and the table: "wtorek, 9 grudnia" / "tydzień od 7 grudnia".
+// Full label of a point, for the tooltip and the table: "wtorek, 9 grudnia" / "tydzień 7–13 grudnia"
+// (a week across two months: "tydzień 28 września – 4 października").
 export function pointLabel(date, unit) {
-  if (unit === 'week') return `tydzień od ${formatDate(date, { day: 'numeric', month: 'long' })}`
+  if (unit === 'week') {
+    const sunday = addDays(date, 6)
+    const to = formatDate(sunday, { day: 'numeric', month: 'long' })
+    if (sunday.slice(0, 7) === date.slice(0, 7)) return `tydzień ${Number(date.slice(8))}–${to}`
+    return `tydzień ${formatDate(date, { day: 'numeric', month: 'long' })} – ${to}`
+  }
   return formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
