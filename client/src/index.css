@@ -28,6 +28,7 @@
   --color-avoid-soft: #fdf0e3;
   --color-danger: #d70015;         /* errors, deleting */
   --color-danger-soft: #ffe9eb;
+  --color-danger-muted: #f2a7ae;   /* failed part of the "Udane nawyki" bars (calm, but visible next to green) */
   --color-rest: #8b95a7;           /* skipped and rest days: the gray outline (dashed on the round button and the stairs) */
   --color-rest-soft: #e6eaf1;      /* ... and the fill of the small squares in weeks, months and calendars */
   --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
@@ -1201,12 +1202,12 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 .chart-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .chart__picker { margin-bottom: var(--space-3); }
 .chart { margin: 0; }
-/* "Dni tygodnia" for 7 days: a note in place of the chart, as tall as the chart with its links (170 + 44 px) */
+/* "Dni tygodnia" for 7 days: a short note in place of the list (on wide screens the card is as tall as its neighbor) */
 .chart__empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 214px;
+  min-height: 6rem;
   padding: 0 var(--space-4);
   text-align: center;
   font-size: var(--font-size-sm);
@@ -1237,13 +1238,38 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 /* Recharts focuses the chart for keyboard use; the focus ring is drawn by the card instead */
 .chart .recharts-surface:focus { outline: none; }
 
-/* "Dni tygodnia": columns open the weekday page; the names below are links, lined up with the bars
-   (44px = the width of the percent axis, 4px = the right margin of the chart) */
-.weekday-chart .recharts-surface { cursor: pointer; }
-.weekday-links { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: 0 4px 0 44px; list-style: none; }
-.weekday-links li { text-align: center; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
-.weekday-links a { display: flex; align-items: center; justify-content: center; min-height: var(--tap-size); border-radius: var(--radius-sm); color: var(--color-primary); }
-.weekday-links a:hover { background: var(--color-fill); }
+/* "Udane nawyki": the key in the title, small squares in the colors of the bar parts */
+.chart__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: var(--space-1);
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.chart__swatch--done { background: var(--color-success); }
+.chart__swatch--failed { background: var(--color-danger-muted); }
+
+/* "Dni tygodnia": a row per weekday (name, horizontal bar, numbers), each row a link to the weekday page */
+.weekday-bars { margin: 0; padding: 0; list-style: none; }
+.weekday-bars__row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+}
+a.weekday-bars__row:hover { background: var(--color-bg); }
+.weekday-bars__name { color: var(--color-text-secondary); }
+.weekday-bars__track { height: 12px; border-radius: var(--radius-full); background: var(--color-fill); overflow: hidden; }
+.weekday-bars__fill { display: block; height: 100%; border-radius: var(--radius-full); background: var(--color-success); }
+.weekday-bars__numbers { text-align: right; color: var(--color-text-secondary); white-space: nowrap; }
+.weekday-bars__numbers strong { margin-right: var(--space-1); color: var(--color-text); }
 
 /* One weekday in detail (WeekdayPage): habits in rows, dates in columns */
 /* as wide as the table needs, so a few dates do not leave an empty card on wide screens */
