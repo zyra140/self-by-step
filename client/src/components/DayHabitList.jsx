@@ -178,6 +178,7 @@ export default function DayHabitList({ habits, date, editable = true, showLogSta
               isExpanded={isOpen(habit, 'value')}
               isMenuOpen={isOpen(habit, 'options')}
               showLogStatus={showLogStatus}
+              locked={!editable}
             >
               {editable && isOpen(habit, 'value') && (
                 <ValueEditor

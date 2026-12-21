@@ -37,6 +37,7 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
         const locked = day && !day.editable && status !== 'none'
         const isSelected = date === selected
         const classes = ['calendar__day']
+        if (locked) classes.push('calendar__day--locked') // faded a little, like a closed page
         if (isSelected) classes.push('calendar__day--selected')
         if (date === today) classes.push('calendar__day--today')
         if (month && date.slice(0, 7) !== month) classes.push('calendar__day--outside')

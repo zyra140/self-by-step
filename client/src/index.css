@@ -556,6 +556,22 @@ a:hover { text-decoration: underline; }
 }
 .habit-tile__check:active:not(:disabled) { transform: scale(0.92); }
 .habit-tile__check:disabled { cursor: default; }
+/* a locked day (outside the 7-day edit window): a small lock in a white circle on the corner of the button */
+.habit-tile__check { position: relative; }
+.habit-tile__lock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
 .habit-tile--done .habit-tile__check { border-color: var(--color-success); background: var(--color-success); color: #fff; }
 /* step 10a: "not done" = red circle with a cross, skipped = dashed circle with ">>" and a dimmed name */
 .habit-tile--missed .habit-tile__check { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
@@ -1557,6 +1573,12 @@ button.habit-month__day { cursor: pointer; }
   line-height: 0;
 }
 .calendar__badge--lock { color: var(--color-text-secondary); }
+/* A locked day is faded a little: a gray number and a paler result background. Not with opacity: that
+   made the result text too light (WCAG contrast); a paler background keeps the text dark. */
+.calendar__day--locked .calendar__number { color: var(--color-text-secondary); }
+.calendar__day--locked .day-result--full { background: var(--color-success-soft); color: var(--color-success-dark); }
+.calendar__day--locked .day-result--partial { background: color-mix(in srgb, var(--color-avoid-soft) 45%, var(--color-surface)); }
+.calendar__day--locked .day-result--failed { background: color-mix(in srgb, var(--color-danger-soft) 45%, var(--color-surface)); }
 
 /* Activity tracker (like the GitHub contribution graph): a square per day, columns = weeks.
    Five greens from "nothing successful" (gray) to "everything successful" (brand green). */

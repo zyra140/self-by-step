@@ -37,7 +37,7 @@ const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'skip' }
 //   the round button already shows done / not done / skipped.
 // A mark added automatically after an unmarked day (log.auto) is explained: "Nie zaznaczono" or "Dzień wolny".
 // children: shown under the row, e.g. the form for entering a value.
-export default function HabitTile({ habit, onToggle, onMore, isExpanded = false, isMenuOpen = false, showLogStatus = false, children }) {
+export default function HabitTile({ habit, onToggle, onMore, isExpanded = false, isMenuOpen = false, showLogStatus = false, locked = false, children }) {
   const isNumeric = habit.targetValue != null
   const state = dayState(habit)
   const isSkipped = state === 'skipped'
@@ -119,6 +119,12 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
           {...(isNumeric ? { 'aria-expanded': isExpanded } : { 'aria-pressed': habit.success })}
         >
           {buttonIcon && <Icon name={buttonIcon} size={20} strokeWidth={3} />}
+          {/* a day outside the 7-day edit window: a small lock on the circle, the same as in the calendar */}
+          {locked && (
+            <span className="habit-tile__lock" aria-hidden="true">
+              <Icon name="lock" size={10} strokeWidth={2.5} />
+            </span>
+          )}
         </button>
       </div>
       {children}
