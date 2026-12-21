@@ -12,12 +12,19 @@ export function cssVar(name) {
 // The number format is shared with the habit tiles, so it lives in utils/habits.js.
 export { formatNumber }
 
+// Short weekday names, the same as in the History calendar (Intl gives longer ones, e.g. "niedz.", "czw.",
+// and on a phone Recharts then skipped a label that did not fit).
+const WEEKDAYS = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'] // getUTCDay(): 0 = Sunday
+
 // Label of one point on the X axis: a weekday for 7 days ("pn"), a date for 30 days ("9 gru"),
 // the Monday of the week for weekly points ("7 gru").
 export function axisLabel(date, unit, pointCount) {
-  if (unit === 'day' && pointCount <= 7) return formatDate(date, { weekday: 'short' })
+  if (unit === 'day' && pointCount <= 7) return WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]
   return formatDate(date, { day: 'numeric', month: 'short' })
 }
+
+// Up to 7 points every label fits, so all are shown (interval 0); more points: Recharts skips the ones that do not fit.
+export const axisInterval = (pointCount) => (pointCount <= 7 ? 0 : 'preserveEnd')
 
 // Full label of a point, for the tooltip and the table: "wtorek, 9 grudnia" / "tydzień od 7 grudnia".
 export function pointLabel(date, unit) {

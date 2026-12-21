@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, XAxis, YAxis } from 'recharts'
-import { ChartTable } from './ChartParts.jsx'
+import { ChartTable, DayTick } from './ChartParts.jsx'
 import DayPreview from './DayPreview.jsx'
-import { axisLabel, axisProps, axisWidth, cssVar, niceTicks, padStart, pointLabel } from './chartUtils.js'
+import { axisInterval, axisLabel, axisProps, axisWidth, cssVar, niceTicks, padStart, pointLabel } from './chartUtils.js'
 
 // "Udane nawyki" chart (7 and 30 days; "Wszystko" shows TrendChart instead): one bar per day. The height of the bar is the number
 // of habits that counted that day, the green part the successful ones and the light red part the rest,
@@ -16,23 +16,6 @@ import { axisLabel, axisProps, axisWidth, cssVar, niceTicks, padStart, pointLabe
 //   points = [{ date, active, successful }] (chart.success), habits = chart.days, both from GET /api/habits/stats
 
 const MIN_DAYS = 7
-
-// A label on the X axis; today's label is "dziś" in bold, so today stands out without an extra bar.
-function DayTick({ x, y, payload, today, label }) {
-  const isToday = payload.value === today
-  return (
-    <text
-      x={x}
-      y={y + 12}
-      textAnchor="middle"
-      fontSize={12}
-      fontWeight={isToday ? 700 : 400}
-      fill={cssVar(isToday ? '--color-text' : '--color-text-secondary')}
-    >
-      {label(payload.value)}
-    </text>
-  )
-}
 
 export default function SuccessChart({ points, habits }) {
   const axes = axisProps()
@@ -71,9 +54,14 @@ export default function SuccessChart({ points, habits }) {
     <figure className="card chart">
       <figcaption className="chart__title">
         Udane nawyki{' '}
+        {/* each key item stays whole when the line wraps (a narrow phone) */}
         <span className="chart__subtitle">
-          <span className="chart__swatch chart__swatch--done" aria-hidden="true" /> udane{' '}
-          <span className="chart__swatch chart__swatch--failed" aria-hidden="true" /> nieudane
+          <span className="chart__key-item">
+            <span className="chart__swatch chart__swatch--done" aria-hidden="true" /> udane
+          </span>{' '}
+          <span className="chart__key-item">
+            <span className="chart__swatch chart__swatch--failed" aria-hidden="true" /> nieudane
+          </span>
         </span>
       </figcaption>
       <div className="success-chart" aria-hidden="true" onMouseMove={choose} onClick={choose}>
@@ -83,6 +71,7 @@ export default function SuccessChart({ points, habits }) {
             <XAxis
               dataKey="date"
               {...axes.xAxis}
+              interval={axisInterval(days.length)}
               // the formatter gives the text (Recharts also measures it to skip labels that do not fit), DayTick draws it
               tickFormatter={tickLabel}
               tick={(props) => <DayTick {...props} today={days[lastIndex].date} label={tickLabel} />}

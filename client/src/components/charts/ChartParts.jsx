@@ -1,4 +1,5 @@
 // Small components shared by the charts on the Statistics screen.
+import { cssVar } from './chartUtils.js'
 
 // The box shown when the user hovers or taps a point. `lines` = the text lines below the date.
 export function TooltipBox({ title, lines }) {
@@ -40,5 +41,22 @@ export function ChartTable({ caption, headers, rows }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+// A label on the X axis; today's label is "dziś" in bold, so today stands out without an extra bar.
+export function DayTick({ x, y, payload, today, label }) {
+  const isToday = payload.value === today
+  return (
+    <text
+      x={x}
+      y={y + 12}
+      textAnchor="middle"
+      fontSize={12}
+      fontWeight={isToday ? 700 : 400}
+      fill={cssVar(isToday ? '--color-text' : '--color-text-secondary')}
+    >
+      {label(payload.value)}
+    </text>
   )
 }

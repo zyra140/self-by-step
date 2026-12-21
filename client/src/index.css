@@ -1223,7 +1223,12 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 
 /* Charts (Recharts) on the Statistics screen */
 .chart-list { display: flex; flex-direction: column; gap: var(--space-3); }
-.chart__picker { margin-bottom: var(--space-3); }
+/* the habit picker above the value chart: names never break inside a word; when they do not fit
+   (a narrow phone, many or long names) the picker scrolls sideways */
+.chart__picker { margin-bottom: var(--space-3); overflow-x: auto; }
+.chart__picker .segmented__option { flex: 1 0 auto; }
+.chart__picker .segmented__option > span { gap: var(--space-1); white-space: nowrap; }
+.chart__key-item { white-space: nowrap; }
 .chart { margin: 0; }
 /* a card with only a note (e.g. "Dni tygodnia" for 7 days): the note fills the card and stays centered */
 .chart:has(> .chart__empty) { display: flex; flex-direction: column; }

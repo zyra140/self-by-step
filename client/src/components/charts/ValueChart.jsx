@@ -1,8 +1,8 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatAverage } from '../../utils/habits.js'
 import HabitBadge from '../HabitBadge.jsx'
-import { ChartTable, TooltipBox } from './ChartParts.jsx'
-import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, padStart, pointLabel } from './chartUtils.js'
+import { ChartTable, DayTick, TooltipBox } from './ChartParts.jsx'
+import { axisInterval, axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, padStart, pointLabel } from './chartUtils.js'
 
 // Chart of one numeric habit (e.g. water in ml): the value per day (or the weekly average
 // for "Wszystko") as an area, with a dashed line at the target ("do") or limit ("avoid").
@@ -16,6 +16,8 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
   const isAvoid = habit.kind === 'avoid'
   const targetText = `${isAvoid ? 'Limit' : 'Cel'} ${formatNumber(habit.targetValue)} ${habit.unit}`
   const { points: slots } = padStart(points, unit === 'week' ? 4 : 7, unit === 'week' ? 7 : 1, { value: null })
+  const today = slots.at(-1).date // the points end today
+  const tickLabel = (date) => (unit === 'day' && date === today ? 'dziś' : axisLabel(date, unit, slots.length))
   const ticks = niceTicks(Math.max(habit.targetValue, ...points.map((point) => point.value ?? 0)))
 
   // Text lines for one point (tooltip and table).
@@ -47,7 +49,12 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
             <XAxis
               dataKey="date"
               {...axes.xAxis}
-              tickFormatter={(date) => axisLabel(date, unit, slots.length)}
+              interval={axisInterval(slots.length)}
+              // room at both ends: the first and the last point (and their labels, e.g. "dziś") are not cut off
+              padding={{ left: 14, right: 18 }}
+              // the last day is today: "dziś" in bold, like on the "Udane nawyki" chart (weeks keep their dates)
+              tickFormatter={tickLabel}
+              tick={(props) => <DayTick {...props} today={unit === 'day' ? today : null} label={tickLabel} />}
             />
             {/* The scale covers the highest value and the target, whichever is higher */}
             <YAxis
