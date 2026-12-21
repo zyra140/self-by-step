@@ -1507,9 +1507,6 @@ button.habit-month__day { cursor: pointer; }
   cursor: pointer;
 }
 .calendar__day:hover:not(:disabled) { background: var(--color-bg); }
-/* days in the 7-day edit window: a light background, explained by the note under the calendar */
-.calendar__day--editable { background: var(--color-bg); }
-.calendar__day--editable:hover:not(:disabled) { background: var(--color-fill); }
 .calendar__note {
   display: flex;
   align-items: center;
@@ -1518,14 +1515,7 @@ button.habit-month__day { cursor: pointer; }
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
-.calendar__note-swatch {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg);
-}
+.calendar__note svg { flex: none; }
 .calendar__number { font-weight: 600; font-size: var(--font-size-sm); }
 .calendar__day--today .calendar__number { color: var(--color-primary); text-decoration: underline 2px; text-underline-offset: 3px; }
 /* the selected day: a green frame and a light green background, so the colored marker stays visible */
@@ -1558,7 +1548,7 @@ button.habit-month__day { cursor: pointer; }
 .calendar__day--outside .day-result { background: none; color: var(--color-text-secondary); font-weight: 400; } /* other month */
 .day-result--none { visibility: hidden; } /* future day or before the first habit */
 
-/* Small icon in the top-right corner: pencil = can still be filled in */
+/* Small icon in the top-right corner: pencil = can still be filled in, lock = can no longer be changed */
 .calendar__badge {
   position: absolute;
   top: 2px;
@@ -1566,6 +1556,7 @@ button.habit-month__day { cursor: pointer; }
   display: inline-flex;
   line-height: 0;
 }
+.calendar__badge--lock { color: var(--color-text-secondary); }
 
 /* Activity tracker (like the GitHub contribution graph): a square per day, columns = weeks.
    Five greens from "nothing successful" (gray) to "everything successful" (brand green). */

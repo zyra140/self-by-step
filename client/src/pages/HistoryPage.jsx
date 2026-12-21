@@ -195,9 +195,9 @@ export default function HistoryPage() {
               today={today}
               onSelect={(newDate) => show(newDate)}
             />
-            {/* explains the light background of the days that can still be changed */}
+            {/* explains the small lock on the days that can no longer be changed */}
             <p className="calendar__note">
-              <span className="calendar__note-swatch" aria-hidden="true" /> Zmieniać możesz 7 ostatnich dni ({editWindowLabel(today)})
+              <Icon name="lock" size={14} strokeWidth={2.5} /> Zmieniać możesz 7 ostatnich dni ({editWindowLabel(today)})
             </p>
           </div>
         </div>

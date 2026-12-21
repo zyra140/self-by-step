@@ -33,16 +33,18 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
         const day = days[date]
         const status = dayStatus(day)
         const canFill = isToFill(day)
+        // outside the 7-day edit window: a small lock in the corner (only days with habits, nothing to lock otherwise)
+        const locked = day && !day.editable && status !== 'none'
         const isSelected = date === selected
         const classes = ['calendar__day']
-        if (day?.editable) classes.push('calendar__day--editable') // in the 7-day edit window: light background
         if (isSelected) classes.push('calendar__day--selected')
         if (date === today) classes.push('calendar__day--today')
         if (month && date.slice(0, 7) !== month) classes.push('calendar__day--outside')
 
-        // e.g. "czwartek, 10 grudnia: 4 z 6 nawyków, można uzupełnić"
+        // e.g. "czwartek, 10 grudnia: 4 z 6 nawyków, można uzupełnić" or "…: 4 z 6 nawyków, tylko do podglądu"
         const result = status === 'rest' ? 'dzień wolny' : `${day?.successful} z ${day?.active} nawyków`
-        const details = status === 'none' ? '' : `${result}${canFill ? ', można uzupełnić' : ''}`
+        const extra = canFill ? ', można uzupełnić' : locked ? ', tylko do podglądu' : ''
+        const details = status === 'none' ? '' : `${result}${extra}`
         const longDate = formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
 
         return (
@@ -60,6 +62,11 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
             {canFill && (
               <span className="calendar__badge" aria-hidden="true">
                 <Icon name="pencil" size={11} strokeWidth={2.5} />
+              </span>
+            )}
+            {locked && (
+              <span className="calendar__badge calendar__badge--lock" aria-hidden="true">
+                <Icon name="lock" size={10} strokeWidth={2.5} />
               </span>
             )}
           </button>
