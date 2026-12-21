@@ -195,10 +195,15 @@ export default function HistoryPage() {
               today={today}
               onSelect={(newDate) => show(newDate)}
             />
-            {/* explains the small lock on the days that can no longer be changed */}
-            <p className="calendar__note">
-              <Icon name="lock" size={14} strokeWidth={2.5} /> Zmieniać możesz 7 ostatnich dni ({editWindowLabel(today)})
-            </p>
+            {/* explains the two small icons in the corners of the days */}
+            <div className="calendar__notes">
+              <p className="calendar__note">
+                <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
+              </p>
+              <p className="calendar__note">
+                <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
+              </p>
+            </div>
           </div>
         </div>
 

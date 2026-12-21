@@ -1532,17 +1532,14 @@ button.habit-month__day { cursor: pointer; }
   color: var(--color-text-secondary);
 }
 .calendar__note svg { flex: none; }
+.calendar__notes { margin-top: var(--space-2); }
+.calendar__notes .calendar__note { margin: 0; }
+.calendar__notes .calendar__note + .calendar__note { margin-top: var(--space-1); }
 .calendar__number { font-weight: 600; font-size: var(--font-size-sm); }
 .calendar__day--today .calendar__number { color: var(--color-primary); text-decoration: underline 2px; text-underline-offset: 3px; }
 /* the selected day: a green frame and a light green background, so the colored marker stays visible */
 .calendar__day--selected,
 .calendar__day--selected:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-primary-soft); }
-/* month view: days of the previous / next month. The number stays readable (contrast 4.5:1, they can
-   still be selected) and differs by its gray color and normal weight; the result has no background. */
-.calendar__day--outside .calendar__number { color: var(--color-text-secondary); font-weight: 400; }
-.calendar__day--outside .calendar__badge { opacity: 0.45; }
-/* a future day of the next month cannot be selected (disabled, no contrast requirement): faded as a whole */
-.calendar__day--outside:disabled { opacity: 0.4; }
 .calendar__day:disabled { color: var(--color-text-secondary); cursor: default; } /* future days */
 
 /* The result of a day, e.g. "4/6": the number is always readable, the color is only a quick hint */
@@ -1561,7 +1558,6 @@ button.habit-month__day { cursor: pointer; }
 .day-result--failed { background: var(--color-danger-soft); color: var(--color-danger); }
 .day-result--rest { border: 1px solid var(--color-rest); background: var(--color-rest-soft); color: var(--color-text-secondary); }
 .day-result--empty { border-color: var(--color-text); color: var(--color-text); } /* today, nothing marked yet */
-.calendar__day--outside .day-result { background: none; color: var(--color-text-secondary); font-weight: 400; } /* other month */
 .day-result--none { visibility: hidden; } /* future day or before the first habit */
 
 /* Small icon in the top-right corner: pencil = can still be filled in, lock = can no longer be changed */

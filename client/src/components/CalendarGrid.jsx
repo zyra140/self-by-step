@@ -18,7 +18,7 @@ function DayResult({ day, status }) {
 // The week view has one row, the month view whole weeks of the month (4-6 rows).
 //   dates    - 'YYYY-MM-DD' strings, a multiple of 7, starting on a Monday
 //   days     - { [date]: summary } from GET /api/habits/calendar (missing = no data, e.g. after today)
-//   month    - 'YYYY-MM' in the month view: days of other months are dimmed; null in the week view
+//   month    - 'YYYY-MM' in the month view: days of other months are left empty; null in the week view
 //   selected - the selected date; today - the user's today; onSelect(date) - a day was clicked
 export default function CalendarGrid({ dates, days, month, selected, today, onSelect }) {
   return (
@@ -30,6 +30,9 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
       ))}
 
       {dates.map((date) => {
+        // month view: days of the previous / next month are empty cells (the grid still starts on a Monday)
+        if (month && date.slice(0, 7) !== month) return <span key={date} className="calendar__blank" aria-hidden="true" />
+
         const day = days[date]
         const status = dayStatus(day)
         const canFill = isToFill(day)
@@ -40,7 +43,6 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
         if (locked) classes.push('calendar__day--locked') // faded a little, like a closed page
         if (isSelected) classes.push('calendar__day--selected')
         if (date === today) classes.push('calendar__day--today')
-        if (month && date.slice(0, 7) !== month) classes.push('calendar__day--outside')
 
         // e.g. "czwartek, 10 grudnia: 4 z 6 nawyków, można uzupełnić" or "…: 4 z 6 nawyków, tylko do podglądu"
         const result = status === 'rest' ? 'dzień wolny' : `${day?.successful} z ${day?.active} nawyków`
