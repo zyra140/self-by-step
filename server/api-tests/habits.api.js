@@ -61,6 +61,7 @@ describe('habits', () => {
     'target 0': { targetValue: 0, unit: 'ml' },
     'target too big': { targetValue: 1_000_001, unit: 'ml' },
     'target as text': { targetValue: '5', unit: 'ml' },
+    'unit without a letter': { targetValue: 5, unit: '1212' },
     'penalty with grosze': { penaltyAmount: 1.5 },
     'icon not on the list': { icon: 'x' },
     'color not on the list': { color: 'black' },

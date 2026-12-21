@@ -128,6 +128,8 @@ function validateHabit(body) {
   }
   if (!unit) return { error: 'Podaj jednostkę, np. ml lub h' }
   if (unit.length > MAX_UNIT_LENGTH) return { error: `Jednostka może mieć najwyżej ${MAX_UNIT_LENGTH} znaków` }
+  // a unit of digits only ("1212") would look like a second number: "1221 / 1221 1212"
+  if (!/\p{L}/u.test(unit)) return { error: 'Jednostka musi zawierać literę, np. ml albo km' }
 
   return { habit: { name, kind, unit, targetValue, daysPerWeek, penaltyAmount, ...look } }
 }

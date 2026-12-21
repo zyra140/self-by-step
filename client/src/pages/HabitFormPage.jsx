@@ -70,7 +70,7 @@ const NAME_TAKEN = 'Masz już nawyk o tej nazwie'
 
 const FIELD_ERRORS = {
   name: 'Podaj nazwę nawyku.',
-  unit: 'Podaj jednostkę, np. ml.',
+  unit: 'Podaj jednostkę z literą, np. ml.',
   targetValue: 'Podaj liczbę od 0 do 1 000 000.',
   penaltyAmount: 'Podaj pełną kwotę od 1 do 10 000 zł.',
 }
@@ -400,6 +400,8 @@ export default function HabitFormPage() {
                 value={form.unit}
                 onChange={(e) => updateField('unit', e.target.value)}
                 maxLength={20}
+                // at least one letter, like on the server: digits only ("1212") would look like a second number
+                pattern=".*\p{L}.*"
                 placeholder={isAvoid ? 'np. kawy' : 'np. ml'}
                 required
                 {...fieldProps('unit')}
