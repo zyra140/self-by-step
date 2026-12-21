@@ -290,6 +290,10 @@ a:hover { text-decoration: underline; }
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
+/* Today: the title is a greeting with the user's name (longer than other titles), so it is a bit smaller
+   and may take two lines; the "+" button stays at the top */
+.today-page .page-header { align-items: flex-start; }
+.today-page .page-header__title { font-size: 2rem; }
 .page-header__note {
   margin-top: var(--space-1);
   font-size: var(--font-size-md);

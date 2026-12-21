@@ -14,6 +14,14 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, localDateString } from '../utils/dates.js'
 import { dayState } from '../utils/habits.js'
 
+// The big title of the Today screen: a greeting that depends on the time of day, e.g. "Dzień dobry, Hubert!"
+// (the tab at the bottom already says this is Today; the browser tab title stays "Dzisiaj").
+function greeting(name) {
+  const hour = new Date().getHours()
+  const text = hour >= 5 && hour < 18 ? 'Dzień dobry' : 'Dobry wieczór'
+  return name ? `${text}, ${name}!` : `${text}!`
+}
+
 export default function DashboardPage() {
   const { user } = useAuth()
   // The date is taken once, when the page opens (after midnight a refresh shows the new day).
@@ -39,8 +47,8 @@ export default function DashboardPage() {
   const header = (
     <PageHeader
       subtitle={formatDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}
-      title="Dzisiaj"
-      note={user.name ? `Cześć, ${user.name}!` : null}
+      title={greeting(user.name)}
+      tabTitle="Dzisiaj"
       action={
         <Link to="/habits/new" className="button button--icon" aria-label="Dodaj nawyk">
           <Icon name="plus" />
@@ -53,18 +61,18 @@ export default function DashboardPage() {
   // gets a side column (index.css, section 15). Every state uses it, so the title does not jump.
   if (loadError) {
     return (
-      <section className="page--wide">
+      <section className="page--wide today-page">
         {header}
         <LoadError message={loadError} onRetry={loadPage} />
       </section>
     )
   }
-  if (!data) return <section className="page--wide">{header}</section>
+  if (!data) return <section className="page--wide today-page">{header}</section>
 
   const { habits, missingDays } = data
   if (habits.length === 0) {
     return (
-      <section className="page--wide">
+      <section className="page--wide today-page">
         {header}
         <FirstHabitState />
       </section>
@@ -72,7 +80,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <section className="page--wide">
+    <section className="page--wide today-page">
       {header}
       <div className="today">
         {/* side column: first in HTML, so on phones it stays above the habit list */}
