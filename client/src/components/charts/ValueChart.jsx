@@ -2,11 +2,12 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { formatAverage } from '../../utils/habits.js'
 import HabitBadge from '../HabitBadge.jsx'
 import { ChartTable, TooltipBox } from './ChartParts.jsx'
-import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, pointLabel } from './chartUtils.js'
+import { axisLabel, axisProps, axisWidth, cssVar, formatNumber, niceTicks, padStart, pointLabel } from './chartUtils.js'
 
 // Chart of one numeric habit (e.g. water in ml): the value per day (or the weekly average
 // for "Wszystko") as an area, with a dashed line at the target ("do") or limit ("avoid").
 // Days without a value are gaps. points = chart.values[habit.id] from GET /api/habits/stats.
+// A new habit gets empty slots before its first day (at least 7 days / 4 weeks), so its few points stay on the right.
 // picker: optional habit switcher shown at the top of the card (Statistics, more numeric habits).
 export default function ValueChart({ habit, points, unit, picker = null }) {
   const axes = axisProps()
@@ -14,6 +15,7 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
   const lineColor = cssVar(habit.color ? `--habit-${habit.color}-strong` : '--color-success')
   const isAvoid = habit.kind === 'avoid'
   const targetText = `${isAvoid ? 'Limit' : 'Cel'} ${formatNumber(habit.targetValue)} ${habit.unit}`
+  const { points: slots } = padStart(points, unit === 'week' ? 4 : 7, unit === 'week' ? 7 : 1, { value: null })
   const ticks = niceTicks(Math.max(habit.targetValue, ...points.map((point) => point.value ?? 0)))
 
   // Text lines for one point (tooltip and table).
@@ -40,12 +42,12 @@ export default function ValueChart({ habit, points, unit, picker = null }) {
       </figcaption>
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={200}>
-          <AreaChart accessibilityLayer={false} data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+          <AreaChart accessibilityLayer={false} data={slots} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...axes.grid} />
             <XAxis
               dataKey="date"
               {...axes.xAxis}
-              tickFormatter={(date) => axisLabel(date, unit, points.length)}
+              tickFormatter={(date) => axisLabel(date, unit, slots.length)}
             />
             {/* The scale covers the highest value and the target, whichever is higher */}
             <YAxis

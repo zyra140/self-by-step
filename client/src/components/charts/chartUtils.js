@@ -1,5 +1,5 @@
 // Shared helpers for the charts on the Statistics screen (Recharts).
-import { formatDate } from '../../utils/dates.js'
+import { addDays, formatDate } from '../../utils/dates.js'
 import { formatNumber } from '../../utils/habits.js'
 
 // Reads a color from the CSS variables in index.css, e.g. cssVar('--color-success') -> '#12805c'.
@@ -48,4 +48,16 @@ export function niceTicks(max) {
 // Width of the Y axis in pixels, so that the longest tick label fits (about 8 px per character).
 export function axisWidth(ticks) {
   return Math.max(...ticks.map((tick) => formatNumber(tick).length)) * 8 + 12
+}
+
+// Empty points before the first one, so a chart of a new user has at least `min` slots and its only
+// point stays on the right instead of in the middle of the chart. stepDays = 1 (days) or 7 (weeks);
+// `empty` = the fields of an empty point, e.g. { value: null }. Returns { points, padding }.
+export function padStart(points, min, stepDays, empty) {
+  const padding = Math.max(0, min - points.length)
+  const added = Array.from({ length: padding }, (_, i) => ({
+    ...empty,
+    date: addDays(points[0].date, (i - padding) * stepDays),
+  }))
+  return { points: [...added, ...points], padding }
 }
