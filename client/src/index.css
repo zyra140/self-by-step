@@ -28,7 +28,8 @@
   --color-avoid-soft: #fdf0e3;
   --color-danger: #d70015;         /* errors, deleting */
   --color-danger-soft: #ffe9eb;
-  --color-danger-muted: #f2a7ae;   /* failed part of the "Udane nawyki" bars (calm, but visible next to green) */
+  --color-danger-muted: #f2a7ae;
+  --color-chart-waiting: #bccbe6;  /* "Udane nawyki": today's habits still waiting for a mark (light navy) */   /* failed part of the "Udane nawyki" bars (calm, but visible next to green) */
   --color-rest: #8b95a7;           /* skipped and rest days: the gray outline (dashed on the round button and the stairs) */
   --color-rest-soft: #e6eaf1;      /* ... and the fill of the small squares in weeks, months and calendars */
   --color-partial: #c76a00;        /* History: "część wykonana" marker (amber, clearly different from green and red) */
@@ -1206,6 +1207,9 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 .chart-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .chart__picker { margin-bottom: var(--space-3); }
 .chart { margin: 0; }
+/* a card with only a note (e.g. "Dni tygodnia" for 7 days): the note fills the card and stays centered */
+.chart:has(> .chart__empty) { display: flex; flex-direction: column; }
+.chart__empty { flex: 1; }
 /* "Dni tygodnia" for 7 days: a short note in place of the list (on wide screens the card is as tall as its neighbor) */
 .chart__empty {
   display: flex;
@@ -1242,17 +1246,19 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 /* Recharts focuses the chart for keyboard use; the focus ring is drawn by the card instead */
 .chart .recharts-surface:focus { outline: none; }
 
-/* "Udane nawyki": the key in the title, small squares in the colors of the bar parts */
+/* "Udane nawyki": the key below the title, small squares in the colors of the bar parts */
+.chart__legend { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: var(--space-1); font-weight: 400; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.chart__legend-item { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .chart__swatch {
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-left: var(--space-1);
   border-radius: 2px;
-  vertical-align: -1px;
 }
 .chart__swatch--done { background: var(--color-success); }
 .chart__swatch--failed { background: var(--color-danger-muted); }
+.chart__swatch--waiting { background: var(--color-chart-waiting); }
+.chart__swatch--skipped { background: var(--color-rest); }
 
 /* "Udane nawyki": a bar is chosen by pointing or tapping (the chosen day is shown in the preview below) */
 .success-chart { cursor: pointer; }
@@ -1269,7 +1275,7 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
   color: var(--color-text);
   text-decoration: none;
 }
-.day-preview:hover { background: var(--color-fill); }
+.day-preview:hover { background: var(--color-fill); text-decoration: none; }
 .day-preview__head { display: flex; align-items: baseline; gap: var(--space-2); flex-basis: 100%; font-size: var(--font-size-sm); }
 .day-preview__head strong::first-letter { text-transform: uppercase; }
 .day-preview__score { color: var(--color-text-secondary); }
