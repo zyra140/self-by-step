@@ -5,10 +5,10 @@ import DayPreview from './DayPreview.jsx'
 import { axisLabel, axisProps, axisWidth, cssVar, niceTicks, pointLabel } from './chartUtils.js'
 
 // "Udane nawyki" chart (7 and 30 days; "Wszystko" shows TrendChart instead): one bar per day. The height of the bar is the number
-// of habits that day: successful (green), failed (light red), today still waiting for a mark (light navy:
-// the day is not over, so they are not failed yet) and skipped or rest days (gray, on top). No outlines.
-// The colored part reads like "4/6" in the History calendar (skipped habits are not in `active`).
-// The key shows "pominięte" and "czekające" only when the chart has them.
+// of habits that counted that day, the green part the successful ones and the light red part the rest,
+// so it reads like "4/6" in the History calendar (a day with nothing successful is a red bar, not a gap).
+// Skipped and rest days are left out (not in `active`), so a weekly habit does not look failed on them.
+// The last point is today: the day is not over, so only its successful part is drawn (the rest is not failed yet).
 // Pointing at a bar (mouse) or tapping it (phone) shows that day in the preview below the chart (DayPreview),
 // which links to the day in History; the chosen bar has a light band behind it. At first the preview shows today.
 //   points = [{ date, active, successful }] (chart.success), habits = chart.days, both from GET /api/habits/stats
@@ -27,39 +27,22 @@ export default function SuccessChart({ points, habits }) {
     setChosen(Math.min(lastIndex, Math.floor(((event.clientX - grid.left) / grid.width) * points.length)))
   }
 
-  // The parts of a bar above the successful ones: failed (a day that is over), waiting (today, not marked yet)
-  // and skipped (counted from the habit statuses of the day preview)
+  // The upper part of a bar: failed habits of a day that is over (none for today, still in progress)
   const data = points.map((point, i) => {
     const rest = point.active - point.successful
-    const isToday = i === lastIndex
-    const skipped = habits.filter((habit) => habit.statuses[point.date] === 'skipped').length
-    return { ...point, failed: isToday ? 0 : rest, waiting: isToday ? rest : 0, skipped }
+    return { ...point, failed: i === lastIndex ? 0 : rest }
   })
-  const hasSkipped = data.some((point) => point.skipped > 0)
-  const hasWaiting = data[lastIndex].waiting > 0
-  const legend = [
-    ['done', 'udane'],
-    ['failed', 'nieudane'],
-    ...(hasWaiting ? [['waiting', 'czekające']] : []),
-    ...(hasSkipped ? [['skipped', 'pominięte']] : []),
-  ]
 
   // One line of text per point, used by the table for screen readers.
-  const describe = (point, i) =>
-    `${point.successful} z ${point.active} nawyków${point.skipped ? `, pominięte: ${point.skipped}` : ''}${i === lastIndex ? ' (dzień trwa)' : ''}`
+  const describe = (point, i) => `${point.successful} z ${point.active} nawyków${i === lastIndex ? ' (dzień trwa)' : ''}`
 
   return (
     <figure className="card chart">
       <figcaption className="chart__title">
-        Udane nawyki
-        {/* the key: one item per kind of bar part, each kept whole when the line wraps */}
-        <span className="chart__legend">
-          {legend.map(([kind, label]) => (
-            <span key={kind} className="chart__legend-item">
-              <span className={`chart__swatch chart__swatch--${kind}`} aria-hidden="true" />
-              {label}
-            </span>
-          ))}
+        Udane nawyki{' '}
+        <span className="chart__subtitle">
+          <span className="chart__swatch chart__swatch--done" aria-hidden="true" /> udane{' '}
+          <span className="chart__swatch chart__swatch--failed" aria-hidden="true" /> nieudane
         </span>
       </figcaption>
       <div className="success-chart" aria-hidden="true" onMouseMove={choose} onClick={choose}>
@@ -73,24 +56,10 @@ export default function SuccessChart({ points, habits }) {
             />
             <YAxis {...axes.yAxis} width={axisWidth(ticks)} ticks={ticks} domain={[0, ticks.at(-1)]} />
             {/* the chosen day: a light band behind its bar */}
-            <ReferenceArea x1={points[index].date} x2={points[index].date} fill={cssVar('--color-bg')} fillOpacity={1} />
-            {/* stacked from the bottom: successful, failed or waiting, skipped */}
+            <ReferenceArea x1={points[index].date} x2={points[index].date} fill={cssVar('--color-primary-soft')} fillOpacity={1} />
+            {/* stacked from the bottom: successful, then failed */}
             <Bar dataKey="successful" stackId="day" fill={cssVar('--color-success')} maxBarSize={24} isAnimationActive={false} />
             <Bar dataKey="failed" stackId="day" fill={cssVar('--color-danger-muted')} maxBarSize={24} isAnimationActive={false} />
-            <Bar
-              dataKey="waiting"
-              stackId="day"
-              fill={cssVar('--color-chart-waiting')}
-              maxBarSize={24}
-              isAnimationActive={false}
-            />
-            <Bar
-              dataKey="skipped"
-              stackId="day"
-              fill={cssVar('--color-rest')}
-              maxBarSize={24}
-              isAnimationActive={false}
-            />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -102,7 +71,7 @@ export default function SuccessChart({ points, habits }) {
       <ChartTable
         caption="Udane nawyki"
         headers={['Dzień', 'Udane nawyki']}
-        rows={data.map((point, i) => [pointLabel(point.date, 'day'), describe(point, i)])}
+        rows={points.map((point, i) => [pointLabel(point.date, 'day'), describe(point, i)])}
       />
     </figure>
   )
