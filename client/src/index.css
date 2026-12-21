@@ -870,6 +870,25 @@ a:hover { text-decoration: underline; }
 .catch-up__day:hover { background: var(--color-bg); text-decoration: none; }
 .catch-up__day svg { flex-shrink: 0; color: var(--color-text-secondary); }
 
+/* Hint about the money jar on Today (JarHint in JarCard.jsx), styled like the "Uzupełnij" rows, with a "×" */
+.jar-hint { display: flex; align-items: center; border-radius: 16px; background: var(--color-surface); overflow: hidden; }
+.jar-hint__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+.jar-hint__link:hover { background: var(--color-bg); text-decoration: none; }
+.jar-hint__link svg { flex-shrink: 0; color: var(--color-text-secondary); }
+.jar-hint__thumb { flex: none; font-size: 1.5rem; line-height: 1; }
+.jar-hint__text { flex: 1; }
+.jar-hint__text strong { margin-right: var(--space-1); }
+.jar-hint__close { flex: none; margin-right: var(--space-1); color: var(--color-text-secondary); }
+
 /* "Skarbonka" card (step 10b): a small box with its stars, what is left to put in, two buttons */
 .jar { display: flex; flex-direction: column; gap: 14px; padding: 14px 14px var(--space-4); }
 .jar__summary { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; color: var(--color-text); }

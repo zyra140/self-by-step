@@ -78,13 +78,16 @@ describe('profile', () => {
     const patch = async (body) => (await request('PATCH', '/auth/me', { token, body })).body.user
     assert.equal((await patch({ name: '  Ania ' })).name, 'Ania')
     const user = await patch({ jarHidden: true })
-    assert.deepEqual([user.name, user.jar_hidden], ['Ania', true])
+    assert.deepEqual([user.name, user.jar_hidden, user.jar_hint_hidden], ['Ania', true, false])
+    // closing the jar hint on Today keeps the other settings
+    const hinted = await patch({ jarHintHidden: true })
+    assert.deepEqual([hinted.name, hinted.jar_hidden, hinted.jar_hint_hidden], ['Ania', true, true])
     assert.equal((await patch({ name: '' })).name, null)
   })
 
   it('rejects a name that is too long and wrong types', async () => {
     const { token } = await createUser()
-    for (const body of [{ name: 'x'.repeat(51) }, { name: 5 }, { jarHidden: 'yes' }]) {
+    for (const body of [{ name: 'x'.repeat(51) }, { name: 5 }, { jarHidden: 'yes' }, { jarHintHidden: 1 }]) {
       assert.equal((await request('PATCH', '/auth/me', { token, body })).status, 400)
     }
   })

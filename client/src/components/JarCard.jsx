@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useJar } from '../hooks/useJar.js'
@@ -8,17 +9,52 @@ import { PenaltyButton } from './PenaltySheet.jsx'
 
 // Small "Skarbonka" card on the Today screen (step 10b): a small box, what is left to
 // put in and the deposit buttons. The whole top row links to the /jar page with the details
-// (level, penalties, deposits). Hidden when no habit has a penalty.
+// (level, penalties, deposits). When no habit has a penalty: a one-row hint instead (JarHint),
+// so the user learns the jar exists, until they close it ("×", users.jar_hint_hidden).
 //
 // Whether the balance is visible is an account setting (users.jar_hidden), changed only on the
 // Profile page: there is no button here, so the balance cannot be revealed by an accidental tap.
 // When hidden, the box is frosted.
+// One row about the money jar for a user without penalties: links to /jar, which explains it and offers
+// "Dodaj nawyk z karą". The "×" hides it for good (the jar stays in Profile).
+function JarHint() {
+  const { hideJarHint } = useAuth()
+  const [error, setError] = useState('')
+
+  return (
+    <div className="section">
+      <div className="jar-hint">
+        <Link to="/jar" className="jar-hint__link">
+          <span className="jar-hint__thumb" aria-hidden="true">
+            🐷
+          </span>
+          <span className="jar-hint__text">
+            <strong>Skarbonka</strong> Wrzucaj pieniądze za nieudane dni
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </Link>
+        <button
+          type="button"
+          className="button button--ghost button--icon jar-hint__close"
+          onClick={() => hideJarHint().catch((err) => setError(err.message))}
+          aria-label="Ukryj podpowiedź o skarbonce"
+        >
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      {error && <p className="form__error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
 export default function JarCard({ today, refreshKey }) {
   const { user } = useAuth()
   const peek = !user.jar_hidden
   const { jar, dropKey, levelUp, isBusy, error, deposit } = useJar(today, peek, refreshKey)
 
-  if (!jar?.enabled) return error ? <p className="form__error" role="alert">{error}</p> : null
+  if (error && !jar?.enabled) return <p className="form__error" role="alert">{error}</p>
+  if (!jar) return null // still loading
+  if (!jar.enabled) return user.jar_hint_hidden ? null : <JarHint />
 
   const { toDeposit, deposited } = jar
 

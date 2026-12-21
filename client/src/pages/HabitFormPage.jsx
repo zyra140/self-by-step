@@ -439,6 +439,13 @@ export default function HabitFormPage() {
           </li>
         </ul>
 
+        {/* explains the switch before it is turned on, so the user knows what the jar is */}
+        {!form.hasPenalty && (
+          <p className="form__hint">
+            Za każdy nieudany dzień wrzucasz ustaloną kwotę do prawdziwej skarbonki. Pieniądze motywują do regularności.
+          </p>
+        )}
+
         {form.hasPenalty && (
           <>
             <label className="form__field">

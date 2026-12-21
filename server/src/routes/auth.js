@@ -13,7 +13,7 @@ const MAX_NAME_LENGTH = 50
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Columns sent to the browser. The password hash never leaves the server.
-const USER_COLUMNS = 'id, email, name, jar_hidden, created_at'
+const USER_COLUMNS = 'id, email, name, jar_hidden, jar_hint_hidden, created_at'
 
 // Creates a signed token that identifies the user (sub = user id).
 function createToken(userId) {
@@ -92,7 +92,7 @@ router.post('/login', passwordLimiter, async (req, res) => {
     return res.status(401).json({ error: 'Nieprawidłowy e-mail lub hasło' })
   }
 
-  const user = { id: row.id, email: row.email, name: row.name, jar_hidden: row.jar_hidden, created_at: row.created_at }
+  const { password_hash: _hash, ...user } = row // every column of USER_COLUMNS, without the password hash
   res.json({ token: createToken(user.id), user })
 })
 
@@ -107,7 +107,8 @@ router.get('/me', requireAuth, async (req, res) => {
 
 // PATCH /api/auth/me - change profile settings; only the fields sent in the body change:
 //   name      - display name; an empty name removes it (stored as NULL)
-//   jarHidden - true/false: hide the money jar balance (step 10b)
+//   jarHidden     - true/false: hide the money jar balance (step 10b)
+//   jarHintHidden - true/false: the hint about the money jar on Today was closed
 router.patch('/me', requireAuth, async (req, res) => {
   const body = req.body ?? {}
   const hasName = Object.hasOwn(body, 'name')
@@ -120,15 +121,19 @@ router.patch('/me', requireAuth, async (req, res) => {
     return res.status(400).json({ error: `Imię może mieć najwyżej ${MAX_NAME_LENGTH} znaków` })
   }
   const jarHidden = body.jarHidden ?? null
-  if (jarHidden !== null && typeof jarHidden !== 'boolean') {
-    return res.status(400).json({ error: 'Pole jarHidden musi być true albo false' })
+  const jarHintHidden = body.jarHintHidden ?? null
+  for (const [field, value] of [['jarHidden', jarHidden], ['jarHintHidden', jarHintHidden]]) {
+    if (value !== null && typeof value !== 'boolean') {
+      return res.status(400).json({ error: `Pole ${field} musi być true albo false` })
+    }
   }
 
-  // $2 = whether the name was sent (a NULL name means "remove it"); COALESCE keeps jar_hidden when not sent.
+  // $2 = whether the name was sent (a NULL name means "remove it"); COALESCE keeps a setting that was not sent.
   const result = await pool.query(
-    `UPDATE users SET name = CASE WHEN $2 THEN $1 ELSE name END, jar_hidden = COALESCE($3, jar_hidden)
-     WHERE id = $4 RETURNING ${USER_COLUMNS}`,
-    [name, hasName, jarHidden, req.userId],
+    `UPDATE users SET name = CASE WHEN $2 THEN $1 ELSE name END, jar_hidden = COALESCE($3, jar_hidden),
+       jar_hint_hidden = COALESCE($4, jar_hint_hidden)
+     WHERE id = $5 RETURNING ${USER_COLUMNS}`,
+    [name, hasName, jarHidden, jarHintHidden, req.userId],
   )
   if (result.rowCount === 0) {
     return res.status(404).json({ error: 'Użytkownik nie istnieje' })

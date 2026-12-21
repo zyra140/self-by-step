@@ -68,6 +68,12 @@ export function AuthProvider({ children }) {
     setUser(data.user)
   }
 
+  // Hides the hint about the money jar on Today for good ("×"); an account setting, so it stays hidden everywhere.
+  async function hideJarHint() {
+    const data = await apiFetch('/auth/me', { method: 'PATCH', body: { jarHintHidden: true } })
+    setUser(data.user)
+  }
+
   // Deletes the account (the server checks the password) and logs out.
   async function deleteAccount(password) {
     await apiFetch('/auth/me', { method: 'DELETE', body: { password } })
@@ -75,7 +81,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, sessionError, restoreSession, login, register, logout, updateName, updateJarHidden, deleteAccount }}>
+    <AuthContext.Provider value={{ user, isLoading, sessionError, restoreSession, login, register, logout, updateName, updateJarHidden, hideJarHint, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   )

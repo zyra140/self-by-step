@@ -73,6 +73,10 @@ ALTER TABLE habits ADD COLUMN IF NOT EXISTS color TEXT;
 -- on the Profile page, so it is the same on every device and cannot be revealed by an accidental tap.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS jar_hidden BOOLEAN NOT NULL DEFAULT false;
 
+-- Whether the user closed the hint about the money jar on the Today screen ("×"). An account setting,
+-- so the hint does not come back on another device.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS jar_hint_hidden BOOLEAN NOT NULL DEFAULT false;
+
 -- Money the user confirmed putting into the real jar ("Wrzuciłem").
 CREATE TABLE IF NOT EXISTS jar_deposits (
   id         SERIAL PRIMARY KEY,
