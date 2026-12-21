@@ -58,6 +58,12 @@ export default function HistoryPage() {
   const dates = calendarDates(date, view)
   const from = dates[0]
   const to = dates.at(-1)
+  // Whether any shown day (of this month in the month view) is in the 7-day edit window. If not, the whole
+  // week / month is locked: no lock on every day, one sentence under the calendar instead.
+  const editFrom = addDays(today, -6)
+  const hasEditable = dates.some(
+    (d) => d >= editFrom && d <= today && (view === 'week' || d.slice(0, 7) === date.slice(0, 7)),
+  )
 
   const loadDay = useCallback(() => apiFetch(`/habits/history?date=${date}`).then(setData), [date])
   const loadCalendar = useCallback(
@@ -194,15 +200,25 @@ export default function HistoryPage() {
               selected={date}
               today={today}
               onSelect={(newDate) => show(newDate)}
+              showLocks={hasEditable}
             />
-            {/* explains the two small icons in the corners of the days */}
+            {/* explains the two small icons in the corners of the days; a fully locked week / month: one sentence */}
             <div className="calendar__notes">
-              <p className="calendar__note">
-                <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
-              </p>
-              <p className="calendar__note">
-                <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
-              </p>
+              {hasEditable ? (
+                <>
+                  <p className="calendar__note">
+                    <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
+                  </p>
+                  <p className="calendar__note">
+                    <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
+                  </p>
+                </>
+              ) : (
+                <p className="calendar__note">
+                  <Icon name="lock" size={14} strokeWidth={2.5} />
+                  {view === 'week' ? 'Ten tydzień' : 'Ten miesiąc'} jest tylko do podglądu
+                </p>
+              )}
             </div>
           </div>
         </div>

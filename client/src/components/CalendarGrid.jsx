@@ -20,7 +20,9 @@ function DayResult({ day, status }) {
 //   days     - { [date]: summary } from GET /api/habits/calendar (missing = no data, e.g. after today)
 //   month    - 'YYYY-MM' in the month view: days of other months are left empty; null in the week view
 //   selected - the selected date; today - the user's today; onSelect(date) - a day was clicked
-export default function CalendarGrid({ dates, days, month, selected, today, onSelect }) {
+//   showLocks - lock icons on locked days; false when the whole week / month is locked (the note under the
+//               calendar says it once instead of a lock on every day)
+export default function CalendarGrid({ dates, days, month, selected, today, onSelect, showLocks = true }) {
   return (
     <div className="calendar">
       {WEEKDAYS.map((weekday) => (
@@ -67,7 +69,7 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
                 <Icon name="pencil" size={11} strokeWidth={2.5} />
               </span>
             )}
-            {locked && (
+            {locked && showLocks && (
               <span className="calendar__badge calendar__badge--lock" aria-hidden="true">
                 <Icon name="lock" size={10} strokeWidth={2.5} />
               </span>
