@@ -1498,6 +1498,7 @@ button.habit-month__day { cursor: pointer; }
 .week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .week-nav .button:disabled { visibility: hidden; } /* no "next" in the current week / month */
 .week-nav__label::first-letter { text-transform: uppercase; } /* "grudzień 2026" -> "Grudzień 2026" */
+.week-nav__lock { margin-left: 6px; color: var(--color-text-secondary); vertical-align: -1px; }
 
 /* 7 columns (Monday-Sunday); the first row holds the weekday names */
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }

@@ -181,7 +181,16 @@ export default function HistoryPage() {
               >
                 <Icon name="chevronLeft" />
               </button>
-              <strong className="week-nav__label">{periodLabel}</strong>
+              <strong className="week-nav__label">
+                {periodLabel}
+                {/* a fully locked week / month: one lock next to its name instead of a lock on every day */}
+                {!hasEditable && (
+                  <span className="week-nav__lock" title="Tylko do podglądu">
+                    <Icon name="lock" size={14} strokeWidth={2.5} />
+                    <span className="visually-hidden"> (tylko do podglądu)</span>
+                  </span>
+                )}
+              </strong>
               <button
                 type="button"
                 className="button button--ghost button--icon"
@@ -202,24 +211,17 @@ export default function HistoryPage() {
               onSelect={(newDate) => show(newDate)}
               showLocks={hasEditable}
             />
-            {/* explains the two small icons in the corners of the days; a fully locked week / month: one sentence */}
-            <div className="calendar__notes">
-              {hasEditable ? (
-                <>
-                  <p className="calendar__note">
-                    <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
-                  </p>
-                  <p className="calendar__note">
-                    <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
-                  </p>
-                </>
-              ) : (
+            {/* explains the two small icons in the corners of the days (a fully locked week / month has neither) */}
+            {hasEditable && (
+              <div className="calendar__notes">
                 <p className="calendar__note">
-                  <Icon name="lock" size={14} strokeWidth={2.5} />
-                  {view === 'week' ? 'Ten tydzień' : 'Ten miesiąc'} jest tylko do podglądu
+                  <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
                 </p>
-              )}
-            </div>
+                <p className="calendar__note">
+                  <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
