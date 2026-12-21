@@ -256,6 +256,19 @@ describe('screens', () => {
     assert.equal(body.penalties, null)
   })
 
+  it('Statistics: the status of every habit on every day for the day preview', async () => {
+    const { token, habit } = await userWithHistory()
+    const { body } = await request('GET', `/habits/stats?date=${today}&days=7`, { token })
+    const [preview] = body.chart.days
+    assert.equal(preview.id, habit.id)
+    assert.deepEqual(
+      [preview.statuses[daysAgo(2)], preview.statuses[daysAgo(1)], preview.statuses[today]],
+      ['done', 'failed', 'open'],
+    )
+    const all = await request('GET', `/habits/stats?date=${today}&days=all`, { token })
+    assert.equal(all.body.chart.days, null) // weeks: no day preview
+  })
+
   it('habit details: the same numbers as in Statistics', async () => {
     const { token, habit } = await userWithHistory()
     const { body } = await request('GET', `/habits/${habit.id}/details?date=${today}`, { token })

@@ -216,7 +216,7 @@ export default function StatsPage() {
               {data.chart.unit === 'week' ? (
                 <TrendChart points={data.chart.success} today={today} />
               ) : (
-                <SuccessChart points={data.chart.success} />
+                <SuccessChart points={data.chart.success} habits={data.chart.days} />
               )}
 
               {/* a chart for 30 days and "Wszystko"; for 7 days (null) a note in the same card */}

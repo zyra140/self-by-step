@@ -1250,6 +1250,32 @@ button.penalty-day { font-weight: 700; cursor: pointer; }
 .chart__swatch--done { background: var(--color-success); }
 .chart__swatch--failed { background: var(--color-danger-muted); }
 
+/* "Udane nawyki": a bar is chosen by pointing or tapping (the chosen day is shown in the preview below) */
+.success-chart { cursor: pointer; }
+/* Preview of one day under the "Udane nawyki" chart (DayPreview.jsx), a link to that day in History */
+.day-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.day-preview:hover { background: var(--color-fill); }
+.day-preview__head { display: flex; align-items: baseline; gap: var(--space-2); flex-basis: 100%; font-size: var(--font-size-sm); }
+.day-preview__head strong::first-letter { text-transform: uppercase; }
+.day-preview__score { color: var(--color-text-secondary); }
+.day-preview__habits { display: flex; flex-wrap: wrap; gap: var(--space-2); flex: 1; }
+.day-preview__habit { position: relative; display: inline-flex; }
+.day-preview__habit .status-mark { position: absolute; right: -6px; bottom: -6px; width: 18px; height: 18px; box-shadow: 0 0 0 2px var(--color-bg); }
+.day-preview__habit .status-mark svg { width: 11px; height: 11px; }
+.day-preview__habit .status-mark--failed { border: 1px solid var(--color-danger); }
+.day-preview__open { margin-left: auto; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-primary); }
+
 /* "Dni tygodnia": a row per weekday (name, horizontal bar, numbers), each row a link to the weekday page */
 .weekday-bars { margin: 0; padding: 0; list-style: none; }
 .weekday-bars__row {

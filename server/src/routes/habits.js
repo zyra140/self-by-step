@@ -267,6 +267,7 @@ function addLastDate(habits, today) {
 
 // Chart data for GET /api/habits/stats. For 'all' (from = null) the charts start on the day
 // the oldest habit was added. Returns null when the user has no habits.
+// `days`: the status of every habit on every day, for the day preview (null for 'all').
 // withWeekdays: whether to add the "Dni tygodnia" chart (not for 7 days, where each weekday
 // would be a single day, the same as the "Udane nawyki" chart).
 function chartData(habits, from, today, withWeekdays) {
@@ -287,7 +288,22 @@ function chartData(habits, from, today, withWeekdays) {
     const points = valueSeries(habit, start, today)
     values[habit.id] = unit === 'week' ? weeklyAverages(points, ['value']) : points
   }
-  return { unit, success, values, weekdays }
+  // The day preview under the "Udane nawyki" chart (days only): every habit's status on every day,
+  // e.g. { id, name, icon, color, statuses: { '2026-12-14': 'done', ... } }. Archived habits end on their
+  // last day, so the preview shows the same habits as the bar.
+  const days =
+    unit === 'day'
+      ? withLastDay
+          .filter((habit) => habit.lastDate >= start)
+          .map(({ id, name, icon, color, logs, ...habit }) => ({
+            id,
+            name,
+            icon,
+            color,
+            statuses: dayStatuses({ id, ...habit }, logs, start, habit.lastDate, today),
+          }))
+      : null
+  return { unit, success, values, weekdays, days }
 }
 
 // Money jar penalties for the stats screen: failed days on or after `from` (null = all).
