@@ -155,12 +155,13 @@ export default function OverviewCard({ habits, today }) {
   }, [isReady, hash])
 
   // Until a new period is loaded, the previous one stays on the screen, so the card does not jump.
+  // Only one of the same view: a month loaded earlier must not flash while going back a week.
   const currentWeek = {
     view: 'week',
     start: weekStart(today),
     habits: habits.map((habit) => ({ ...habit, statuses: habit.week })),
   }
-  const shown = isCurrentWeek || !loaded ? currentWeek : loaded
+  const shown = isCurrentWeek || !loaded || loaded.view !== view ? currentWeek : loaded
   // a habit added later has no days in an earlier period
   const shownHabits = shown.habits.filter((habit) => Object.values(habit.statuses).some((status) => status !== null))
   const firstDay = habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
