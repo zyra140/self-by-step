@@ -35,6 +35,7 @@ export default function CalendarGrid({ dates, days, month, selected, today, onSe
         const canFill = isToFill(day)
         const isSelected = date === selected
         const classes = ['calendar__day']
+        if (day?.editable) classes.push('calendar__day--editable') // in the 7-day edit window: light background
         if (isSelected) classes.push('calendar__day--selected')
         if (date === today) classes.push('calendar__day--today')
         if (month && date.slice(0, 7) !== month) classes.push('calendar__day--outside')

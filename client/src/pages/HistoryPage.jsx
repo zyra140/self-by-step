@@ -29,6 +29,14 @@ function weekLabel(monday) {
 
 const longDate = (date) => formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
 
+// The 7-day edit window (today and 6 days before) as a short range, e.g. "15–21 gru" or "28 lis – 4 gru"
+function editWindowLabel(today) {
+  const from = addDays(today, -6)
+  const to = formatDate(today, { day: 'numeric', month: 'short' })
+  if (from.slice(0, 7) === today.slice(0, 7)) return `${Number(from.slice(8))}–${to}`
+  return `${formatDate(from, { day: 'numeric', month: 'short' })} – ${to}`
+}
+
 export default function HistoryPage() {
   const [today] = useState(localDateString)
   // The selected day and the calendar view are kept in the address (/history?date=2026-12-10&view=month),
@@ -187,6 +195,10 @@ export default function HistoryPage() {
               today={today}
               onSelect={(newDate) => show(newDate)}
             />
+            {/* explains the light background of the days that can still be changed */}
+            <p className="calendar__note">
+              <span className="calendar__note-swatch" aria-hidden="true" /> Zmieniać możesz 7 ostatnich dni ({editWindowLabel(today)})
+            </p>
           </div>
         </div>
 
