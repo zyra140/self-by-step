@@ -24,6 +24,32 @@ describe('habits', () => {
     assert.equal((await request('GET', `/habits/${habit.id}`, { token })).status, 404)
   })
 
+  it('two active habits cannot have the same name, an archived one does not count', async () => {
+    const { token } = await createUser()
+    const water = await createHabit(token, { name: 'Woda' })
+    const add = (name) => request('POST', '/habits', { token, body: { name, kind: 'do' } })
+    assert.equal((await add(' woda ')).status, 409) // letter case and spaces do not matter
+    const tea = await createHabit(token, { name: 'Herbata' })
+    const rename = await request('PUT', `/habits/${tea.id}`, { token, body: { name: 'WODA', kind: 'do' } })
+    assert.equal(rename.status, 409)
+    // the habit may keep its own name, e.g. when only its icon changes
+    const same = await request('PUT', `/habits/${water.id}`, { token, body: { name: 'Woda', kind: 'do', icon: '💧' } })
+    assert.equal(same.status, 200)
+    // archived: the name is free again; restoring the old habit is then blocked
+    await request('PUT', `/habits/${water.id}`, { token, body: { name: 'Woda', kind: 'do', archived: true } })
+    assert.equal((await add('Woda')).status, 201)
+    const restore = await request('PUT', `/habits/${water.id}`, { token, body: { name: 'Woda', kind: 'do', archived: false } })
+    assert.equal(restore.status, 409)
+  })
+
+  it('"replace" keeps the name of the habit it replaces', async () => {
+    const { token } = await createUser()
+    const habit = await createHabit(token, { name: 'Woda', createdDaysAgo: 2 })
+    await saveLog(token, habit.id, daysAgo(1))
+    const replaced = await request('POST', `/habits/${habit.id}/replace`, { token, body: { name: 'Woda', kind: 'avoid' } })
+    assert.equal(replaced.status, 201)
+  })
+
   const invalid = {
     'no name': { name: ' ' },
     'name too long': { name: 'x'.repeat(41) },

@@ -65,6 +65,9 @@ function rulesChanged(savedHabit, body) {
 
 // Messages shown under a field that the browser found invalid (required, min, max, step).
 // The browser's own bubbles are turned off, because their text depends on the browser's language.
+// The server's message when another active habit already has this name (routes/habits.js, NAME_TAKEN).
+const NAME_TAKEN = 'Masz już nawyk o tej nazwie'
+
 const FIELD_ERRORS = {
   name: 'Podaj nazwę nawyku.',
   unit: 'Podaj jednostkę, np. ml.',
@@ -95,6 +98,7 @@ export default function HabitFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({}) // { fieldName: message } for invalid fields
+  const nameInput = useRef(null)
   const [question, setQuestion] = useState(null) // the open question: 'replace' | 'delete' | null
   const firstInvalid = useRef(null) // the first wrong field of one submit attempt
   const [attempt, setAttempt] = useState(0) // "Spróbuj ponownie" (LoadError) increases it, which loads again
@@ -147,7 +151,13 @@ export default function HabitFormPage() {
       await request()
       navigate(nextPage)
     } catch (err) {
-      setError(err.message)
+      // 409 with a name (create / replace / rename): another active habit has it, shown under the name field
+      if (err.status === 409 && err.message === NAME_TAKEN) {
+        setFieldErrors((current) => ({ ...current, name: NAME_TAKEN }))
+        nameInput.current?.focus()
+      } else {
+        setError(err.message)
+      }
       setIsSubmitting(false)
     }
   }
@@ -235,6 +245,7 @@ export default function HabitFormPage() {
           <input
             type="text"
             value={form.name}
+            ref={nameInput}
             onChange={(e) => updateField('name', e.target.value)}
             maxLength={40} // the same limit as on the server (routes/habits.js)
             placeholder={isAvoid ? 'np. Słodycze' : 'np. Siłownia'}

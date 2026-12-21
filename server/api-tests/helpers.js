@@ -59,8 +59,12 @@ export async function createUser() {
 }
 
 // Adds a habit. createdDaysAgo moves its creation date back (the API always uses the current day).
+// Each habit gets its own name by default ("Nawyk 1", "Nawyk 2", ...): two active habits cannot share a name.
+let habitCount = 0
+
 export async function createHabit(token, { createdDaysAgo = 0, ...fields } = {}) {
-  const { body } = await request('POST', '/habits', { token, body: { name: 'Nawyk', kind: 'do', ...fields } })
+  habitCount++
+  const { body } = await request('POST', '/habits', { token, body: { name: `Nawyk ${habitCount}`, kind: 'do', ...fields } })
   if (createdDaysAgo > 0) {
     await pool.query('UPDATE habits SET created_at = created_at - make_interval(days => $1) WHERE id = $2', [
       createdDaysAgo,

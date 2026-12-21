@@ -559,10 +559,24 @@ function insertValues(userId, habit) {
   ]
 }
 
-// POST /api/habits - create a habit.
+// Two active habits cannot have the same name (letter case ignored, "Woda" = "woda"), so they are never
+// confused on the Today list. Archived habits do not count: "replace" archives the old habit and creates
+// a new one with the same name. exceptId = the habit being edited (it may keep its own name).
+const NAME_TAKEN = { error: 'Masz już nawyk o tej nazwie' }
+
+async function nameTaken(db, userId, name, exceptId = 0) {
+  const result = await db.query(
+    'SELECT 1 FROM habits WHERE user_id = $1 AND NOT archived AND lower(name) = lower($2) AND id <> $3',
+    [userId, name, exceptId],
+  )
+  return result.rowCount > 0
+}
+
+// POST /api/habits - create a habit (409 when an active habit already has this name).
 router.post('/', async (req, res) => {
   const { error, habit } = validateHabit(req.body)
   if (error) return res.status(400).json({ error })
+  if (await nameTaken(pool, req.userId, habit.name)) return res.status(409).json(NAME_TAKEN)
 
   const result = await pool.query(INSERT_HABIT, insertValues(req.userId, habit))
   res.status(201).json({ habit: toHabit(result.rows[0], userTimeZone(req)) })
@@ -586,6 +600,9 @@ router.put('/:id', async (req, res) => {
   const saved = await findHabit(id, req)
   if (!saved) return res.status(404).json(NOT_FOUND)
   if (rulesChanged(saved, habit) && (await habitHasLogs(id))) return res.status(409).json(RULES_LOCKED)
+  // the habit stays (or becomes, when restored) active: its name must not be taken by another active habit
+  const staysActive = !(archived ?? saved.archived)
+  if (staysActive && (await nameTaken(pool, req.userId, habit.name, id))) return res.status(409).json(NAME_TAKEN)
 
   // A restored habit was paused: its days in the archive are saved as skipped, so they are not failures.
   if (saved.archived && archived === false && saved.archivedDate) {
@@ -640,6 +657,11 @@ router.post('/:id/replace', async (req, res) => {
     if (archived.rowCount === 0) {
       await client.query('ROLLBACK')
       return res.status(404).json(NOT_FOUND)
+    }
+    // the old habit is archived now, so it may share the name with the new one
+    if (await nameTaken(client, req.userId, habit.name)) {
+      await client.query('ROLLBACK')
+      return res.status(409).json(NAME_TAKEN)
     }
     const created = await client.query(INSERT_HABIT, insertValues(req.userId, habit))
     await client.query('COMMIT')
