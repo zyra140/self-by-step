@@ -31,7 +31,8 @@ function DayTick({ x, y, payload, today, label }) {
 
 export default function SuccessChart({ points, habits }) {
   const axes = axisProps()
-  const ticks = niceTicks(Math.max(...points.map((point) => point.active)))
+  // at least 0-4, so a count of 1 or 2 habits gets whole numbers on the axis, not 0.25, 0.5, ...
+  const ticks = niceTicks(Math.max(4, ...points.map((point) => point.active)))
   const lastIndex = points.length - 1
   const [chosen, setChosen] = useState(lastIndex) // index of the day in the preview
   const index = Math.min(chosen, lastIndex) // the period may change to a shorter one

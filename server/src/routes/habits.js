@@ -255,9 +255,11 @@ function parseStatsQuery(req) {
   return { today, periodKey, from: days ? addDays(today, -(days - 1)) : null }
 }
 
-// First day of the charts: the start of the period, or for 'all' the day the oldest habit was added.
+// First day of the charts: the day the oldest habit was added, or the start of the period if that is later
+// (a new user with habits from today sees today only, not 30 empty days).
 function chartStart(habits, from, today) {
-  return from ?? habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
+  const oldest = habits.reduce((first, habit) => (habit.createdDate < first ? habit.createdDate : first), today)
+  return from && from > oldest ? from : oldest
 }
 
 // The habits with `lastDate`, needed by the functions in lib/charts.js.
@@ -265,8 +267,8 @@ function addLastDate(habits, today) {
   return habits.map((habit) => ({ ...habit, lastDate: lastStatsDay(habit, habit.logs, today) }))
 }
 
-// Chart data for GET /api/habits/stats. For 'all' (from = null) the charts start on the day
-// the oldest habit was added. Returns null when the user has no habits.
+// Chart data for GET /api/habits/stats. The charts start on chartStart(): the start of the period, but never
+// before the day the oldest habit was added. Returns null when the user has no habits.
 // `days`: the status of every habit on every day, for the day preview (null for 'all').
 // withWeekdays: whether to add the "Dni tygodnia" chart (not for 7 days, where each weekday
 // would be a single day, the same as the "Udane nawyki" chart).

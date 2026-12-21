@@ -10,12 +10,14 @@ const FULL_NAMES = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 
 // or null for "7 dni" (every weekday only once, nothing to compare): then a short note instead.
 // Each row is a link to the details of that weekday (WeekdayPage).
 export default function WeekdayChart({ points, period }) {
+  // today is left out (still in progress), so a new user has no weekday with data yet: one note, not 7 empty rows
+  const hasData = points?.some((point) => point.rate !== null)
   return (
     <figure className="card chart">
       <figcaption className="chart__title">
         Dni tygodnia <span className="chart__subtitle">ile nawyków się udaje</span>
       </figcaption>
-      {points ? (
+      {hasData ? (
         <ul className="weekday-bars">
           {points.map((point) => {
             const name = SHORT_NAMES[point.weekday - 1]
@@ -53,7 +55,11 @@ export default function WeekdayChart({ points, period }) {
           })}
         </ul>
       ) : (
-        <p className="chart__empty">Wybierz 30 dni albo Wszystko, żeby porównać dni tygodnia.</p>
+        <p className="chart__empty">
+          {points
+            ? 'Wykres pojawi się po pierwszym zakończonym dniu.'
+            : 'Wybierz 30 dni albo Wszystko, żeby porównać dni tygodnia.'}
+        </p>
       )}
     </figure>
   )
