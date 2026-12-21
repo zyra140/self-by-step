@@ -5,6 +5,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import LoadError from '../components/LoadError.jsx'
 import SuccessChart from '../components/charts/SuccessChart.jsx'
+import TrendChart from '../components/charts/TrendChart.jsx'
 import ValueChart from '../components/charts/ValueChart.jsx'
 import WeekdayChart from '../components/charts/WeekdayChart.jsx'
 import Icon from '../components/Icon.jsx'
@@ -211,7 +212,12 @@ export default function StatsPage() {
 
           {data.chart && (
             <div className="section chart-list">
-              <SuccessChart points={data.chart.success} unit={data.chart.unit} />
+              {/* days: successful / failed per day; "Wszystko" (weeks): the trend of the weekly success rate */}
+              {data.chart.unit === 'week' ? (
+                <TrendChart points={data.chart.success} today={today} />
+              ) : (
+                <SuccessChart points={data.chart.success} />
+              )}
 
               {/* a chart for 30 days and "Wszystko"; for 7 days (null) a note in the same card */}
               <WeekdayChart points={data.chart.weekdays} period={data.period} />
