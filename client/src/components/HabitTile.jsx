@@ -36,7 +36,8 @@ const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'skip' }
 //   but the target was missed / the limit exceeded); used in History. Yes/no habits need no label:
 //   the round button already shows done / not done / skipped.
 // A mark added automatically after an unmarked day (log.auto) is explained: "Nie zaznaczono" or
-// "Nie zaznaczono, dzień wolny", and while the day can still be changed the circle gets a pencil.
+// "Nie zaznaczono, dzień wolny" (plain text, the round button shows the result), and while the day can still
+// be changed the circle gets a small clock ("marked by itself after the day ended").
 // children: shown under the row, e.g. the form for entering a value.
 export default function HabitTile({ habit, onToggle, onMore, isExpanded = false, isMenuOpen = false, showLogStatus = false, locked = false, children }) {
   const isNumeric = habit.targetValue != null
@@ -52,7 +53,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
   // so instead of "4/4 w tygodniu" the tile says the weekly goal is reached.
   const isWeekDone = week != null && week.done >= week.required
 
-  // A mark added automatically on a day that can still be changed: a pencil on the circle says "fill it in".
+  // A mark added automatically on a day that can still be changed: a clock on the circle says "marked automatically".
   const isAutoMark = Boolean(habit.log?.auto) && !locked
   const buttonLabel =
     (isNumeric ? `${habit.name}: wpisz wartość` : `${habit.name}: ${STATE_LABELS[state]}`) +
@@ -82,7 +83,8 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
             {isSkipped && (
               <span>{habit.log.auto ? 'Nie zaznaczono, dzień wolny' : 'Pominięto'}</span>
             )}
-            {state === 'missed' && habit.log.auto && <span className="badge badge--failed">Nie zaznaczono</span>}
+            {/* plain text, the same as on a rest day: the red circle already says the day failed */}
+            {state === 'missed' && habit.log.auto && <span>Nie zaznaczono</span>}
             {showLogStatus && isNumeric && !habit.log && <span className="badge badge--empty">Brak wpisu</span>}
             {showLogStatus && isNumeric && habit.log && !habit.log.auto && !isSkipped && !habit.success && (
               <span className="badge badge--failed">Nieudany</span>
@@ -133,11 +135,11 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
           {...(isNumeric ? { 'aria-expanded': isExpanded } : { 'aria-pressed': habit.success })}
         >
           {buttonIcon && <Icon name={buttonIcon} size={20} strokeWidth={3} />}
-          {/* a small icon on the circle, the same as in the calendar: a lock on a day outside the 7-day
-              edit window, a pencil on an automatic mark that can still be changed */}
+          {/* a small icon on the circle: a lock on a day outside the 7-day edit window (the same as in the
+              calendar), a clock on an automatic mark that can still be changed */}
           {(locked || isAutoMark) && (
             <span className="habit-tile__corner" aria-hidden="true">
-              <Icon name={locked ? 'lock' : 'pencil'} size={10} strokeWidth={2.5} />
+              <Icon name={locked ? 'lock' : 'clock'} size={10} strokeWidth={2.5} />
             </span>
           )}
         </button>
