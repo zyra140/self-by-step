@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import ActivityHeatmap from '../components/ActivityHeatmap.jsx'
 import BackLink from '../components/BackLink.jsx'
-import HabitMonth, { MonthLegend } from '../components/HabitMonth.jsx'
 import HabitBadge from '../components/HabitBadge.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import PeriodNav from '../components/PeriodNav.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBackHere } from '../hooks/useBackHere.js'
 import ValueChart from '../components/charts/ValueChart.jsx'
-import { addMonths } from '../utils/calendar.js'
-import { formatDate, isValidDate, localDateString } from '../utils/dates.js'
+import { localDateString } from '../utils/dates.js'
 import { formatAverage, frequencyLabel, streakUnitLabel, targetLabel } from '../utils/habits.js'
 
 // One stat tile: a label, a big value with a unit and an optional note below.
@@ -33,35 +30,6 @@ function StatTile({ label, value, unit, note }) {
 // "88%", or "–" when no day counts yet.
 function percentText(rate) {
   return rate.percent === null ? '–' : `${rate.percent}%`
-}
-
-// The habit's month, day by day, with arrows to earlier months (at most a year back, like the tracker below).
-// The month is kept in the address (?month=2026-11), so it is still there after coming back from History.
-function MonthCard({ statuses, onSelect }) {
-  const dates = Object.keys(statuses).filter((date) => statuses[date] !== null)
-  const first = dates[0].slice(0, 7)
-  const last = dates.at(-1).slice(0, 7)
-  const [searchParams, setSearchParams] = useSearchParams()
-  const { state } = useLocation()
-  const param = searchParams.get('month')
-  const month = isValidDate(`${param}-01`) && param >= first && param <= last ? param : last
-
-  return (
-    <div className="card section habit-month-card">
-      <PeriodNav
-        label={formatDate(`${month}-01`, { month: 'long', year: 'numeric' })}
-        unit="miesiąc"
-        hasPrevious={month > first}
-        hasNext={month < last}
-        onChange={(step) =>
-          // replace: no new entry in the browser's "back" history; state: the back link keeps its target
-          setSearchParams({ month: addMonths(`${month}-01`, step).slice(0, 7) }, { replace: true, state })
-        }
-      />
-      <HabitMonth month={month} statuses={statuses} onSelect={onSelect} />
-      <MonthLegend />
-    </div>
-  )
 }
 
 // Habit details (/habits/:id): streaks, completion rate, average, the habit's own activity tracker
@@ -162,10 +130,6 @@ export default function HabitDetailsPage() {
           />
         )}
       </div>
-
-      {Object.values(data.statuses).some((status) => status !== null) && (
-        <MonthCard key={habit.id} statuses={data.statuses} onSelect={openDay} />
-      )}
 
       {data.days.length > 0 && (
         <div className="card section">

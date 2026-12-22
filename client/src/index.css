@@ -1423,7 +1423,6 @@ button.habit-month__day { cursor: pointer; }
 .habit-month--small { gap: 2px; }
 .habit-month--small .habit-month__weekday { font-size: 0.6875rem; }
 .habit-month--small .habit-month__day { border-width: 1px; border-radius: 5px; font-size: 0.6875rem; line-height: 1; }
-.habit-month-card .week-nav { max-width: 24rem; margin-inline: auto; }
 .month-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 600px) {
   .month-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1644,8 +1643,10 @@ button.habit-month__day { cursor: pointer; }
 .heatmap__legend .heatmap__square:first-child { margin-left: var(--space-1); }
 .heatmap__legend .heatmap__square:last-of-type { margin-right: var(--space-1); }
 /* The tracker of one habit (habit details page): the colors of its month calendar */
-.heatmap__square--failed { background: var(--color-danger-soft); box-shadow: inset 0 0 0 1px var(--color-danger); }
-.heatmap__square--rest { background: var(--color-rest-soft); box-shadow: inset 0 0 0 1px var(--color-rest); }
+.heatmap__square--habit { background: var(--heatmap-habit, var(--color-success)); } /* one habit: a successful day in its color */
+.heatmap__legend--habit { gap: var(--space-3); }
+.heatmap__key { display: inline-flex; align-items: center; gap: var(--space-1); }
+.heatmap__legend .heatmap__key .heatmap__square { margin: 0; }
 .heatmap__square--open { background: none; box-shadow: inset 0 0 0 1.5px var(--color-text); }
 .history-note {
   display: flex;

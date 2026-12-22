@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { HABIT_DAY_LABELS, HEATMAP_WEEKS, activityLevel, habitDayState } from '../utils/calendar.js'
 import { addDays, formatDate } from '../utils/dates.js'
-import { MonthLegend } from './HabitMonth.jsx'
 
 const LEVELS = [0, 1, 2, 3, 4]
 // Weekday names on the left, Monday ... Sunday; only every second one is shown, like on GitHub.
 // The empty ones still take their cell, so the column covers the squares scrolling under it.
 const WEEKDAY_LABELS = ['pn', '', 'śr', '', 'pt', '', '']
 
-// One habit (habit details page): CSS class of a day state, the same colors as in its month calendar.
-const HABIT_LEVELS = { done: 4, skipped: 'rest', missed: 'failed', empty: 'open' }
+// One habit (habit details page), like on GitHub: a successful day in the habit's color, every other
+// past day (failed or rest) an empty gray square, today not marked yet an outline. Failed days are not
+// red here: with a red habit color they would look the same as successful ones.
+const HABIT_LEVELS = { done: 'habit', skipped: 0, missed: 0, empty: 'open' }
 
 // e.g. "czwartek, 10 grudnia 2026: 4 z 6 nawyków udanych", for one habit "...: udany"
 function squareTitle(day, habit) {
@@ -27,8 +28,8 @@ function squareTitle(day, habit) {
 //   days     - summaries from GET /api/habits/calendar, from heatmapStart(today) to today (utils/calendar.js)
 //   selected - the selected date; onSelect(date) - a square was clicked (optional: without it
 //              the squares cannot be clicked)
-//   habit    - optional: the tracker of this one habit (habit details page) in the colors of
-//              HabitMonth: green = done, red = failed, gray = rest day (habitDayState() in utils/calendar.js)
+//   habit    - optional: the tracker of this one habit (habit details page): successful days in the habit's
+//              color (green without a color), the other days gray (habitDayState() in utils/calendar.js)
 export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
   const scrollRef = useRef(null)
   const hasDays = days.length > 0
@@ -56,7 +57,10 @@ export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
   // The square color of one day: 0-4 / 'failed' / 'rest' / 'open', or null = only an outline (no habit yet, not a button).
   const levelOf = (day) => (habit ? HABIT_LEVELS[habitDayState(day)] ?? null : activityLevel(day))
   return (
-    <div className="heatmap">
+    <div
+      className="heatmap"
+      style={habit?.color ? { '--heatmap-habit': `var(--habit-${habit.color}-strong)` } : undefined}
+    >
       {/* tabIndex: on phones the year does not fit, so it must also scroll with the arrow keys (WCAG 2.1.1) */}
       <div
         className="heatmap__scroll"
@@ -106,7 +110,14 @@ export default function ActivityHeatmap({ days, selected, onSelect, habit }) {
       </div>
 
       {habit ? (
-        <MonthLegend />
+        <div className="heatmap__legend heatmap__legend--habit" aria-hidden="true">
+          <span className="heatmap__key">
+            <span className="heatmap__square heatmap__square--habit" /> udany
+          </span>
+          <span className="heatmap__key">
+            <span className="heatmap__square heatmap__square--0" /> nieudany lub wolny
+          </span>
+        </div>
       ) : (
         <div className="heatmap__legend" aria-hidden="true">
           mniej

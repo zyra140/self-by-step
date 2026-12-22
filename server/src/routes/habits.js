@@ -500,7 +500,6 @@ const HEATMAP_WEEKS = 53
 //   rate    - completion rate of the last 30 days (`month`) and of the whole history (`all`)
 //   average - the same two periods for numeric habits (null for yes/no habits)
 //   days    - calendarDays() of this one habit for its activity tracker (the last 53 weeks)
-//   statuses - the same weeks for its month calendar: { [date]: status }
 //   values  - valueSeries() of the last 30 days for numeric habits (null for yes/no habits)
 // For an archived habit every period ends on the archive day (lastStatsDay), like in the statistics.
 router.get('/:id/details', async (req, res) => {
@@ -535,7 +534,6 @@ router.get('/:id/details', async (req, res) => {
         ? null
         : { month: averageValue(habit, logs, monthFrom, end), all: averageValue(habit, logs, null, end) },
     days: calendarDays([withLogs], yearFrom, end, today),
-    statuses: dayStatuses(habit, logs, yearFrom, end, today),
     values: habit.targetValue == null ? null : valueSeries(withLogs, monthFrom, end),
   })
 })
