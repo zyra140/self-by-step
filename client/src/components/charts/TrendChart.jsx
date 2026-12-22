@@ -34,6 +34,10 @@ export default function TrendChart({ points, today }) {
 
   // One line of text per week, used by the tooltip and the table.
   const describe = (point) => `${point.rate}% udanych nawyków`
+  // Week labels at even steps counted back from the last week, so the gaps between them are always the same
+  // (Recharts' own skipping left an irregular gap before the last label). At most about 6 labels (they fit on a phone).
+  const step = Math.ceil(data.length / 6)
+  const xTicks = data.filter((_, index) => (data.length - 1 - index) % step === 0).map((point) => point.date)
 
   return (
     <figure className="card chart">
@@ -42,7 +46,14 @@ export default function TrendChart({ points, today }) {
         <ResponsiveContainer width="100%" height={200}>
           <AreaChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...axes.grid} />
-            <XAxis dataKey="date" {...axes.xAxis} tickFormatter={(date) => axisLabel(date, 'week', data.length)} />
+            <XAxis
+              dataKey="date"
+              {...axes.xAxis}
+              ticks={xTicks}
+              interval={0}
+              padding={{ left: 14, right: 18 }}
+              tickFormatter={(date) => axisLabel(date, 'week', data.length)}
+            />
             <YAxis
               {...axes.yAxis}
               width={44}
