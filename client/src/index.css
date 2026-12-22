@@ -1708,8 +1708,10 @@ button.habit-month__day { cursor: pointer; }
   .today__jar { grid-area: jar; }
   /* the overview card has the whole main column: bigger squares spread over its width, 3 months in a row */
   .week-card .segmented { width: 24rem; }
-  .week-card__row { grid-template-columns: 12rem minmax(0, 1fr) 3rem; min-height: 38px; }
-  .week-card__days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  /* the table is a bit narrower than the card and centered in it */
+  .week-card__row { grid-template-columns: 10rem minmax(0, 1fr) 4.5rem; width: 100%; max-width: 40rem; min-height: 38px; margin-inline: auto; }
+  /* columns up to 52 px, so on a wide card the squares do not drift far apart */
+  .week-card__days { grid-template-columns: repeat(7, minmax(0, 52px)); justify-content: center; }
   .week-card .status-mark { width: 28px; height: 28px; border-radius: 8px; }
   .month-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
 
