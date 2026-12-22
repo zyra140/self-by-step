@@ -218,7 +218,7 @@ export default function HistoryPage() {
                   <Icon name="lock" size={14} strokeWidth={2.5} /> Tylko do podglądu (zmieniać możesz {editWindowLabel(today)})
                 </p>
                 <p className="calendar__note">
-                  <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono, do uzupełnienia
+                  <Icon name="pencil" size={14} strokeWidth={2.5} /> Nic nie zaznaczono tego dnia, do uzupełnienia
                 </p>
               </div>
             )}

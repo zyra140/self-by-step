@@ -556,9 +556,10 @@ a:hover { text-decoration: underline; }
 }
 .habit-tile__check:active:not(:disabled) { transform: scale(0.92); }
 .habit-tile__check:disabled { cursor: default; }
-/* a locked day (outside the 7-day edit window): a small lock in a white circle on the corner of the button */
+/* a small icon in a white circle on the corner of the button: lock = a locked day (outside the 7-day edit
+   window), pencil = an automatic mark that can still be changed (the same icons as in the History calendar) */
 .habit-tile__check { position: relative; }
-.habit-tile__lock {
+.habit-tile__corner {
   position: absolute;
   right: -4px;
   bottom: -4px;

@@ -35,7 +35,8 @@ const STATE_ICONS = { done: 'check', missed: 'close', skipped: 'skip' }
 // showLogStatus: for numeric habits show "Brak wpisu" (today, no value yet) or "Nieudany" (value entered,
 //   but the target was missed / the limit exceeded); used in History. Yes/no habits need no label:
 //   the round button already shows done / not done / skipped.
-// A mark added automatically after an unmarked day (log.auto) is explained: "Nie zaznaczono" or "Dzień wolny".
+// A mark added automatically after an unmarked day (log.auto) is explained: "Nie zaznaczono" or
+// "Nie zaznaczono, dzień wolny", and while the day can still be changed the circle gets a pencil.
 // children: shown under the row, e.g. the form for entering a value.
 export default function HabitTile({ habit, onToggle, onMore, isExpanded = false, isMenuOpen = false, showLogStatus = false, locked = false, children }) {
   const isNumeric = habit.targetValue != null
@@ -51,7 +52,19 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
   // so instead of "4/4 w tygodniu" the tile says the weekly goal is reached.
   const isWeekDone = week != null && week.done >= week.required
 
-  const buttonLabel = isNumeric ? `${habit.name}: wpisz wartość` : `${habit.name}: ${STATE_LABELS[state]}`
+  // A mark added automatically on a day that can still be changed: a pencil on the circle says "fill it in".
+  const isAutoMark = Boolean(habit.log?.auto) && !locked
+  const buttonLabel =
+    (isNumeric ? `${habit.name}: wpisz wartość` : `${habit.name}: ${STATE_LABELS[state]}`) +
+    (isAutoMark ? ' (nie zaznaczono, możesz uzupełnić)' : '')
+  // Hint shown on hover over the circle of an automatic mark: why the app filled the day in by itself.
+  const autoMarkHint = !isAutoMark
+    ? undefined
+    : `Tego dnia nic nie zaznaczono, więc aplikacja ${
+        isSkipped
+          ? 'policzyła go jako dzień wolny (w tygodniu zostały jeszcze wolne dni)'
+          : 'policzyła go jako niewykonany'
+      }. ${isNumeric ? 'Kliknij, żeby wpisać wartość' : 'Kliknij, żeby to zmienić'}.`
 
   // Icon in the state button: the state's icon, "+" for a numeric habit without success
   // (tapping it opens the value form), nothing for an unmarked yes/no habit (empty circle).
@@ -67,7 +80,7 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
           <span className="habit-tile__meta">
             {/* The skip text replaces the week progress, so the row keeps its height when the state changes. */}
             {isSkipped && (
-              <span>{habit.log.auto ? 'Dzień wolny' : 'Pominięto'}</span>
+              <span>{habit.log.auto ? 'Nie zaznaczono, dzień wolny' : 'Pominięto'}</span>
             )}
             {state === 'missed' && habit.log.auto && <span className="badge badge--failed">Nie zaznaczono</span>}
             {showLogStatus && isNumeric && !habit.log && <span className="badge badge--empty">Brak wpisu</span>}
@@ -116,13 +129,15 @@ export default function HabitTile({ habit, onToggle, onMore, isExpanded = false,
           onClick={onToggle}
           disabled={!onToggle}
           aria-label={buttonLabel}
+          title={autoMarkHint}
           {...(isNumeric ? { 'aria-expanded': isExpanded } : { 'aria-pressed': habit.success })}
         >
           {buttonIcon && <Icon name={buttonIcon} size={20} strokeWidth={3} />}
-          {/* a day outside the 7-day edit window: a small lock on the circle, the same as in the calendar */}
-          {locked && (
-            <span className="habit-tile__lock" aria-hidden="true">
-              <Icon name="lock" size={10} strokeWidth={2.5} />
+          {/* a small icon on the circle, the same as in the calendar: a lock on a day outside the 7-day
+              edit window, a pencil on an automatic mark that can still be changed */}
+          {(locked || isAutoMark) && (
+            <span className="habit-tile__corner" aria-hidden="true">
+              <Icon name={locked ? 'lock' : 'pencil'} size={10} strokeWidth={2.5} />
             </span>
           )}
         </button>
