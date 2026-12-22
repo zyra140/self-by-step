@@ -4,6 +4,8 @@
 export const HABIT_ICONS = [
   '💧', '😴', '🚶', '🏃', '🏋️', '🚴', '🧘', '📖', '✍️', '🎯',
   '🍎', '🥗', '🍬', '☕', '🍺', '🚭', '📱', '💊', '🦷', '🌱',
+  '🧠', '💻', '🎵', '🎨', '🧹', '💰', '🙏', '🌅', '⏰', '🛌',
+  '🍳', '🥛', '🍷', '🍔', '🎮', '📺', '🚿', '🧴', '🐕', '📞',
 ]
 
 // Palette keys with Polish names (for screen readers). The colors themselves are CSS variables
