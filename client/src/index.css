@@ -557,7 +557,7 @@ a:hover { text-decoration: underline; }
 .habit-tile__check:active:not(:disabled) { transform: scale(0.92); }
 .habit-tile__check:disabled { cursor: default; }
 /* a small icon in a white circle on the corner of the button: lock = a locked day (outside the 7-day edit
-   window), pencil = an automatic mark that can still be changed (the same icons as in the History calendar) */
+   window), clock = an automatic mark that can still be changed */
 .habit-tile__check { position: relative; }
 .habit-tile__corner {
   position: absolute;
@@ -1387,11 +1387,13 @@ a.week-card__row:hover .week-card__name { text-decoration: underline; }
 .week-card__today { font-weight: 700; color: var(--color-text); }
 .week-card__result { text-align: right; color: var(--color-text-secondary); }
 .week-card__result--done { font-weight: 700; color: var(--color-success); }
-/* a done day is a plain green square; the other ones keep a small icon or an outline, not only a color */
 .week-card .status-mark { width: 18px; height: 18px; border-radius: 5px; }
-.week-card .status-mark svg { width: 12px; height: 12px; }
-.week-card .status-mark--done svg { display: none; }
-.week-card .status-mark--failed { border: 1px solid var(--color-danger); }
+/* squares without marks (author's choice 2026-12-22; screen readers get the status as text):
+   done = filled green, rest = filled gray, failed = red outline (below) */
+.week-card .status-mark svg { display: none; }
+.week-card .status-mark--skipped { border: none; background: var(--color-rest); }
+/* a failed day differs also by shape (WCAG 1.4.1, not only a color): a red outline with a light middle */
+.week-card .status-mark--failed { border: 2px solid var(--color-danger); background: var(--color-danger-soft); }
 .week-card .status-mark--open { border-width: 1.5px; }
 
 /* Month of one habit (HabitMonth.jsx). The days differ also without colors: done = filled,
@@ -1709,7 +1711,6 @@ button.habit-month__day { cursor: pointer; }
   .week-card__row { grid-template-columns: 12rem minmax(0, 1fr) 3rem; min-height: 38px; }
   .week-card__days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .week-card .status-mark { width: 28px; height: 28px; border-radius: 8px; }
-  .week-card .status-mark svg { width: 16px; height: 16px; }
   .month-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
 
   /* History: calendar (side column on the left) + the selected day's habits */
